@@ -188,3 +188,142 @@ if (!function_exists('apcupsd_get_autocomplete_rows_limit')) {
 		return apcupsd_normalize_positive_int($rows, 1);
 	}
 }
+
+if (!defined('APCUPSD_GRAPH_CHECK_INTERVAL')) {
+	define('APCUPSD_GRAPH_CHECK_INTERVAL', 86400);
+}
+
+if (!function_exists('apcupsd_graph_check_due')) {
+	/**
+	 * Whether the periodic check for missing UPS graphs is due, given when it
+	 * last ran. A missing, non-numeric or future timestamp counts as due so a
+	 * fresh install or a clock change cannot postpone the check indefinitely.
+	 *
+	 * @param mixed $last_run The unix time of the last check, as stored.
+	 * @param int   $now      The current unix time.
+	 * @param int   $interval The minimum number of seconds between checks.
+	 *
+	 * @return bool True when the check should run now.
+	 */
+	function apcupsd_graph_check_due($last_run, int $now, int $interval = APCUPSD_GRAPH_CHECK_INTERVAL): bool {
+		if (!is_numeric($last_run) || (int) $last_run <= 0 || (int) $last_run > $now) {
+			return true;
+		}
+
+		return ($now - (int) $last_run) >= $interval;
+	}
+}
+
+if (!function_exists('apcupsd_create_missing_graphs')) {
+	/**
+	 * Creates the graphs a UPS's Cacti Device is missing. Every Graph Template
+	 * associated with the device that has no graph yet is first validated with
+	 * Cacti's test_data_sources(), the same check graph automation uses, and
+	 * only created with create_complete_graph_from_template() when its data
+	 * sources return valid data for this device. Templates whose data the UPS
+	 * does not report are skipped, so they are tried again on the next check.
+	 *
+	 * @param int $host_id The Cacti Device linked to the UPS.
+	 *
+	 * @return array{created: int, skipped: int} The number of graphs created and
+	 *                                           the number of templates skipped.
+	 */
+	function apcupsd_create_missing_graphs(int $host_id): array {
+		$result = ['created' => 0, 'skipped' => 0];
+
+		if ($host_id <= 0) {
+			return $result;
+		}
+
+		$graph_templates = db_fetch_assoc_prepared('SELECT gt.id, gt.name
+			FROM graph_templates AS gt
+			INNER JOIN host_graph AS hg
+			ON gt.id = hg.graph_template_id
+			WHERE hg.host_id = ?
+			AND gt.id NOT IN (
+				SELECT gl.graph_template_id
+				FROM graph_local AS gl
+				WHERE gl.host_id = ?
+			)
+			ORDER BY gt.name',
+			[$host_id, $host_id]);
+
+		if (!cacti_sizeof($graph_templates)) {
+			return $result;
+		}
+
+		foreach ($graph_templates as $graph_template) {
+			$graph_template_id = (int) $graph_template['id'];
+
+			if (!test_data_sources($graph_template_id, $host_id)) {
+				cacti_log(sprintf('NOTE: Device[%d] Graph Template[%d] \'%s\' skipped, its data sources returned no valid data', $host_id, $graph_template_id, $graph_template['name']), false, 'APCUPSD', POLLER_VERBOSITY_MEDIUM);
+
+				$result['skipped']++;
+
+				continue;
+			}
+
+			$suggested_values = [];
+
+			$graph = create_complete_graph_from_template($graph_template_id, $host_id, [], $suggested_values);
+
+			if (!is_array($graph) || empty($graph['local_graph_id'])) {
+				cacti_log(sprintf('WARNING: Device[%d] Graph Template[%d] \'%s\' graph creation failed', $host_id, $graph_template_id, $graph_template['name']), false, 'APCUPSD');
+
+				$result['skipped']++;
+
+				continue;
+			}
+
+			if (isset($graph['local_data_id']) && is_array($graph['local_data_id'])) {
+				foreach ($graph['local_data_id'] as $local_data_id) {
+					push_out_host($host_id, (int) $local_data_id);
+				}
+			}
+
+			cacti_log(sprintf('NOTE: Device[%d] Graph[%d] created from Graph Template[%d] \'%s\'', $host_id, $graph['local_graph_id'], $graph_template_id, $graph_template['name']), false, 'APCUPSD');
+
+			$result['created']++;
+		}
+
+		return $result;
+	}
+}
+
+if (!function_exists('apcupsd_check_ups_graphs')) {
+	/**
+	 * Creates any missing graphs for the Cacti Devices of the enabled UPSes on a
+	 * poller, via apcupsd_create_missing_graphs(). Called by poller_apcupsd.php
+	 * once a day and when it is run with --graphs.
+	 *
+	 * @param int $poller_id The data collector whose UPSes are checked.
+	 *
+	 * @return array{devices: int, created: int, skipped: int} Totals for the run.
+	 */
+	function apcupsd_check_ups_graphs(int $poller_id): array {
+		$totals = ['devices' => 0, 'created' => 0, 'skipped' => 0];
+
+		$host_ids = db_fetch_assoc_prepared("SELECT DISTINCT h.id
+			FROM apcupsd_ups AS ups
+			INNER JOIN host AS h
+			ON h.id = ups.host_id
+			WHERE ups.enabled = 'on'
+			AND ups.poller_id = ?
+			ORDER BY h.id",
+			[$poller_id]);
+
+		if (!cacti_sizeof($host_ids)) {
+			return $totals;
+		}
+
+		foreach ($host_ids as $row) {
+			$result = apcupsd_create_missing_graphs((int) $row['id']);
+
+			$totals['devices']++;
+			$totals['created'] += $result['created'];
+			$totals['skipped'] += $result['skipped'];
+		}
+
+		return $totals;
+	}
+}
