@@ -127,7 +127,11 @@ describe('apcupsd_create_missing_graphs', function () {
 
 		$GLOBALS['__test_valid_templates'] = [1, 3];
 
-		expect(apcupsd_create_missing_graphs(7))->toBe(['created' => 2, 'skipped' => 1]);
+		expect(apcupsd_create_missing_graphs(7))->toBe(['created' => 2, 'skipped' => 1, 'details' => [
+			"Device[7] Graph[101] created from Graph Template[1] 'UPSD - Load'",
+			"Device[7] Graph Template[2] 'UPSD - Internal Temperature' skipped, its data sources returned no valid data",
+			"Device[7] Graph[103] created from Graph Template[3] 'UPSD - Time Left'",
+		]]);
 
 		expect(array_column(apcupsd_test_graph_calls('test_data_sources'), 'graph_template_id'))->toBe([1, 2, 3]);
 		expect(array_column(apcupsd_test_graph_calls('create_complete_graph_from_template'), 'graph_template_id'))->toBe([1, 3]);
@@ -143,7 +147,7 @@ describe('apcupsd_create_missing_graphs', function () {
 			return [];
 		});
 
-		expect(apcupsd_create_missing_graphs(7))->toBe(['created' => 0, 'skipped' => 0]);
+		expect(apcupsd_create_missing_graphs(7))->toBe(['created' => 0, 'skipped' => 0, 'details' => []]);
 		expect($captured['sql'])->toContain('INNER JOIN host_graph AS hg');
 		expect($captured['sql'])->toContain('FROM graph_local AS gl');
 		expect($captured['params'])->toBe([7, 7]);
@@ -158,12 +162,14 @@ describe('apcupsd_create_missing_graphs', function () {
 		$GLOBALS['__test_valid_templates']   = [4];
 		$GLOBALS['__test_failing_templates'] = [4];
 
-		expect(apcupsd_create_missing_graphs(7))->toBe(['created' => 0, 'skipped' => 1]);
+		expect(apcupsd_create_missing_graphs(7))->toBe(['created' => 0, 'skipped' => 1, 'details' => [
+			"Device[7] Graph Template[4] 'UPSD - Battery Charge' graph creation failed",
+		]]);
 		expect(apcupsd_test_graph_calls('push_out_host'))->toBe([]);
 	});
 
 	it('does nothing without a device', function () {
-		expect(apcupsd_create_missing_graphs(0))->toBe(['created' => 0, 'skipped' => 0]);
+		expect(apcupsd_create_missing_graphs(0))->toBe(['created' => 0, 'skipped' => 0, 'details' => []]);
 	});
 
 	it('does not create a graph that was added while the template was being validated', function () {
@@ -175,7 +181,7 @@ describe('apcupsd_create_missing_graphs', function () {
 
 		$GLOBALS['__test_valid_templates'] = [1];
 
-		expect(apcupsd_create_missing_graphs(7))->toBe(['created' => 0, 'skipped' => 0]);
+		expect(apcupsd_create_missing_graphs(7))->toBe(['created' => 0, 'skipped' => 0, 'details' => []]);
 		expect(apcupsd_test_graph_calls('create_complete_graph_from_template'))->toBe([]);
 	});
 });
@@ -200,7 +206,14 @@ describe('apcupsd_check_ups_graphs', function () {
 
 		$GLOBALS['__test_valid_templates'] = [1];
 
-		expect(apcupsd_check_ups_graphs(3))->toBe(['devices' => 2, 'created' => 2, 'skipped' => 1]);
+		$totals = apcupsd_check_ups_graphs(3);
+
+		expect(array_diff_key($totals, ['details' => true]))->toBe(['devices' => 2, 'created' => 2, 'skipped' => 1]);
+		expect($totals['details'])->toBe([
+			"Device[7] Graph[101] created from Graph Template[1] 'UPSD - Load'",
+			"Device[7] Graph Template[2] 'UPSD - Internal Temperature' skipped, its data sources returned no valid data",
+			"Device[8] Graph[101] created from Graph Template[1] 'UPSD - Load'",
+		]);
 		expect($captured['sql'])->toContain("ups.enabled = 'on'");
 		expect($captured['sql'])->toContain('INNER JOIN host AS h');
 		expect($captured['params'])->toBe([3]);
@@ -211,7 +224,7 @@ describe('apcupsd_run_graph_check', function () {
 	it('runs a due check under the lock and releases it', function () {
 		apcupsd_test_mock_graph_run(true);
 
-		expect(apcupsd_run_graph_check(1, false))->toBe(['devices' => 0, 'created' => 0, 'skipped' => 0]);
+		expect(apcupsd_run_graph_check(1, false))->toBe(['devices' => 0, 'created' => 0, 'skipped' => 0, 'details' => []]);
 		expect(array_column($GLOBALS['__test_graph_calls'], 'fn'))->toBe(['get_lock', 'ups_lookup', 'release_lock']);
 		expect(apcupsd_test_graph_calls('get_lock')[0]['params'])->toBe([APCUPSD_GRAPH_LOCK, 0]);
 	});
@@ -270,6 +283,10 @@ describe('graph check wiring', function () {
 
 	it('runs the check from the poller every cycle, which applies the daily schedule', function () use ($poller) {
 		expect($poller)->toContain("\$graph_totals = apcupsd_run_graph_check((int) \$config['poller_id'], \$graphs);");
+	});
+
+	it('prints each graph created or template skipped in debug mode', function () use ($poller) {
+		expect($poller)->toContain("foreach (\$graph_totals['details'] as \$detail) {\n\t\tdebug(\$detail);");
 	});
 
 	it('runs Run Graph Automation under the same lock', function () use ($upses) {

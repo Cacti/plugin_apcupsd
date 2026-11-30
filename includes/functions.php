@@ -234,11 +234,11 @@ function apcupsd_graph_check_due($last_run, int $now, int $interval = APCUPSD_GR
  *
  * @param int $host_id The Cacti Device linked to the UPS.
  *
- * @return array{created: int, skipped: int} The number of graphs created and
- *                                           the number of templates skipped.
+ * @return array{created: int, skipped: int, details: string[]} The number of
+ *                                                              graphs created and templates skipped, and a message for each one.
  */
 function apcupsd_create_missing_graphs(int $host_id): array {
-	$result = ['created' => 0, 'skipped' => 0];
+	$result = ['created' => 0, 'skipped' => 0, 'details' => []];
 
 	if ($host_id <= 0) {
 		return $result;
@@ -265,9 +265,12 @@ function apcupsd_create_missing_graphs(int $host_id): array {
 		$graph_template_id = (int) $graph_template['id'];
 
 		if (!test_data_sources($graph_template_id, $host_id)) {
-			cacti_log(sprintf('NOTE: Device[%d] Graph Template[%d] \'%s\' skipped, its data sources returned no valid data', $host_id, $graph_template_id, $graph_template['name']), false, 'APCUPSD', POLLER_VERBOSITY_MEDIUM);
+			$message = sprintf('Device[%d] Graph Template[%d] \'%s\' skipped, its data sources returned no valid data', $host_id, $graph_template_id, $graph_template['name']);
+
+			cacti_log('NOTE: ' . $message, false, 'APCUPSD', POLLER_VERBOSITY_MEDIUM);
 
 			$result['skipped']++;
+			$result['details'][] = $message;
 
 			continue;
 		}
@@ -282,9 +285,12 @@ function apcupsd_create_missing_graphs(int $host_id): array {
 		$graph = create_complete_graph_from_template($graph_template_id, $host_id, [], $suggested_values);
 
 		if (!is_array($graph) || empty($graph['local_graph_id'])) {
-			cacti_log(sprintf('WARNING: Device[%d] Graph Template[%d] \'%s\' graph creation failed', $host_id, $graph_template_id, $graph_template['name']), false, 'APCUPSD');
+			$message = sprintf('Device[%d] Graph Template[%d] \'%s\' graph creation failed', $host_id, $graph_template_id, $graph_template['name']);
+
+			cacti_log('WARNING: ' . $message, false, 'APCUPSD');
 
 			$result['skipped']++;
+			$result['details'][] = $message;
 
 			continue;
 		}
@@ -295,9 +301,12 @@ function apcupsd_create_missing_graphs(int $host_id): array {
 			}
 		}
 
-		cacti_log(sprintf('NOTE: Device[%d] Graph[%d] created from Graph Template[%d] \'%s\'', $host_id, $graph['local_graph_id'], $graph_template_id, $graph_template['name']), false, 'APCUPSD');
+		$message = sprintf('Device[%d] Graph[%d] created from Graph Template[%d] \'%s\'', $host_id, $graph['local_graph_id'], $graph_template_id, $graph_template['name']);
+
+		cacti_log('NOTE: ' . $message, false, 'APCUPSD');
 
 		$result['created']++;
+		$result['details'][] = $message;
 	}
 
 	return $result;
@@ -310,10 +319,12 @@ function apcupsd_create_missing_graphs(int $host_id): array {
  *
  * @param int $poller_id The data collector whose UPSes are checked.
  *
- * @return array{devices: int, created: int, skipped: int} Totals for the run.
+ * @return array{devices: int, created: int, skipped: int, details: string[]}
+ *                                                                            Totals for the run, with a message for each graph created or
+ *                                                                            template skipped.
  */
 function apcupsd_check_ups_graphs(int $poller_id): array {
-	$totals = ['devices' => 0, 'created' => 0, 'skipped' => 0];
+	$totals = ['devices' => 0, 'created' => 0, 'skipped' => 0, 'details' => []];
 
 	$host_ids = db_fetch_assoc_prepared("SELECT DISTINCT h.id
 		FROM apcupsd_ups AS ups
@@ -334,6 +345,7 @@ function apcupsd_check_ups_graphs(int $poller_id): array {
 		$totals['devices']++;
 		$totals['created'] += $result['created'];
 		$totals['skipped'] += $result['skipped'];
+		$totals['details'] = array_merge($totals['details'], $result['details']);
 	}
 
 	return $totals;
@@ -360,8 +372,8 @@ function apcupsd_check_ups_graphs(int $poller_id): array {
  * @param int  $poller_id The data collector whose UPSes are checked.
  * @param bool $forced    True for --graphs, which ignores the daily schedule.
  *
- * @return array{devices: int, created: int, skipped: int}|null The run's
- *                                                              totals, or null when the check did not run.
+ * @return array{devices: int, created: int, skipped: int, details: string[]}|null
+ *                                                                                 The run's totals and messages, or null when the check did not run.
  */
 function apcupsd_run_graph_check(int $poller_id, bool $forced): ?array {
 	global $config, $remote_db_cnn_id;

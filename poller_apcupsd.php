@@ -225,6 +225,10 @@ if ($nutupses > 0) {
 $graph_totals = apcupsd_run_graph_check((int) $config['poller_id'], $graphs);
 
 if ($graph_totals !== null) {
+	foreach ($graph_totals['details'] as $detail) {
+		debug($detail);
+	}
+
 	$graph_stats = sprintf('Devices:%d Created:%d Skipped:%d', $graph_totals['devices'], $graph_totals['created'], $graph_totals['skipped']);
 
 	printf('NOTE: Graph check complete. %s' . PHP_EOL, $graph_stats);
