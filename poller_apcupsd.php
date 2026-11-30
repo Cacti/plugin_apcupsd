@@ -49,11 +49,12 @@ require_once('./plugins/apcupsd/includes/nis.php');
 $parms = $_SERVER['argv'];
 array_shift($parms);
 
-global $debug, $start, $force;
+global $debug, $start, $force, $graphs;
 
-$debug = false;
-$force = false;
-$start = microtime(true);
+$debug  = false;
+$force  = false;
+$graphs = false;
+$start  = microtime(true);
 
 if (cacti_sizeof($parms)) {
 	foreach ($parms as $parameter) {
@@ -73,6 +74,11 @@ if (cacti_sizeof($parms)) {
 			case '-f':
 			case '--force':
 				$force = true;
+
+				break;
+			case '-g':
+			case '--graphs':
+				$graphs = true;
 
 				break;
 			case '--version':
@@ -213,6 +219,19 @@ if ($nutupses > 0) {
 	}
 } else {
 	printf('NOTE: Did not find any NUT enabled UPS\'s' . PHP_EOL);
+}
+
+// Daily maintenance (or on demand with --graphs): add graphs the UPS devices are missing
+$graph_totals = apcupsd_run_graph_check((int) $config['poller_id'], $graphs);
+
+if ($graph_totals !== null) {
+	$graph_stats = sprintf('Devices:%d Created:%d Skipped:%d', $graph_totals['devices'], $graph_totals['created'], $graph_totals['skipped']);
+
+	printf('NOTE: Graph check complete. %s' . PHP_EOL, $graph_stats);
+
+	cacti_log("APCUPSD GRAPH CHECK: $graph_stats", false, 'SYSTEM');
+} elseif ($graphs) {
+	print 'NOTE: Graph check did not run, see the Cacti log for the reason.' . PHP_EOL;
 }
 
 $end = microtime(true);
@@ -677,5 +696,7 @@ function display_help(): void {
 
 	print "\nThe UPS poller process script for Cacti.\n\n";
 	print "usage: \n";
-	print "poller_apcups.php [--force] [--debug]\n";
+	print "poller_apcupsd.php [--force] [--graphs] [--debug]\n\n";
+	print "--graphs  - Also check every UPS device for missing graphs now, creating only those\n";
+	print "            whose data sources return valid data.  This check otherwise runs once a day.\n";
 }

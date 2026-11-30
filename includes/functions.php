@@ -11,180 +11,396 @@ if (!defined('APCUPSD_HOST_TEMPLATE_HASH')) {
 	define('APCUPSD_HOST_TEMPLATE_HASH', '2107af603fd8dc27ea3f2cc2234eb7b9');
 }
 
-if (!function_exists('apcupsd_host_template_imported')) {
-	/**
-	 * Determines whether this plugin's APC UPS Host Template has been
-	 * imported into Cacti, by looking up its well-known template hash.
-	 * Called from poller_apcupsd.php and upses.php to decide whether the
-	 * host template still needs importing before proceeding.
-	 *
-	 * @return bool True when a host_template row with this plugin's
-	 *              known hash exists.
-	 */
-	function apcupsd_host_template_imported(): bool {
-		return (bool) db_fetch_cell_prepared('SELECT id FROM host_template WHERE hash = ?', [APCUPSD_HOST_TEMPLATE_HASH]);
-	}
+/**
+ * Determines whether this plugin's APC UPS Host Template has been
+ * imported into Cacti, by looking up its well-known template hash.
+ * Called from poller_apcupsd.php and upses.php to decide whether the
+ * host template still needs importing before proceeding.
+ *
+ * @return bool True when a host_template row with this plugin's
+ *              known hash exists.
+ */
+function apcupsd_host_template_imported(): bool {
+	return (bool) db_fetch_cell_prepared('SELECT id FROM host_template WHERE hash = ?', [APCUPSD_HOST_TEMPLATE_HASH]);
 }
 
-if (!function_exists('apcupsd_is_slave_status')) {
-	/**
-	 * Whether a UPS status string reports the UPS as a slave (e.g. "ONLINE SLAVE"
-	 * or "SLAVEDOWN"). A slave draws power already attributed to the master UPS it
-	 * is attached to, so its estimated power must not be counted again in fleet
-	 * totals.
-	 *
-	 * @param mixed $status The apcupsd STATUS value.
-	 *
-	 * @return bool True when the status contains the SLAVE flag.
-	 */
-	function apcupsd_is_slave_status($status): bool {
-		return is_string($status) && stripos($status, 'SLAVE') !== false;
-	}
+/**
+ * Whether a UPS status string reports the UPS as a slave (e.g. "ONLINE SLAVE"
+ * or "SLAVEDOWN"). A slave draws power already attributed to the master UPS it
+ * is attached to, so its estimated power must not be counted again in fleet
+ * totals.
+ *
+ * @param mixed $status The apcupsd STATUS value.
+ *
+ * @return bool True when the status contains the SLAVE flag.
+ */
+function apcupsd_is_slave_status($status): bool {
+	return is_string($status) && stripos($status, 'SLAVE') !== false;
 }
 
-if (!function_exists('apcupsd_estimate_watts')) {
-	/**
-	 * Estimates a UPS's real output power in watts as
-	 * nominal power x load percent / 100, for UPSes that do not report a
-	 * measured wattage. Called from the Fleet Dashboard aggregates and the UPS
-	 * tables so every view derives the figure the same way.
-	 *
-	 * @param mixed $nominal_power The UPS nominal power rating in watts.
-	 * @param mixed $load_percent  The UPS load as a percentage of that rating.
-	 *
-	 * @return float|null The estimated watts, or null when either input is
-	 *                    missing, non-numeric or negative, or when the
-	 *                    nominal power is not a positive rating.
-	 */
-	function apcupsd_estimate_watts($nominal_power, $load_percent): ?float {
-		if (!is_numeric($nominal_power) || !is_numeric($load_percent)) {
+/**
+ * Estimates a UPS's real output power in watts as
+ * nominal power x load percent / 100, for UPSes that do not report a
+ * measured wattage. Called from the Fleet Dashboard aggregates and the UPS
+ * tables so every view derives the figure the same way.
+ *
+ * @param mixed $nominal_power The UPS nominal power rating in watts.
+ * @param mixed $load_percent  The UPS load as a percentage of that rating.
+ *
+ * @return float|null The estimated watts, or null when either input is
+ *                    missing, non-numeric or negative, or when the
+ *                    nominal power is not a positive rating.
+ */
+function apcupsd_estimate_watts($nominal_power, $load_percent): ?float {
+	if (!is_numeric($nominal_power) || !is_numeric($load_percent)) {
+		return null;
+	}
+
+	$nominal = (float) $nominal_power;
+	$load    = (float) $load_percent;
+
+	if (!is_finite($nominal) || !is_finite($load) || $nominal <= 0 || $load < 0) {
+		return null;
+	}
+
+	$watts = $nominal * $load / 100;
+
+	return is_finite($watts) ? $watts : null;
+}
+
+/**
+ * Coerces a value (int, numeric string, or otherwise) to a positive
+ * integer, falling back to a caller-supplied default when the value
+ * isn't a positive whole number. Called throughout this file and
+ * upses.php/poller_apcupsd.php to sanitize request/config values such
+ * as site ids, row limits, and ports before use in SQL or network
+ * requests.
+ *
+ * @param mixed $value   The value to normalize.
+ * @param int   $default The value to return when $value does not
+ *                       normalize to a positive integer; defaults to 0.
+ *
+ * @return int The normalized positive integer, or (int)$default.
+ */
+function apcupsd_normalize_positive_int($value, $default = 0): int {
+	if (is_int($value)) {
+		$normalized = $value;
+	} elseif (is_string($value) && preg_match('/^[0-9]+$/', $value)) {
+		$normalized = (int)$value;
+	} else {
+		$normalized = 0;
+	}
+
+	if ($normalized > 0) {
+		return $normalized;
+	}
+
+	return (int)$default;
+}
+
+/**
+ * Coerces a configured timeout to whole seconds between 1 and 120, falling
+ * back to a default when the value is not a positive number. Used for the
+ * per-UPS timeout of the apcupsd and NUT collectors so a blank, zero or
+ * absurd value can neither disable the timeout nor stall the poller.
+ *
+ * @param mixed $value   The configured timeout in seconds.
+ * @param int   $default The timeout to use when $value is not a positive number.
+ *
+ * @return int The timeout in seconds, from 1 to 120.
+ */
+function apcupsd_normalize_timeout($value, $default = 5): int {
+	$seconds = apcupsd_normalize_positive_int($value, (int) $default);
+
+	return max(1, min(120, $seconds));
+}
+
+/**
+ * Builds the host-table availability settings that let Cacti own an
+ * apcupsd or NUT UPS device's up/down status with a TCP ping of its
+ * service host and port, instead of the plugin writing host.status (which
+ * flapped against Cacti's own polling). Shared by the poller, which uses
+ * it when creating and upgrading devices, and the UPS edit form, which
+ * uses it to keep an existing device's check aligned with the service.
+ *
+ * @param mixed $hostname The UPS's service hostname; 'localhost' is used when blank.
+ * @param mixed $port     The UPS's service port, used as the TCP ping port.
+ * @param mixed $timeout  The per-UPS timeout in seconds; the ping timeout is derived from it.
+ *
+ * @return array The host columns: hostname, availability_method, ping_method, ping_port, ping_timeout.
+ */
+function apcupsd_device_availability_fields($hostname, $port, $timeout): array {
+	return [
+		'hostname'            => ($hostname != '' ? $hostname : 'localhost'),
+		'availability_method' => 3,                               // AVAIL_PING
+		'ping_method'         => 3,                               // PING_TCP
+		'ping_port'           => (int) $port,
+		'ping_timeout'        => max(1, (int) $timeout) * 1000,
+	];
+}
+
+/**
+ * Builds a SQL condition restricting results to a single site id, when
+ * one is given. Called from upses.php's list/autocomplete queries to
+ * optionally scope UPS devices to a specific site.
+ *
+ * @param mixed $site_id The candidate site id to filter by.
+ *
+ * @return string The 'site_id = N' condition, or '' when $site_id
+ *                doesn't normalize to a positive integer.
+ */
+function apcupsd_get_site_sql_where($site_id): string {
+	$site_id = apcupsd_normalize_positive_int($site_id, 0);
+
+	if ($site_id > 0) {
+		return 'site_id = ' . $site_id;
+	}
+
+	return '';
+}
+
+/**
+ * Normalizes a requested autocomplete result-row limit to a positive
+ * integer, defaulting to 1 when the given value is invalid. Called
+ * from upses.php's AJAX autocomplete handler to bound the number of
+ * rows returned.
+ *
+ * @param mixed $rows The requested row limit.
+ *
+ * @return int The normalized row limit, defaulting to 1.
+ */
+function apcupsd_get_autocomplete_rows_limit($rows): int {
+	return apcupsd_normalize_positive_int($rows, 1);
+}
+
+if (!defined('APCUPSD_GRAPH_CHECK_INTERVAL')) {
+	define('APCUPSD_GRAPH_CHECK_INTERVAL', 86400);
+}
+
+if (!defined('APCUPSD_GRAPH_LOCK')) {
+	define('APCUPSD_GRAPH_LOCK', 'cacti.apcupsd.graphs');
+}
+
+/**
+ * Acquires the database lock that serializes graph creation for UPS devices,
+ * so the poller's graph check and the UPSes page's Run Graph Automation action
+ * never create the same graphs at the same time. The lock is a MySQL/MariaDB
+ * named lock on the current connection, which callers point at the main
+ * database, so it is shared by every data collector.
+ *
+ * @param int $timeout Seconds to wait for the lock; 0 returns immediately.
+ *
+ * @return bool True when the lock was acquired.
+ */
+function apcupsd_graph_lock(int $timeout = 0): bool {
+	return (int) db_fetch_cell_prepared('SELECT GET_LOCK(?, ?)', [APCUPSD_GRAPH_LOCK, $timeout]) === 1;
+}
+
+/**
+ * Releases the lock taken by apcupsd_graph_lock().
+ *
+ * @return void
+ */
+function apcupsd_graph_unlock(): void {
+	db_fetch_cell_prepared('SELECT RELEASE_LOCK(?)', [APCUPSD_GRAPH_LOCK]);
+}
+
+/**
+ * Whether the periodic check for missing UPS graphs is due, given when it
+ * last ran. A missing, non-numeric or future timestamp counts as due so a
+ * fresh install or a clock change cannot postpone the check indefinitely.
+ *
+ * @param mixed $last_run The unix time of the last check, as stored.
+ * @param int   $now      The current unix time.
+ * @param int   $interval The minimum number of seconds between checks.
+ *
+ * @return bool True when the check should run now.
+ */
+function apcupsd_graph_check_due($last_run, int $now, int $interval = APCUPSD_GRAPH_CHECK_INTERVAL): bool {
+	if (!is_numeric($last_run) || (int) $last_run <= 0 || (int) $last_run > $now) {
+		return true;
+	}
+
+	return ($now - (int) $last_run) >= $interval;
+}
+
+/**
+ * Creates the graphs a UPS's Cacti Device is missing. Every Graph Template
+ * associated with the device that has no graph yet is first validated with
+ * Cacti's test_data_sources(), the same check graph automation uses, and
+ * only created with create_complete_graph_from_template() when its data
+ * sources return valid data for this device. Templates whose data the UPS
+ * does not report are skipped, so they are tried again on the next check.
+ *
+ * @param int $host_id The Cacti Device linked to the UPS.
+ *
+ * @return array{created: int, skipped: int} The number of graphs created and
+ *                                           the number of templates skipped.
+ */
+function apcupsd_create_missing_graphs(int $host_id): array {
+	$result = ['created' => 0, 'skipped' => 0];
+
+	if ($host_id <= 0) {
+		return $result;
+	}
+
+	$graph_templates = db_fetch_assoc_prepared('SELECT gt.id, gt.name
+		FROM graph_templates AS gt
+		INNER JOIN host_graph AS hg
+		ON gt.id = hg.graph_template_id
+		WHERE hg.host_id = ?
+		AND gt.id NOT IN (
+			SELECT gl.graph_template_id
+			FROM graph_local AS gl
+			WHERE gl.host_id = ?
+		)
+		ORDER BY gt.name',
+		[$host_id, $host_id]);
+
+	if (!cacti_sizeof($graph_templates)) {
+		return $result;
+	}
+
+	foreach ($graph_templates as $graph_template) {
+		$graph_template_id = (int) $graph_template['id'];
+
+		if (!test_data_sources($graph_template_id, $host_id)) {
+			cacti_log(sprintf('NOTE: Device[%d] Graph Template[%d] \'%s\' skipped, its data sources returned no valid data', $host_id, $graph_template_id, $graph_template['name']), false, 'APCUPSD', POLLER_VERBOSITY_MEDIUM);
+
+			$result['skipped']++;
+
+			continue;
+		}
+
+		// Validation can take a while, so recheck right before creating in case the graph was added meanwhile
+		if (db_fetch_cell_prepared('SELECT id FROM graph_local WHERE graph_template_id = ? AND host_id = ? LIMIT 1', [$graph_template_id, $host_id])) {
+			continue;
+		}
+
+		$suggested_values = [];
+
+		$graph = create_complete_graph_from_template($graph_template_id, $host_id, [], $suggested_values);
+
+		if (!is_array($graph) || empty($graph['local_graph_id'])) {
+			cacti_log(sprintf('WARNING: Device[%d] Graph Template[%d] \'%s\' graph creation failed', $host_id, $graph_template_id, $graph_template['name']), false, 'APCUPSD');
+
+			$result['skipped']++;
+
+			continue;
+		}
+
+		if (isset($graph['local_data_id']) && is_array($graph['local_data_id'])) {
+			foreach ($graph['local_data_id'] as $local_data_id) {
+				push_out_host($host_id, (int) $local_data_id);
+			}
+		}
+
+		cacti_log(sprintf('NOTE: Device[%d] Graph[%d] created from Graph Template[%d] \'%s\'', $host_id, $graph['local_graph_id'], $graph_template_id, $graph_template['name']), false, 'APCUPSD');
+
+		$result['created']++;
+	}
+
+	return $result;
+}
+
+/**
+ * Creates any missing graphs for the Cacti Devices of the enabled UPSes on a
+ * poller, via apcupsd_create_missing_graphs(). Called by poller_apcupsd.php
+ * once a day and when it is run with --graphs.
+ *
+ * @param int $poller_id The data collector whose UPSes are checked.
+ *
+ * @return array{devices: int, created: int, skipped: int} Totals for the run.
+ */
+function apcupsd_check_ups_graphs(int $poller_id): array {
+	$totals = ['devices' => 0, 'created' => 0, 'skipped' => 0];
+
+	$host_ids = db_fetch_assoc_prepared("SELECT DISTINCT h.id
+		FROM apcupsd_ups AS ups
+		INNER JOIN host AS h
+		ON h.id = ups.host_id
+		WHERE ups.enabled = 'on'
+		AND ups.poller_id = ?
+		ORDER BY h.id",
+		[$poller_id]);
+
+	if (!cacti_sizeof($host_ids)) {
+		return $totals;
+	}
+
+	foreach ($host_ids as $row) {
+		$result = apcupsd_create_missing_graphs((int) $row['id']);
+
+		$totals['devices']++;
+		$totals['created'] += $result['created'];
+		$totals['skipped'] += $result['skipped'];
+	}
+
+	return $totals;
+}
+
+/**
+ * Runs the graph check for a data collector when it is due (once a day) or
+ * forced with --graphs. Called at the end of each poller_apcupsd.php run.
+ *
+ * Graph definitions only exist in the main database, so a remote collector
+ * switches to the main database for the run: templates are read and graphs
+ * created there, and push_out_host() syncs the new data sources back to the
+ * collector. Data source validation still happens on the collector, because
+ * test_data_sources() runs ss_upsd.php locally against the stats this
+ * collector gathered. The last-run time is also kept in the main database,
+ * where the settings sync to collectors cannot reset it. A remote collector
+ * without a main database connection skips the check.
+ *
+ * The due check and graph creation run under apcupsd_graph_lock(), so
+ * overlapping poller cycles, several collectors and concurrent --graphs runs
+ * cannot create duplicate graphs. A scheduled check that finds the lock taken
+ * is skipped; a forced one waits for it.
+ *
+ * @param int  $poller_id The data collector whose UPSes are checked.
+ * @param bool $forced    True for --graphs, which ignores the daily schedule.
+ *
+ * @return array{devices: int, created: int, skipped: int}|null The run's
+ *                                                              totals, or null when the check did not run.
+ */
+function apcupsd_run_graph_check(int $poller_id, bool $forced): ?array {
+	global $config, $remote_db_cnn_id;
+
+	$remote = $poller_id > 1;
+
+	if ($remote) {
+		if (!is_object($remote_db_cnn_id) || ($config['connection'] ?? '') != 'online') {
+			cacti_log('NOTE: Graph check skipped, the data collector is not connected to the main Cacti database', false, 'APCUPSD', POLLER_VERBOSITY_MEDIUM);
+
 			return null;
 		}
 
-		$nominal = (float) $nominal_power;
-		$load    = (float) $load_percent;
+		db_switch_remote_to_main();
+	}
 
-		if (!is_finite($nominal) || !is_finite($load) || $nominal <= 0 || $load < 0) {
+	try {
+		if (!apcupsd_graph_lock($forced ? 300 : 0)) {
+			cacti_log('NOTE: Graph check skipped, another graph check is already running', false, 'APCUPSD', POLLER_VERBOSITY_MEDIUM);
+
 			return null;
 		}
 
-		$watts = $nominal * $load / 100;
+		try {
+			$option = 'apcupsd_graph_check_' . $poller_id;
 
-		return is_finite($watts) ? $watts : null;
-	}
-}
+			if (!$forced && !apcupsd_graph_check_due(read_config_option($option, true), time())) {
+				return null;
+			}
 
-if (!function_exists('apcupsd_normalize_positive_int')) {
-	/**
-	 * Coerces a value (int, numeric string, or otherwise) to a positive
-	 * integer, falling back to a caller-supplied default when the value
-	 * isn't a positive whole number. Called throughout this file and
-	 * upses.php/poller_apcupsd.php to sanitize request/config values such
-	 * as site ids, row limits, and ports before use in SQL or network
-	 * requests.
-	 *
-	 * @param mixed $value   The value to normalize.
-	 * @param int   $default The value to return when $value does not
-	 *                       normalize to a positive integer; defaults to 0.
-	 *
-	 * @return int The normalized positive integer, or (int)$default.
-	 */
-	function apcupsd_normalize_positive_int($value, $default = 0): int {
-		if (is_int($value)) {
-			$normalized = $value;
-		} elseif (is_string($value) && preg_match('/^[0-9]+$/', $value)) {
-			$normalized = (int)$value;
-		} else {
-			$normalized = 0;
+			set_config_option($option, time());
+
+			return apcupsd_check_ups_graphs($poller_id);
+		} finally {
+			apcupsd_graph_unlock();
 		}
-
-		if ($normalized > 0) {
-			return $normalized;
+	} finally {
+		if ($remote) {
+			db_switch_main_to_local();
 		}
-
-		return (int)$default;
-	}
-}
-
-if (!function_exists('apcupsd_normalize_timeout')) {
-	/**
-	 * Coerces a configured timeout to whole seconds between 1 and 120, falling
-	 * back to a default when the value is not a positive number. Used for the
-	 * per-UPS timeout of the apcupsd and NUT collectors so a blank, zero or
-	 * absurd value can neither disable the timeout nor stall the poller.
-	 *
-	 * @param mixed $value   The configured timeout in seconds.
-	 * @param int   $default The timeout to use when $value is not a positive number.
-	 *
-	 * @return int The timeout in seconds, from 1 to 120.
-	 */
-	function apcupsd_normalize_timeout($value, $default = 5): int {
-		$seconds = apcupsd_normalize_positive_int($value, (int) $default);
-
-		return max(1, min(120, $seconds));
-	}
-}
-
-if (!function_exists('apcupsd_device_availability_fields')) {
-	/**
-	 * Builds the host-table availability settings that let Cacti own an
-	 * apcupsd or NUT UPS device's up/down status with a TCP ping of its
-	 * service host and port, instead of the plugin writing host.status (which
-	 * flapped against Cacti's own polling). Shared by the poller, which uses
-	 * it when creating and upgrading devices, and the UPS edit form, which
-	 * uses it to keep an existing device's check aligned with the service.
-	 *
-	 * @param mixed $hostname The UPS's service hostname; 'localhost' is used when blank.
-	 * @param mixed $port     The UPS's service port, used as the TCP ping port.
-	 * @param mixed $timeout  The per-UPS timeout in seconds; the ping timeout is derived from it.
-	 *
-	 * @return array The host columns: hostname, availability_method, ping_method, ping_port, ping_timeout.
-	 */
-	function apcupsd_device_availability_fields($hostname, $port, $timeout): array {
-		return [
-			'hostname'            => ($hostname != '' ? $hostname : 'localhost'),
-			'availability_method' => 3,                               // AVAIL_PING
-			'ping_method'         => 3,                               // PING_TCP
-			'ping_port'           => (int) $port,
-			'ping_timeout'        => max(1, (int) $timeout) * 1000,
-		];
-	}
-}
-
-if (!function_exists('apcupsd_get_site_sql_where')) {
-	/**
-	 * Builds a SQL condition restricting results to a single site id, when
-	 * one is given. Called from upses.php's list/autocomplete queries to
-	 * optionally scope UPS devices to a specific site.
-	 *
-	 * @param mixed $site_id The candidate site id to filter by.
-	 *
-	 * @return string The 'site_id = N' condition, or '' when $site_id
-	 *                doesn't normalize to a positive integer.
-	 */
-	function apcupsd_get_site_sql_where($site_id): string {
-		$site_id = apcupsd_normalize_positive_int($site_id, 0);
-
-		if ($site_id > 0) {
-			return 'site_id = ' . $site_id;
-		}
-
-		return '';
-	}
-}
-
-if (!function_exists('apcupsd_get_autocomplete_rows_limit')) {
-	/**
-	 * Normalizes a requested autocomplete result-row limit to a positive
-	 * integer, defaulting to 1 when the given value is invalid. Called
-	 * from upses.php's AJAX autocomplete handler to bound the number of
-	 * rows returned.
-	 *
-	 * @param mixed $rows The requested row limit.
-	 *
-	 * @return int The normalized row limit, defaulting to 1.
-	 */
-	function apcupsd_get_autocomplete_rows_limit($rows): int {
-		return apcupsd_normalize_positive_int($rows, 1);
 	}
 }

@@ -3,6 +3,8 @@
 Documentation update (unreleased): Refresh README release/source compatibility,
 installation guidance and source-checked behavior.
 
+* feature: Check UPS devices for missing graphs once a day, and on demand with `poller_apcupsd.php --graphs`, creating only graphs whose data sources return valid data
+
 
 --- 1.4.0 ---
 
