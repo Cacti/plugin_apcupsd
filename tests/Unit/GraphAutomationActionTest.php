@@ -63,7 +63,7 @@ describe('Run Graph Automation action', function () {
 		expect($page)->toContain('INNER JOIN host ON host.id = ups.host_id');
 		expect($page)->toContain('automation_update_device($host_id);');
 		expect($page)->toContain('$skipped++;');
-		expect(substr_count($page, "raise_message('apcupsd_automation'"))->toBe(3);
+		expect(substr_count($page, "raise_message('apcupsd_automation'"))->toBe(4);
 		expect($page)->toContain('MESSAGE_LEVEL_INFO');
 		expect($page)->toContain('MESSAGE_LEVEL_WARN');
 

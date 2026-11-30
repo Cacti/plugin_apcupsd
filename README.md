@@ -106,8 +106,10 @@ once a day.  Before a graph is created from one of the device's Graph
 Templates, its data sources are validated with the same check Cacti's graph
 automation uses, so templates the UPS returns no data for (for example a
 temperature graph for a UPS without a temperature sensor) are skipped and tried
-again the next day.  To run the check right away, run the poller by hand with
-`--graphs`:
+again the next day.  Remote data collectors validate against the readings they
+collected and create the graphs in the main Cacti database, so a collector
+that is offline skips the check until it reconnects.  To run the check right
+away, run the poller by hand with `--graphs`:
 
 ```shell
 php plugins/apcupsd/poller_apcupsd.php --graphs

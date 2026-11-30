@@ -41,10 +41,51 @@ if (!function_exists('push_out_host')) {
 	}
 }
 
+if (!function_exists('db_switch_remote_to_main')) {
+	function db_switch_remote_to_main() {
+		$GLOBALS['__test_graph_calls'][] = ['fn' => 'db_switch_remote_to_main'];
+
+		return true;
+	}
+}
+
+if (!function_exists('db_switch_main_to_local')) {
+	function db_switch_main_to_local() {
+		$GLOBALS['__test_graph_calls'][] = ['fn' => 'db_switch_main_to_local'];
+
+		return true;
+	}
+}
+
 function apcupsd_test_graph_calls(string $fn): array {
 	return array_values(array_filter($GLOBALS['__test_graph_calls'], function ($call) use ($fn) {
 		return $call['fn'] === $fn;
 	}));
+}
+
+/*
+ * Mocks GET_LOCK/RELEASE_LOCK, recording both, and the UPS device lookup so a
+ * run that gets past the lock and schedule checks is visible as a
+ * 'ups_lookup' call.
+ */
+function apcupsd_test_mock_graph_run(bool $lock_free): void {
+	apcupsd_test_mock_db('db_fetch_cell_prepared', 'GET_LOCK', function ($sql, $params) use ($lock_free) {
+		$GLOBALS['__test_graph_calls'][] = ['fn' => 'get_lock', 'params' => $params];
+
+		return $lock_free ? '1' : '0';
+	});
+
+	apcupsd_test_mock_db('db_fetch_cell_prepared', 'RELEASE_LOCK', function ($sql, $params) {
+		$GLOBALS['__test_graph_calls'][] = ['fn' => 'release_lock', 'params' => $params];
+
+		return '1';
+	});
+
+	apcupsd_test_mock_db('db_fetch_assoc_prepared', 'FROM apcupsd_ups AS ups', function ($sql, $params) {
+		$GLOBALS['__test_graph_calls'][] = ['fn' => 'ups_lookup', 'params' => $params];
+
+		return [];
+	});
 }
 
 beforeEach(function () {
@@ -53,6 +94,10 @@ beforeEach(function () {
 	$GLOBALS['__test_graph_calls']       = [];
 	$GLOBALS['__test_valid_templates']   = [];
 	$GLOBALS['__test_failing_templates'] = [];
+});
+
+afterEach(function () {
+	unset($GLOBALS['config']['connection'], $GLOBALS['remote_db_cnn_id'], $GLOBALS['__test_config_options']['apcupsd_graph_check_1'], $GLOBALS['__test_config_options']['apcupsd_graph_check_2']);
 });
 
 describe('apcupsd_graph_check_due', function () {
@@ -120,6 +165,19 @@ describe('apcupsd_create_missing_graphs', function () {
 	it('does nothing without a device', function () {
 		expect(apcupsd_create_missing_graphs(0))->toBe(['created' => 0, 'skipped' => 0]);
 	});
+
+	it('does not create a graph that was added while the template was being validated', function () {
+		apcupsd_test_mock_db('db_fetch_assoc_prepared', 'FROM graph_templates AS gt', [
+			['id' => '1', 'name' => 'UPSD - Load'],
+		]);
+
+		apcupsd_test_mock_db('db_fetch_cell_prepared', 'SELECT id FROM graph_local', '55');
+
+		$GLOBALS['__test_valid_templates'] = [1];
+
+		expect(apcupsd_create_missing_graphs(7))->toBe(['created' => 0, 'skipped' => 0]);
+		expect(apcupsd_test_graph_calls('create_complete_graph_from_template'))->toBe([]);
+	});
 });
 
 describe('apcupsd_check_ups_graphs', function () {
@@ -149,17 +207,74 @@ describe('apcupsd_check_ups_graphs', function () {
 	});
 });
 
-describe('poller_apcupsd.php graph check wiring', function () {
+describe('apcupsd_run_graph_check', function () {
+	it('runs a due check under the lock and releases it', function () {
+		apcupsd_test_mock_graph_run(true);
+
+		expect(apcupsd_run_graph_check(1, false))->toBe(['devices' => 0, 'created' => 0, 'skipped' => 0]);
+		expect(array_column($GLOBALS['__test_graph_calls'], 'fn'))->toBe(['get_lock', 'ups_lookup', 'release_lock']);
+		expect(apcupsd_test_graph_calls('get_lock')[0]['params'])->toBe([APCUPSD_GRAPH_LOCK, 0]);
+	});
+
+	it('skips a check that is not due yet but still releases the lock', function () {
+		test_set_config_option('apcupsd_graph_check_1', time() - 60);
+		apcupsd_test_mock_graph_run(true);
+
+		expect(apcupsd_run_graph_check(1, false))->toBeNull();
+		expect(array_column($GLOBALS['__test_graph_calls'], 'fn'))->toBe(['get_lock', 'release_lock']);
+	});
+
+	it('runs a forced check even when not due, waiting for the lock', function () {
+		test_set_config_option('apcupsd_graph_check_1', time() - 60);
+		apcupsd_test_mock_graph_run(true);
+
+		expect(apcupsd_run_graph_check(1, true))->not->toBeNull();
+		expect(apcupsd_test_graph_calls('ups_lookup'))->toHaveCount(1);
+		expect(apcupsd_test_graph_calls('get_lock')[0]['params'])->toBe([APCUPSD_GRAPH_LOCK, 300]);
+	});
+
+	it('skips the check when another one holds the lock', function () {
+		apcupsd_test_mock_graph_run(false);
+
+		expect(apcupsd_run_graph_check(1, true))->toBeNull();
+		expect(array_column($GLOBALS['__test_graph_calls'], 'fn'))->toBe(['get_lock']);
+	});
+
+	it('creates graphs in the main database on a remote collector and switches back', function () {
+		$GLOBALS['config']['connection'] = 'online';
+		$GLOBALS['remote_db_cnn_id']     = new stdClass();
+		apcupsd_test_mock_graph_run(true);
+
+		expect(apcupsd_run_graph_check(2, false))->not->toBeNull();
+		expect(array_column($GLOBALS['__test_graph_calls'], 'fn'))->toBe(['db_switch_remote_to_main', 'get_lock', 'ups_lookup', 'release_lock', 'db_switch_main_to_local']);
+		expect(apcupsd_test_graph_calls('ups_lookup')[0]['params'])->toBe([2]);
+	});
+
+	it('skips the check on a remote collector without a main database connection', function () {
+		$GLOBALS['config']['connection'] = 'offline';
+		apcupsd_test_mock_graph_run(true);
+
+		expect(apcupsd_run_graph_check(2, true))->toBeNull();
+		expect($GLOBALS['__test_graph_calls'])->toBe([]);
+	});
+});
+
+describe('graph check wiring', function () {
 	$poller = (string) file_get_contents(__DIR__ . '/../../poller_apcupsd.php');
+	$upses  = (string) file_get_contents(__DIR__ . '/../../upses.php');
 
 	it('accepts --graphs to run the check on demand', function () use ($poller) {
 		expect($poller)->toContain("case '--graphs':");
 		expect($poller)->toContain('$graphs = true;');
 	});
 
-	it('runs the check when requested or once a day per poller', function () use ($poller) {
-		expect($poller)->toContain("\$graph_check_option = 'apcupsd_graph_check_' . \$config['poller_id'];");
-		expect($poller)->toContain('if ($graphs || apcupsd_graph_check_due(read_config_option($graph_check_option, true), time())) {');
-		expect($poller)->toContain('apcupsd_check_ups_graphs((int) $config[\'poller_id\']);');
+	it('runs the check from the poller every cycle, which applies the daily schedule', function () use ($poller) {
+		expect($poller)->toContain("\$graph_totals = apcupsd_run_graph_check((int) \$config['poller_id'], \$graphs);");
+	});
+
+	it('runs Run Graph Automation under the same lock', function () use ($upses) {
+		expect($upses)->toContain('if (!apcupsd_graph_lock(10)) {');
+		expect($upses)->toContain('apcupsd_graph_unlock();');
+		expect(strpos($upses, 'apcupsd_graph_lock(10)'))->toBeLessThan(strpos($upses, 'automation_update_device($host_id);'));
 	});
 });

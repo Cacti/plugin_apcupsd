@@ -177,6 +177,34 @@ if (!defined('APCUPSD_GRAPH_CHECK_INTERVAL')) {
 	define('APCUPSD_GRAPH_CHECK_INTERVAL', 86400);
 }
 
+if (!defined('APCUPSD_GRAPH_LOCK')) {
+	define('APCUPSD_GRAPH_LOCK', 'cacti.apcupsd.graphs');
+}
+
+/**
+ * Acquires the database lock that serializes graph creation for UPS devices,
+ * so the poller's graph check and the UPSes page's Run Graph Automation action
+ * never create the same graphs at the same time. The lock is a MySQL/MariaDB
+ * named lock on the current connection, which callers point at the main
+ * database, so it is shared by every data collector.
+ *
+ * @param int $timeout Seconds to wait for the lock; 0 returns immediately.
+ *
+ * @return bool True when the lock was acquired.
+ */
+function apcupsd_graph_lock(int $timeout = 0): bool {
+	return (int) db_fetch_cell_prepared('SELECT GET_LOCK(?, ?)', [APCUPSD_GRAPH_LOCK, $timeout]) === 1;
+}
+
+/**
+ * Releases the lock taken by apcupsd_graph_lock().
+ *
+ * @return void
+ */
+function apcupsd_graph_unlock(): void {
+	db_fetch_cell_prepared('SELECT RELEASE_LOCK(?)', [APCUPSD_GRAPH_LOCK]);
+}
+
 /**
  * Whether the periodic check for missing UPS graphs is due, given when it
  * last ran. A missing, non-numeric or future timestamp counts as due so a
@@ -244,6 +272,11 @@ function apcupsd_create_missing_graphs(int $host_id): array {
 			continue;
 		}
 
+		// Validation can take a while, so recheck right before creating in case the graph was added meanwhile
+		if (db_fetch_cell_prepared('SELECT id FROM graph_local WHERE graph_template_id = ? AND host_id = ? LIMIT 1', [$graph_template_id, $host_id])) {
+			continue;
+		}
+
 		$suggested_values = [];
 
 		$graph = create_complete_graph_from_template($graph_template_id, $host_id, [], $suggested_values);
@@ -304,4 +337,70 @@ function apcupsd_check_ups_graphs(int $poller_id): array {
 	}
 
 	return $totals;
+}
+
+/**
+ * Runs the graph check for a data collector when it is due (once a day) or
+ * forced with --graphs. Called at the end of each poller_apcupsd.php run.
+ *
+ * Graph definitions only exist in the main database, so a remote collector
+ * switches to the main database for the run: templates are read and graphs
+ * created there, and push_out_host() syncs the new data sources back to the
+ * collector. Data source validation still happens on the collector, because
+ * test_data_sources() runs ss_upsd.php locally against the stats this
+ * collector gathered. The last-run time is also kept in the main database,
+ * where the settings sync to collectors cannot reset it. A remote collector
+ * without a main database connection skips the check.
+ *
+ * The due check and graph creation run under apcupsd_graph_lock(), so
+ * overlapping poller cycles, several collectors and concurrent --graphs runs
+ * cannot create duplicate graphs. A scheduled check that finds the lock taken
+ * is skipped; a forced one waits for it.
+ *
+ * @param int  $poller_id The data collector whose UPSes are checked.
+ * @param bool $forced    True for --graphs, which ignores the daily schedule.
+ *
+ * @return array{devices: int, created: int, skipped: int}|null The run's
+ *                                                              totals, or null when the check did not run.
+ */
+function apcupsd_run_graph_check(int $poller_id, bool $forced): ?array {
+	global $config, $remote_db_cnn_id;
+
+	$remote = $poller_id > 1;
+
+	if ($remote) {
+		if (!is_object($remote_db_cnn_id) || ($config['connection'] ?? '') != 'online') {
+			cacti_log('NOTE: Graph check skipped, the data collector is not connected to the main Cacti database', false, 'APCUPSD', POLLER_VERBOSITY_MEDIUM);
+
+			return null;
+		}
+
+		db_switch_remote_to_main();
+	}
+
+	try {
+		if (!apcupsd_graph_lock($forced ? 300 : 0)) {
+			cacti_log('NOTE: Graph check skipped, another graph check is already running', false, 'APCUPSD', POLLER_VERBOSITY_MEDIUM);
+
+			return null;
+		}
+
+		try {
+			$option = 'apcupsd_graph_check_' . $poller_id;
+
+			if (!$forced && !apcupsd_graph_check_due(read_config_option($option, true), time())) {
+				return null;
+			}
+
+			set_config_option($option, time());
+
+			return apcupsd_check_ups_graphs($poller_id);
+		} finally {
+			apcupsd_graph_unlock();
+		}
+	} finally {
+		if ($remote) {
+			db_switch_main_to_local();
+		}
+	}
 }

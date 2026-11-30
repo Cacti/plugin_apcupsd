@@ -222,19 +222,16 @@ if ($nutupses > 0) {
 }
 
 // Daily maintenance (or on demand with --graphs): add graphs the UPS devices are missing
-$graph_check_option = 'apcupsd_graph_check_' . $config['poller_id'];
+$graph_totals = apcupsd_run_graph_check((int) $config['poller_id'], $graphs);
 
-if ($graphs || apcupsd_graph_check_due(read_config_option($graph_check_option, true), time())) {
-	// Record the run first so an overlapping poller cycle does not start a second check
-	set_config_option($graph_check_option, time());
-
-	$graph_totals = apcupsd_check_ups_graphs((int) $config['poller_id']);
-
+if ($graph_totals !== null) {
 	$graph_stats = sprintf('Devices:%d Created:%d Skipped:%d', $graph_totals['devices'], $graph_totals['created'], $graph_totals['skipped']);
 
 	printf('NOTE: Graph check complete. %s' . PHP_EOL, $graph_stats);
 
 	cacti_log("APCUPSD GRAPH CHECK: $graph_stats", false, 'SYSTEM');
+} elseif ($graphs) {
+	print 'NOTE: Graph check did not run, see the Cacti log for the reason.' . PHP_EOL;
 }
 
 $end = microtime(true);

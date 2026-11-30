@@ -647,23 +647,34 @@ function duplicate_ups($template_id, $name): void {
 function run_graph_automation(array $ups_ids): void {
 	ini_set('max_execution_time', '-1');
 
+	// Share the poller graph check's lock so both never create the same graphs at once
+	if (!apcupsd_graph_lock(10)) {
+		raise_message('apcupsd_automation', __('A UPS graph check is running right now, so Graph Automation was not run.  Please try again in a few minutes.', 'apcupsd'), MESSAGE_LEVEL_WARN);
+
+		return;
+	}
+
 	$ran     = 0;
 	$skipped = 0;
 
-	foreach ($ups_ids as $ups_id) {
-		$host_id = (int) db_fetch_cell_prepared('SELECT host.id
-			FROM apcupsd_ups AS ups
-			INNER JOIN host ON host.id = ups.host_id
-			WHERE ups.id = ?',
-			[(int) $ups_id]);
+	try {
+		foreach ($ups_ids as $ups_id) {
+			$host_id = (int) db_fetch_cell_prepared('SELECT host.id
+				FROM apcupsd_ups AS ups
+				INNER JOIN host ON host.id = ups.host_id
+				WHERE ups.id = ?',
+				[(int) $ups_id]);
 
-		if ($host_id > 0) {
-			automation_update_device($host_id);
+			if ($host_id > 0) {
+				automation_update_device($host_id);
 
-			$ran++;
-		} else {
-			$skipped++;
+				$ran++;
+			} else {
+				$skipped++;
+			}
 		}
+	} finally {
+		apcupsd_graph_unlock();
 	}
 
 	if ($ran === 0) {
