@@ -57,6 +57,15 @@ function apcupsdDashPost(grid, extra) {
 	return data;
 }
 
+/* Re-render a dashboard view in place through Cacti's ajax page loader rather
+ * than a full browser navigation. Forced so re-selecting a URL that matches the
+ * current one (e.g. after changing the refresh interval) still reloads. */
+function apcupsdDashLoad(url) {
+	var sep = url.indexOf('?') === -1 ? '?' : '&';
+
+	loadPageNoHeader(url + sep + 'header=false', false, true);
+}
+
 /* Make a container's sortable headers focusable and screen-reader friendly. */
 function apcupsdDashPrepSortHeaders(container) {
 	if (!container) {
@@ -319,12 +328,12 @@ function initApcupsdDashboard() {
 		if (ups) {
 			$(ups).off('change.apcupsd').on('change.apcupsd', function() {
 				if (this.value) {
-					window.location = 'upses.php?action=view&id=' + encodeURIComponent(this.value);
+					apcupsdDashLoad('upses.php?action=view&id=' + encodeURIComponent(this.value));
 				}
 			});
 		}
 
-		// Changing the timespan reloads the dashboard so Cacti's session timespan
+		// Changing the timespan re-renders the dashboard so Cacti's session timespan
 		// selector picks up predefined_timespan, which drives the graph cards and
 		// the RRD bullet queries.
 		var timespan = document.getElementById('apcupsd_dashboard_timespan');
@@ -332,18 +341,18 @@ function initApcupsdDashboard() {
 			$(timespan).off('change.apcupsd').on('change.apcupsd', function() {
 				var reload = cfg.reload;
 				var sep = reload.indexOf('?') === -1 ? '?' : '&';
-				window.location = reload + sep + 'predefined_timespan=' + encodeURIComponent(this.value);
+				apcupsdDashLoad(reload + sep + 'predefined_timespan=' + encodeURIComponent(this.value));
 			});
 		}
 
 		// Changing the interval persists the preference through a CSRF-protected
-		// POST (never a drive-by GET), then reloads so Cacti's page refresh arms
+		// POST (never a drive-by GET), then re-renders so Cacti's page refresh arms
 		// the new interval. If the save fails the dropdown rolls back.
 		var interval = document.getElementById('apcupsd_dashboard_refresh');
 		if (interval) {
 			$(interval).off('change.apcupsd').on('change.apcupsd', function() {
 				$.post(cfg.page, apcupsdDashPost(grid, {action: cfg.refreshAction, refresh: this.value}), null, 'json').always(function() {
-					window.location = cfg.reload;
+					apcupsdDashLoad(cfg.reload);
 				});
 			});
 		}
