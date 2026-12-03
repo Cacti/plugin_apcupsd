@@ -10,8 +10,8 @@
 /*
  * The UPS and Fleet dashboards arm auto-refresh through Cacti's standard
  * set_page_refresh(), the same way the shared Card API dashboards do, and the
- * adapter reloads the page to apply a changed interval after persisting it
- * through the CSRF-protected refresh endpoint.
+ * adapter re-renders the page through loadPageNoHeader to apply a changed
+ * interval after persisting it through the CSRF-protected refresh endpoint.
  */
 
 describe('dashboard auto-refresh', function () {
@@ -46,7 +46,7 @@ describe('dashboard auto-refresh', function () {
 		expect($source)->toContain("\$refresh_page    = \$config['url_path'] . 'plugins/apcupsd/upses.php?action=view&id=' . \$ups_id . '&header=false';");
 	});
 
-	it('reloads to apply a changed Refresh interval after persisting it', function () use ($read) {
+	it('re-renders through loadPageNoHeader to apply a changed Refresh interval after persisting it', function () use ($read) {
 		$js = $read('js/apcupsd_dashboard.js');
 
 		$start = strpos($js, "document.getElementById('apcupsd_dashboard_refresh')");
@@ -58,7 +58,16 @@ describe('dashboard auto-refresh', function () {
 		$handler = substr($js, (int) $start, (int) $end - (int) $start);
 
 		expect($handler)->toContain('action: cfg.refreshAction, refresh: this.value');
-		expect($handler)->toContain('window.location = cfg.reload;');
+		expect($handler)->toContain('apcupsdDashLoad(cfg.reload);');
+	});
+
+	it('re-renders the dashboards in place instead of a full page navigation when a dropdown changes', function () use ($read) {
+		$js = $read('js/apcupsd_dashboard.js');
+
+		expect($js)->not->toContain('window.location');
+		expect($js)->toContain("loadPageNoHeader(url + sep + 'header=false', false, true);");
+		expect($js)->toContain("apcupsdDashLoad('upses.php?action=view&id=' + encodeURIComponent(this.value));");
+		expect($js)->toContain("apcupsdDashLoad(reload + sep + 'predefined_timespan=' + encodeURIComponent(this.value));");
 	});
 
 	it('persists only an interval the refresh picker offers, through a CSRF-checked POST', function () use ($read) {
@@ -66,7 +75,7 @@ describe('dashboard auto-refresh', function () {
 
 		expect($source)->toContain('function apcupsd_dashboard_refresh_save(): string {');
 		expect($source)->toContain("set_user_setting('apcupsd_dashboard_refresh', (int) \$posted);");
-		expect($source)->toContain("!csrf_check(false)");
+		expect($source)->toContain('!csrf_check(false)');
 	});
 
 	it('loads the shared controller and the dashboard script before the refresh is armed', function () use ($read) {
