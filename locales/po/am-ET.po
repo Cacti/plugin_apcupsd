@@ -985,6 +985,10 @@ msgid "Template UPS was not found! Unable to duplicate."
 msgstr "አብነት UPS አልተገኘም! ማባዛት አልተቻለም።"
 
 #: upses.php
+msgid "A UPS graph check is running right now, so Graph Automation was not run.  Please try again in a few minutes."
+msgstr ""
+
+#: upses.php
 msgid "None of the selected UPSes has a Cacti Device yet, so Graph Automation was not run.  A device is created on the first successful poll."
 msgstr "ከተመረጡት UPSዎች ውስጥ አንዱም ገና የCacti መሣሪያ የለውም፣ ስለዚህ የግራፍ አውቶሜሽን አልተሄደም። መሣሪያ የሚፈጠረው በመጀመሪያው የተሳካ poll ላይ ነው።"
 
