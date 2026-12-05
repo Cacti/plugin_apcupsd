@@ -985,6 +985,10 @@ msgid "Template UPS was not found! Unable to duplicate."
 msgstr "Шаблонски UPS није пронађен! Дуплирање није могуће."
 
 #: upses.php
+msgid "A UPS graph check is running right now, so Graph Automation was not run.  Please try again in a few minutes."
+msgstr ""
+
+#: upses.php
 msgid "None of the selected UPSes has a Cacti Device yet, so Graph Automation was not run.  A device is created on the first successful poll."
 msgstr "Ниједан од изабраних UPS уређаја још нема Cacti уређај, па аутоматизација графика није покренута. Уређај се креира при првом успешном очитавању."
 
