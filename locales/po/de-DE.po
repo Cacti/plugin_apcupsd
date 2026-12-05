@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2025-07-13 14:12-0400\n"
+"POT-Creation-Date: 2026-11-01 10:30-0500\n"
 "PO-Revision-Date: 2023-02-18 22:45-0500\n"
 "Last-Translator: Larry Adams <larryjadams@comcast.net>\n"
 "Language-Team: German <http://translate.cacti.net/projects/cacti/thold/de-DE/>\n"
@@ -18,614 +18,1283 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
 "X-Generator: Poedit 3.2.2\n"
 
-#: database.php:7
+#: includes/dashboard.php upses.php
+msgid "Line Voltage"
+msgstr "Leitungsspannung"
+
+#: includes/dashboard.php
+#, fuzzy
+#| msgid "Line Voltage"
+msgid "Output Voltage"
+msgstr "Leitungsspannung"
+
+#: includes/dashboard.php
+msgid "Line Frequency"
+msgstr ""
+
+#: includes/dashboard.php
+msgid "Load"
+msgstr ""
+
+#: includes/dashboard.php
+#, fuzzy
+#| msgid "Battery status."
+msgid "Battery Charge"
+msgstr "Batteriestatus."
+
+#: includes/dashboard.php
+#, fuzzy
+#| msgid "Current battery voltage"
+msgid "Battery Voltage"
+msgstr "Aktuelle Batteriespannung"
+
+#: includes/dashboard.php upses.php
+msgid "Time Left"
+msgstr "Zeit verbleibend"
+
+#: includes/dashboard.php
+#, fuzzy
+#| msgid "Ambient temperature"
+msgid "Temperature"
+msgstr "Umgebungstemperatur"
+
+#: includes/dashboard.php
+#, php-format
+msgid "now %s"
+msgstr ""
+
+#: includes/dashboard.php
+#, php-format
+msgid "min %s"
+msgstr ""
+
+#: includes/dashboard.php
+#, php-format
+msgid "avg %s"
+msgstr ""
+
+#: includes/dashboard.php
+#, php-format
+msgid "max %s"
+msgstr ""
+
+#: includes/dashboard.php
+msgid "Average"
+msgstr ""
+
+#: includes/dashboard.php
+msgid "No readings have been collected for this UPS yet."
+msgstr ""
+
+#: includes/dashboard.php
+msgid "No readings are available for this group yet."
+msgstr ""
+
+#: includes/dashboard.php
+msgid "N/A"
+msgstr ""
+
+#: includes/dashboard.php
+msgid "No readings are available for this gauge yet."
+msgstr ""
+
+#: includes/dashboard.php
+msgid "Estimated Power"
+msgstr ""
+
+#: includes/dashboard.php upses.php
+msgid "UPS Information"
+msgstr "UPS-Informationen"
+
+#: includes/dashboard.php
+msgid "Input and Load"
+msgstr ""
+
+#: includes/dashboard.php
+msgid "Battery and Runtime"
+msgstr ""
+
+#: includes/dashboard.php
+msgid "Events and Transfers"
+msgstr ""
+
+#: includes/dashboard.php
+msgid "Unknown"
+msgstr ""
+
+#: includes/dashboard.php
+msgid "This graph is no longer available."
+msgstr ""
+
+#: includes/dashboard.php
+msgid "UPS graph"
+msgstr ""
+
+#: includes/dashboard.php
+msgid "Estimated power needs a nominal power rating and a load reading."
+msgstr ""
+
+#: includes/dashboard.php
+msgid "This gauge is no longer available."
+msgstr ""
+
+#: includes/dashboard.php
+msgid "No information has been collected for this UPS yet."
+msgstr ""
+
+#: includes/dashboard.php
+#, fuzzy
+#| msgid "APC UPSD Based"
+msgid "APC UPSD"
+msgstr "APC UPSD-basiert"
+
+#: includes/dashboard.php
+msgid "NUT"
+msgstr ""
+
+#: includes/dashboard.php
+msgid "SNMP"
+msgstr ""
+
+#: includes/dashboard.php upses.php
+msgid "UPS Name"
+msgstr "UPS-Name"
+
+#: includes/dashboard.php
+#, fuzzy
+#| msgid "UPS Model"
+msgid "Model"
+msgstr "USV-Modell"
+
+#: includes/dashboard.php
+#, fuzzy
+#| msgid "UPS serial number"
+msgid "Serial Number"
+msgstr "USV-Seriennummer"
+
+#: includes/dashboard.php
+msgid "Firmware"
+msgstr ""
+
+#: includes/dashboard.php
+msgid "Cable / Driver"
+msgstr ""
+
+#: includes/dashboard.php upses.php
+#, fuzzy
+msgid "Collector"
+msgstr "Sammelstatus"
+
+#: includes/dashboard.php upses.php
+msgid "Hostname"
+msgstr "Zielsystemname"
+
+#: includes/dashboard.php
+msgid "Nominal Power"
+msgstr ""
+
+#: includes/dashboard.php
+#, fuzzy
+#| msgid "Nominal battery voltage"
+msgid "Nominal Input Voltage"
+msgstr "Nominale Batteriespannung"
+
+#: includes/dashboard.php
+#, fuzzy
+#| msgid "Nominal battery voltage"
+msgid "Nominal Battery Voltage"
+msgstr "Nominale Batteriespannung"
+
+#: includes/dashboard.php
+msgid "Recorded Line Min"
+msgstr ""
+
+#: includes/dashboard.php
+msgid "Recorded Line Max"
+msgstr ""
+
+#: includes/dashboard.php
+#, fuzzy
+#| msgid "Battery status."
+msgid "Battery Date"
+msgstr "Batteriestatus."
+
+#: includes/dashboard.php
+msgid "Manufactured"
+msgstr ""
+
+#: includes/dashboard.php upses.php
+msgid "Last Updated"
+msgstr "Zuletzt aktualisiert"
+
+#: includes/dashboard.php
+msgid "No event data has been collected for this UPS yet."
+msgstr ""
+
+#: includes/dashboard.php
+msgid "Last Transfer Reason"
+msgstr ""
+
+#: includes/dashboard.php
+msgid "Number of Transfers"
+msgstr ""
+
+#: includes/dashboard.php
+msgid "Time on Battery"
+msgstr ""
+
+#: includes/dashboard.php
+msgid "sec"
+msgstr ""
+
+#: includes/dashboard.php
+msgid "Cumulative on Battery"
+msgstr ""
+
+#: includes/dashboard.php
+msgid "Last Self Test"
+msgstr ""
+
+#: includes/dashboard.php
+msgid "Self Test Result"
+msgstr ""
+
+#: includes/dashboard.php
+msgid "Last On Battery"
+msgstr ""
+
+#: includes/dashboard.php
+msgid "Last Off Battery"
+msgstr ""
+
+#: includes/dashboard.php
+msgid "Show more"
+msgstr ""
+
+#: includes/dashboard.php
+msgid "Show less"
+msgstr ""
+
+#: includes/dashboard.php
+msgid "Open in a dialog"
+msgstr ""
+
+#: includes/dashboard.php
+msgid "Refresh"
+msgstr ""
+
+#: includes/dashboard.php
+msgid "Remove from page"
+msgstr ""
+
+#: includes/dashboard.php
+msgid "Drag to reorder card"
+msgstr ""
+
+#: includes/dashboard.php
+msgid "Invalid request. Please try again."
+msgstr ""
+
+#: includes/dashboard.php
+msgid "No UPS selected."
+msgstr ""
+
+#: includes/dashboard.php
+msgid "This dashboard has too many cards to save its layout."
+msgstr ""
+
+#: includes/dashboard.php
+#, fuzzy
+#| msgid "Self-test interval"
+msgid "Invalid refresh interval."
+msgstr "Selbsttestintervall"
+
+#: includes/dashboard.php
+msgid "Unknown card."
+msgstr ""
+
+#: includes/dashboard.php setup.php
+msgid "UPS Dashboard"
+msgstr ""
+
+#: includes/dashboard.php
+msgid "Open a UPS Dashboard from the Manage UPSes list by clicking the UPS's dashboard glyph. The Dashboard remembers the last UPS you opened."
+msgstr ""
+
+#: includes/dashboard.php
+msgid "1 Minute"
+msgstr ""
+
+#: includes/dashboard.php
+msgid "30 Seconds"
+msgstr ""
+
+#: includes/dashboard.php
+msgid "5 Minutes"
+msgstr ""
+
+#: includes/dashboard.php
+msgid "No Refresh"
+msgstr ""
+
+#: includes/dashboard.php
+#, fuzzy
+#| msgid "UPSes"
+msgid "UPS"
+msgstr "USVen"
+
+#: includes/dashboard.php
+msgid "Timespan"
+msgstr ""
+
+#: includes/dashboard.php
+msgid "Add card"
+msgstr ""
+
+#: includes/dashboard.php
+msgid "Add a card…"
+msgstr ""
+
+#: includes/dashboard.php setup.php
+msgid "Fleet Dashboard"
+msgstr ""
+
+#: includes/dashboard.php setup.php upses.php
+msgid "UPSes"
+msgstr "USVen"
+
+#: includes/dashboard.php
+msgid "Fleet Overview"
+msgstr ""
+
+#: includes/dashboard.php
+msgid "Status Distribution"
+msgstr ""
+
+#: includes/dashboard.php
+msgid "Fleet Readings"
+msgstr ""
+
+#: includes/dashboard.php
+msgid "Fleet Power"
+msgstr ""
+
+#: includes/dashboard.php
+msgid "Fleet Gauges"
+msgstr ""
+
+#: includes/dashboard.php
+msgid "No UPSes are configured yet."
+msgstr ""
+
+#: includes/dashboard.php
+msgid "Total"
+msgstr ""
+
+#: includes/dashboard.php
+msgid "Online"
+msgstr ""
+
+#: includes/dashboard.php
+msgid "On Battery"
+msgstr ""
+
+#: includes/dashboard.php
+msgid "Other"
+msgstr ""
+
+#: includes/dashboard.php
+#, fuzzy
+#| msgid "Enabled"
+msgid "Disabled"
+msgstr "Aktiviert"
+
+#: includes/dashboard.php upses.php
+msgid "Est. Power"
+msgstr ""
+
+#: includes/dashboard.php
+msgid "No enabled UPSes are reporting readings yet."
+msgstr ""
+
+#: includes/dashboard.php
+msgid "Estimated power needs an enabled UPS with a nominal power rating and a load reading."
+msgstr ""
+
+#: includes/dashboard.php
+#, php-format
+msgid "%s of %s rated"
+msgstr ""
+
+#: includes/dashboard.php
+msgid "Estimated as nominal power x load %, from the latest poll."
+msgstr ""
+
+#: includes/dashboard.php
+#, php-format
+msgid "Counted %s of %s enabled UPSes."
+msgstr ""
+
+#: includes/dashboard.php upses.php
+#, fuzzy
+msgid "Status"
+msgstr "USV-Status"
+
+#: includes/dashboard.php
+msgid "Charge"
+msgstr ""
+
+#: includes/dashboard.php
+msgid "min"
+msgstr ""
+
+#: includes/dashboard.php
+msgid "Open UPS Dashboard"
+msgstr ""
+
+#: includes/dashboard.php
+msgid "Fleet Total"
+msgstr ""
+
+#: includes/field_maps.php
 #, fuzzy
 msgid "Delay period before APCUPSD starts sounding alarm"
 msgstr "Verzögerungszeit, bevor die USV einen Alarm auslöst"
 
-#: database.php:12
+#: includes/field_maps.php
 msgid "Ambient temperature"
 msgstr "Umgebungstemperatur"
 
-#: database.php:17
+#: includes/field_maps.php
 msgid "version, number of records and number of bytes following"
 msgstr "Version, Anzahl der Datensätze und Anzahl der folgenden Bytes"
 
-#: database.php:22
+#: includes/field_maps.php
 msgid "APC model information"
 msgstr "APC-Modellinformationen"
 
-#: database.php:27
+#: includes/field_maps.php
 msgid "Number of bad external battery packs (for XL models)"
 msgstr "Anzahl defekter externer Akkupacks (für XL-Modelle)"
 
-#: database.php:32
+#: includes/field_maps.php
 msgid "Date battery last replaced (if set)"
 msgstr "Datum des letzten Batteriewechsels (falls eingestellt)"
 
-#: database.php:37
+#: includes/field_maps.php
 msgid "Battery status."
 msgstr "Batteriestatus."
 
-#: database.php:48
+#: includes/field_maps.php
 msgid "Current battery voltage"
 msgstr "Aktuelle Batteriespannung"
 
-#: database.php:53
+#: includes/field_maps.php
 msgid "Current battery capacity charge percentage"
 msgstr "Aktueller Ladeprozentsatz der Batteriekapazität"
 
-#: database.php:58
+#: includes/field_maps.php
 msgid "Cable type specified in the configuration file"
 msgstr "In der Konfigurationsdatei angegebener Kabeltyp"
 
-#: database.php:63
+#: includes/field_maps.php
 msgid "Cumulative seconds on battery since apcupsd startup"
 msgstr "Akkumulierte Sekunden im Akkubetrieb seit dem Start von apcupsd"
 
-#: database.php:68
+#: includes/field_maps.php
 msgid "Date and time of last update from UPS"
 msgstr "Datum und Uhrzeit der letzten Aktualisierung von UPS"
 
-#: database.php:73
+#: includes/field_maps.php
 msgid "Current UPS DIP switch settings"
 msgstr "Aktuelle USV-DIP-Schaltereinstellungen"
 
-#: database.php:78
+#: includes/field_maps.php
 msgid "Low battery signal sent when this much runtime remains"
 msgstr "Low-Battery-Signal wird gesendet, wenn noch so viel Laufzeit verbleibt"
 
-#: database.php:83
+#: includes/field_maps.php
 msgid "The APCUPSD Driver when APCUPSD is the protocol"
 msgstr "Der APCUPSD-Treiber, wenn APCUPSD das Protokoll ist"
 
-#: database.php:88
+#: includes/field_maps.php
 msgid "Delay before UPS powers down after command received"
 msgstr "Verzögerung, bevor die USV nach Erhalt des Befehls heruntergefahren wird"
 
-#: database.php:93
+#: includes/field_maps.php
 msgid "Time UPS waits after power off when the power is restored"
 msgstr "Zeit, die die USV nach dem Ausschalten wartet, wenn die Stromversorgung wiederhergestellt ist"
 
-#: database.php:98 database.php:103
+#: includes/field_maps.php
 msgid "Date and time of status information was written"
 msgstr "Datum und Uhrzeit des Schreibens der Statusinformationen"
 
-#: database.php:108
+#: includes/field_maps.php
 msgid "Number of external batteries (for XL models)"
 msgstr "Anzahl externer Akkus (für XL-Modelle)"
 
-#: database.php:113
+#: includes/field_maps.php
 msgid "UPS firmware version"
 msgstr "Firmware-Version der USV"
 
-#: database.php:118
+#: includes/field_maps.php
 msgid "Input line voltage above which UPS will switch to battery"
 msgstr "Eingangsnetzspannung, über der die USV auf Batterie umschaltet"
 
-#: database.php:123
+#: includes/field_maps.php
 msgid "hostname of computer running apcupsd"
 msgstr "Hostname des Computers, auf dem apcupsd ausgeführt wird"
 
-#: database.php:128
+#: includes/field_maps.php
 msgid "Ambient humidity"
 msgstr "Luftfeuchtigkeit"
 
-#: database.php:133
+#: includes/field_maps.php
 #, fuzzy
 msgid "UPS internal temperature in degrees Celsius"
 msgstr "USV-Innentemperatur in Grad Celsius"
 
-#: database.php:138
+#: includes/field_maps.php
 msgid "Reason for last transfer to battery since apcupsd startup"
 msgstr "Grund für die letzte Übertragung auf die Batterie seit dem Start von apcupsd"
 
-#: database.php:143
+#: includes/field_maps.php
 msgid "Input line voltage status."
 msgstr "Status der Eingangsleitungsspannung."
 
-#: database.php:148
+#: includes/field_maps.php
 msgid "Current line frequency in Hertz"
 msgstr "Aktuelle Netzfrequenz in Hertz"
 
-#: database.php:153
+#: includes/field_maps.php
 msgid "Current input line voltage"
 msgstr "Aktuelle Eingangsnetzspannung"
 
-#: database.php:158
+#: includes/field_maps.php
 msgid "Percentage of UPS load capacity used as estimated by UPS"
 msgstr "Prozentsatz der genutzten UPS-Ladekapazität, wie von UPS geschätzt"
 
-#: database.php:163
+#: includes/field_maps.php
 msgid "Input line voltage below which UPS will switch to battery"
 msgstr "Eingangsnetzspannung, unterhalb derer die USV auf Batterie umschaltet"
 
-#: database.php:168
+#: includes/field_maps.php
 msgid "UPS date of manufacture"
 msgstr "USV-Herstellungsdatum"
 
-#: database.php:173
+#: includes/field_maps.php
 msgid "Last time the master sent an update to the slave"
 msgstr "Letztes Mal hat der Master ein Update an den Slave gesendet"
 
-#: database.php:178
+#: includes/field_maps.php
 msgid "Maximum input line voltage since apcupsd started"
 msgstr "Maximale Eingangsspannung seit dem Start von apcupsd"
 
-#: database.php:183
+#: includes/field_maps.php
 msgid "Max battery runtime (TIMEOUT) after which system is shutdown"
 msgstr "Maximale Batterielaufzeit (TIMEOUT), nach der das System heruntergefahren wird"
 
-#: database.php:188
+#: includes/field_maps.php
 msgid "Min battery charge %%% (BCHARGE) required for system shutdown"
 msgstr "Min. Batterieladung %% % (BCHARGE) zum Herunterfahren des Systems erforderlich"
 
-#: database.php:193
+#: includes/field_maps.php
 msgid "Min (observed) input line voltage since apcupsd started"
 msgstr "Min. (beobachtete) Eingangsleitungsspannung seit dem Start von apcupsd"
 
-#: database.php:198
+#: includes/field_maps.php
 msgid "Min battery runtime (MINUTES) required for system shutdown"
 msgstr "Min. Batterielaufzeit (MINUTES), die zum Herunterfahren des Systems erforderlich ist"
 
-#: database.php:203
+#: includes/field_maps.php
 msgid "UPS model derived from UPS information"
 msgstr "USV-Modell abgeleitet von USV-Informationen"
 
-#: database.php:208
+#: includes/field_maps.php
 msgid "Nominal battery voltage"
 msgstr "Nominale Batteriespannung"
 
-#: database.php:213
+#: includes/field_maps.php
 msgid "Nominal input voltage delivered to the UPS."
 msgstr "An die USV gelieferte Nenneingangsspannung."
 
-#: database.php:218
+#: includes/field_maps.php
 msgid "Nominal output voltage to supply when on battery power"
 msgstr "Nominale Ausgangsspannung zur Versorgung bei Batteriebetrieb"
 
-#: database.php:223
+#: includes/field_maps.php
 msgid "Nominal power output in watts"
 msgstr "Nennleistung in Watt"
 
-#: database.php:228
+#: includes/field_maps.php
 msgid "Number of transfers to battery since apcupsd startup"
 msgstr "Anzahl der Übertragungen an die Batterie seit dem Start von apcupsd"
 
-#: database.php:233
+#: includes/field_maps.php
 msgid "Current UPS output voltage"
 msgstr "Aktuelle Ausgangsspannung der USV"
 
-#: database.php:238
+#: includes/field_maps.php
 msgid "Fault register 1 in hex"
 msgstr "Fehlerregister 1 in hex"
 
-#: database.php:243
+#: includes/field_maps.php
 msgid "Fault register 2 in hex"
 msgstr "Fehlerregister 2 in hex"
 
-#: database.php:248
+#: includes/field_maps.php
 msgid "Fault register 3 in hex"
 msgstr "Fehlerregister 3 in hex"
 
-#: database.php:253
+#: includes/field_maps.php
 msgid "Battery charge %%% required after power off to restore power"
 msgstr "Akkuladung %%% rerforderlich nach dem Ausschalten, um die Stromversorgung wiederherzustellen"
 
-#: database.php:258
+#: includes/field_maps.php
 msgid "Date and time of last self test since apcupsd startup"
 msgstr "Datum und Uhrzeit des letzten Selbsttests seit dem Start von apcupsd"
 
-#: database.php:271
+#: includes/field_maps.php
 msgid "Current UPS sensitivity setting for voltage fluctuations"
 msgstr "Aktuelle USV-Empfindlichkeitseinstellung für Spannungsschwankungen"
 
-#: database.php:282
+#: includes/field_maps.php
 msgid "UPS serial number"
 msgstr "USV-Seriennummer"
 
-#: database.php:287
+#: includes/field_maps.php
 msgid "Date and time apcupsd was started"
 msgstr "Datum und Uhrzeit des Starts von apcupsd"
 
-#: database.php:292
+#: includes/field_maps.php
 msgid "UPS status flag in hex"
 msgstr "USV-Status-Flag in Hex"
 
-#: database.php:297
+#: includes/field_maps.php
 msgid "UPS status. One or more of the following (space-separated): CAL TRIM BOOST ONLINE ONBATT OVERLOAD LOWBATT REPLACEBATT NOBATT SLAVE SLAVEDOWN or COMMLOST or SHUTTING DOWN"
 msgstr "USV-Status. Einer oder mehrere der folgenden (durch Leerzeichen getrennt): CAL TRIM BOOST ONLINE ONBATT OVERLOAD LOWBATT REPLACEBATT NOBATT SLAVEDOWN oder COMMLOST oder SHUTTING DOWN"
 
-#: database.php:320
+#: includes/field_maps.php
 msgid "Date of the last UPS self test"
 msgstr ""
 
-#: database.php:325
+#: includes/field_maps.php
 msgid "Self-test interval"
 msgstr "Selbsttestintervall"
 
-#: database.php:344
+#: includes/field_maps.php
 msgid "Remaining runtime left on battery as estimated by the UPS"
 msgstr "Verbleibende Akkulaufzeit, wie von der USV geschätzt"
 
-#: database.php:349
+#: includes/field_maps.php
 msgid "Seconds currently on battery"
 msgstr "Sekunden derzeit auf Batterie"
 
-#: database.php:354
+#: includes/field_maps.php
 msgid "Mode in which UPS is operating"
 msgstr "Modus, in dem die USV arbeitet"
 
-#: database.php:359
+#: includes/field_maps.php
 msgid "UPS name from configuration file (dumb) or EEPROM (smart)"
 msgstr "USV-Name aus Konfigurationsdatei (dumm) oder EEPROM (smart)"
 
-#: database.php:363
+#: includes/field_maps.php
 msgid "UPS master name in the case where APCUPSD is pulling the data from another instance of APCUPSD"
 msgstr ""
 
-#: database.php:368
+#: includes/field_maps.php
 msgid "apcupsd version number, date and operating system"
 msgstr "apcupsd Versionsnummer, Datum und Betriebssystem"
 
-#: database.php:373 database.php:378
+#: includes/field_maps.php
 msgid "Date, time of last transfer off battery since apcupsd startup"
 msgstr "Datum, Uhrzeit der letzten Übertragung vom Akku seit dem Start von apcupsd"
 
-#: database.php:383
+#: includes/field_maps.php
 msgid "Date, time of last transfer to battery since apcupsd startup"
 msgstr "Datum, Uhrzeit der letzten Übertragung auf die Batterie seit dem Start von apcupsd"
 
-#: setup.php:35
+#: includes/nis.php
+msgid "The apcupsd server closed the connection unexpectedly."
+msgstr ""
+
+#: includes/nis.php
+msgid "The apcupsd server returned no status data."
+msgstr ""
+
+#: includes/nis.php
+msgid "The apcupsd server sent an oversized record."
+msgstr ""
+
+#: includes/nis.php
+msgid "The apcupsd server sent too much data."
+msgstr ""
+
+#: includes/nis.php
+#, php-format
+msgid "The apcupsd server did not answer within %s seconds."
+msgstr ""
+
+#: includes/nis.php
+msgid "Invalid apcupsd hostname or port configuration"
+msgstr ""
+
+#: includes/nis.php
+#, php-format
+msgid "Unable to connect to apcupsd at %s: %s"
+msgstr ""
+
+#: includes/nut.php
+msgid "The NUT server denied access. Check the NUT username and password."
+msgstr ""
+
+#: includes/nut.php
+#, php-format
+msgid "The NUT server does not know a UPS named \"%s\"."
+msgstr ""
+
+#: includes/nut.php
+msgid "The NUT server has stale data for this UPS: its driver is not responding."
+msgstr ""
+
+#: includes/nut.php
+#, php-format
+msgid "The NUT server reported an error: %s"
+msgstr ""
+
+#: includes/nut.php
+msgid "Invalid NUT hostname, port or UPS name configuration"
+msgstr ""
+
+#: includes/nut.php
+msgid "The NUT server closed the connection unexpectedly."
+msgstr ""
+
+#: includes/nut.php
+msgid "The NUT username or password contains characters that cannot be sent."
+msgstr ""
+
+#: includes/nut.php
+msgid "TLS negotiation with the NUT server failed."
+msgstr ""
+
+#: includes/nut.php
+msgid "The NUT server sent too much data."
+msgstr ""
+
+#: includes/nut.php
+#, php-format
+msgid "The NUT server did not answer within %s seconds."
+msgstr ""
+
+#: includes/nut.php
+msgid "The NUT CA / certificate file cannot be read."
+msgstr ""
+
+#: includes/nut.php
+#, php-format
+msgid "Unable to connect to the NUT server %s: %s"
+msgstr ""
+
+#: poller_apcupsd.php
+msgid "The NUT server did not return any variables for this UPS."
+msgstr ""
+
+#: setup.php
 msgid "Manage UPS's"
 msgstr "UPS verwalten"
 
-#: setup.php:306
+#: setup.php
 msgid "Management"
 msgstr "Verwaltung"
 
-#: setup.php:306 upses.php:660 upses.php:725 upses.php:907
-msgid "UPSes"
-msgstr "USVen"
-
-#: setup.php:309
+#: setup.php
 msgid "System Administration"
 msgstr "Systemverwaltung"
 
-#: setup.php:338
+#: setup.php
 msgid "Manage UPSes"
 msgstr "USV verwalten"
 
-#: upses.php:32
+#: upses.php
 msgid "Delete"
 msgstr "Löschen"
 
-#: upses.php:33
+#: upses.php
+#, fuzzy
+#| msgid "Enabled"
+msgid "Enable"
+msgstr "Aktiviert"
+
+#: upses.php
+msgid "Disable"
+msgstr ""
+
+#: upses.php
 msgid "Duplicate"
 msgstr "Duplizieren"
 
-#: upses.php:34
+#: upses.php
 msgid "Reset Detection"
 msgstr ""
 
-#: upses.php:38
+#: upses.php
+msgid "Run Graph Automation"
+msgstr ""
+
+#: upses.php
 msgid "APC UPSD Based"
 msgstr "APC UPSD-basiert"
 
-#: upses.php:39
+#: upses.php
 msgid "SNMP Based"
 msgstr "SNMP-basiert"
 
-#: upses.php:48
-msgid "UPS Information"
-msgstr "UPS-Informationen"
+#: upses.php
+#, fuzzy
+#| msgid "SNMP Based"
+msgid "NUT Based"
+msgstr "SNMP-basiert"
 
-#: upses.php:53 upses.php:834
-msgid "UPS Name"
-msgstr "UPS-Name"
-
-#: upses.php:54
-msgid "The Name you would like to give this UPS.  For APCUPSD Devices, a corresponding Cacti Device will be created automatically for the UPS using this name.  For SNMP based UPS's, you must create the Cacti Device first."
+#: upses.php
+#, fuzzy
+#| msgid "The Name you would like to give this UPS.  For APCUPSD Devices, a corresponding Cacti Device will be created automatically for the UPS using this name.  For SNMP based UPS's, you must create the Cacti Device first."
+msgid "The Name you would like to give this UPS.  For APCUPSD and NUT Devices, a corresponding Cacti Device will be created automatically for the UPS using this name.  For SNMP based UPS's, you must create the Cacti Device first."
 msgstr "Der Name, den Sie dieser USV geben möchten. Für APCUPSD-Geräte wird automatisch ein entsprechendes Cacti-Gerät für die USV mit diesem Namen erstellt. Für SNMP-basierte USVs müssen Sie zuerst das Cacti-Gerät erstellen."
 
-#: upses.php:57
+#: upses.php
 msgid "New UPS"
 msgstr "Neue USV"
 
-#: upses.php:62
+#: upses.php
 msgid "UPS Description"
 msgstr "UPS Beschreibung "
 
-#: upses.php:63
+#: upses.php
 msgid "A more detailed Description of this UPS if required."
 msgstr "Eine detailliertere Beschreibung dieser USV, falls erforderlich."
 
-#: upses.php:70
+#: upses.php
 msgid "UPS Type"
 msgstr "USV-Typ"
 
-#: upses.php:71
+#: upses.php
 msgid "The Type of UPS you are monitoring."
 msgstr "Der USV-Typ, den Sie überwachen."
 
-#: upses.php:77
+#: upses.php
 msgid "Poller ID"
 msgstr "Poller-ID"
 
-#: upses.php:78
+#: upses.php
 msgid "The Poller that this UPS exists in is monitored by"
 msgstr "Der Poller, in dem diese USV vorhanden ist, wird von überwacht"
 
-#: upses.php:85
+#: upses.php
 msgid "Site Name"
 msgstr "Name des Standortes"
 
-#: upses.php:86
+#: upses.php
 msgid "The Site that this UPS exists in."
 msgstr "Der Standort, an dem sich diese USV befindet."
 
-#: upses.php:89 upses.php:95 upses.php:105 upses.php:680 upses.php:705
-#: upses.php:1002
+#: upses.php
 msgid "None"
 msgstr "Nichts"
 
-#: upses.php:93 upses.php:700
+#: upses.php
 msgid "Location"
 msgstr ""
 
-#: upses.php:94
+#: upses.php
 msgid "The physical location of the Device.  This free form text can be a room, rack location, etc."
 msgstr ""
 
-#: upses.php:103
+#: upses.php
 msgid "Cacti Device"
 msgstr "Kakteen-Gerät"
 
-#: upses.php:104
+#: upses.php
 msgid "For SNMP Based UPS', select the Cacti Device to use for SNMP credentials.  Otherwise, select None, and the UPS plugin will create the Device for you automatically."
 msgstr "Wählen Sie für SNMP-basierte USV das Cacti-Gerät aus, das für SNMP-Anmeldeinformationen verwendet werden soll. Wählen Sie andernfalls None aus, und das UPS-Plug-in erstellt das Gerät automatisch für Sie."
 
-#: upses.php:109 upses.php:110
+#: upses.php
 msgid "Autocreate on First Poll"
 msgstr "Bei der ersten Abfrage automatisch erstellen"
 
-#: upses.php:114 upses.php:894
+#: upses.php
 msgid "Enabled"
 msgstr "Aktiviert"
 
-#: upses.php:115
+#: upses.php
 #, fuzzy
 msgid "Check to immediately start polling for data."
 msgstr "Aktivieren Sie diese Option, um sofort mit dem Abrufen von Daten zu beginnen."
 
-#: upses.php:121
+#: upses.php
 msgid "APC UPSD Information"
 msgstr "APC UPSD-Informationen"
 
-#: upses.php:126 upses.php:147
-msgid "Hostname"
-msgstr "Zielsystemname"
-
-#: upses.php:127
-msgid "The hostname of the host running apcupsd."
+#: upses.php
+#, fuzzy
+#| msgid "The hostname of the host running apcupsd."
+msgid "The hostname of the host running apcupsd or the NUT server (upsd)."
 msgstr "Der Hostname des Hosts, auf dem apcupsd ausgeführt wird."
 
-#: upses.php:134
+#: upses.php
 msgid "TCP Port"
 msgstr "TCP-Port"
 
-#: upses.php:135
-msgid "Enter the TCP Port for this UPS."
-msgstr "Geben Sie den TCP-Port für diese USV ein."
+#: upses.php
+msgid "Enter the TCP Port for this UPS.  apcupsd defaults to 3551 and NUT defaults to 3493."
+msgstr ""
 
-#: upses.php:143
+#: upses.php
+msgid "Timeout (seconds)"
+msgstr ""
+
+#: upses.php
+msgid "How long the poller waits for apcupsd or the NUT server before giving up on this UPS, from 1 to 120 seconds.  SNMP based UPS's use the SNMP timeout instead."
+msgstr ""
+
+#: upses.php
+msgid "NUT Options"
+msgstr ""
+
+#: upses.php
+#, fuzzy
+#| msgid "UPS Name"
+msgid "NUT UPS Name"
+msgstr "UPS-Name"
+
+#: upses.php
+msgid "The name of the UPS on the NUT server, as listed by \"upsc -l\" (the part before the @ in ups@host).  One NUT server can serve several UPSes."
+msgstr ""
+
+#: upses.php
+msgid "NUT Username"
+msgstr ""
+
+#: upses.php
+msgid "Optional.  The upsd.users account to authenticate with.  Leave blank for anonymous read-only access, which is how NUT servers are usually monitored."
+msgstr ""
+
+#: upses.php
+msgid "NUT Password"
+msgstr ""
+
+#: upses.php
+msgid "The password for the NUT Username."
+msgstr ""
+
+#: upses.php
+msgid "Use TLS (STARTTLS)"
+msgstr ""
+
+#: upses.php
+msgid "Encrypt the connection with STARTTLS before any credentials are sent.  The NUT server certificate and host name are verified, so the certificate must be trusted by the Cacti poller, or you can point to its CA / certificate file below."
+msgstr ""
+
+#: upses.php
+msgid "CA / Certificate File"
+msgstr ""
+
+#: upses.php
+msgid "Optional.  The full path on the Cacti poller to a PEM file holding the CA certificate (or the self-signed server certificate) to verify the NUT server against, for example /etc/nut/upsd.pem.  The host name above must match the certificate."
+msgstr ""
+
+#: upses.php
+msgid "Allow Self-Signed Certificate"
+msgstr ""
+
+#: upses.php
+msgid "Accept any certificate without checking it.  The connection is still encrypted, but the NUT server is not authenticated, so a man-in-the-middle could read the NUT credentials.  Prefer the CA / Certificate File above."
+msgstr ""
+
+#: upses.php
 msgid "SNMP Options"
 msgstr ""
 
-#: upses.php:148
+#: upses.php
 #, fuzzy
 msgid "The hostname where the snmp agent is located."
 msgstr "Der Hostname des Hosts, auf dem apcupsd ausgeführt wird."
 
-#: upses.php:400
+#: upses.php
+msgid "The Poller ID cannot be changed while the UPS is linked to a Cacti Device.  Change the poller on the device instead."
+msgstr ""
+
+#: upses.php
 msgid "Template UPS was not found! Unable to duplicate."
 msgstr "Vorlage UPS wurde nicht gefunden! Duplizieren nicht möglich."
 
-#: upses.php:463
+#: upses.php
+msgid "A UPS graph check is running right now, so Graph Automation was not run.  Please try again in a few minutes."
+msgstr ""
+
+#: upses.php
+msgid "None of the selected UPSes has a Cacti Device yet, so Graph Automation was not run.  A device is created on the first successful poll."
+msgstr ""
+
+#: upses.php
+#, php-format
+msgid "Graph Automation was run for %d UPS(es).  %d UPS(es) have no Cacti Device yet and were skipped."
+msgstr ""
+
+#: upses.php
+#, php-format
+msgid "Graph Automation was run for %d UPS(es)."
+msgstr ""
+
+#: upses.php
+#, fuzzy
+#| msgid "Cacti Device"
+msgid "(no Cacti Device yet)"
+msgstr "Kakteen-Gerät"
+
+#: upses.php
 #, fuzzy
 msgid "Click 'Continue' to Delete the following UPS.  Note, all Devices will be disassociated from this UPS."
 msgid_plural "Click 'Continue' to Delete all following UPSes.  Note, all devices will be disassociated from this UPS."
 msgstr[0] "Klicken Sie auf „Weiter“, um die folgende USV zu löschen. Beachten Sie, dass alle Geräte von dieser USV getrennt werden."
 msgstr[1] "Klicken Sie auf „Weiter“, um alle folgenden USVs zu löschen. Beachten Sie, dass alle Geräte von dieser USV getrennt werden."
 
-#: upses.php:468 upses.php:479 upses.php:489
+#: upses.php
 msgid "Cancel"
 msgstr "Abbrechen"
 
-#: upses.php:469 upses.php:480 upses.php:490
+#: upses.php
 msgid "Continue"
 msgstr "Fortsetzen"
 
-#: upses.php:469
+#: upses.php
 msgid "Delete UPS"
 msgid_plural "Delete UPSes"
 msgstr[0] "UPS löschen"
 msgstr[1] "USV löschen"
 
-#: upses.php:473
+#: upses.php
 msgid "Click 'Continue' to Duplicate the following UPS."
 msgid_plural "Click 'Continue' to Duplicate all following UPSes."
 msgstr[0] "Klicken Sie auf „Weiter“, um die folgende USV zu duplizieren."
 msgstr[1] "Klicken Sie auf „Weiter“, um alle folgenden USVs zu duplizieren."
 
-#: upses.php:475
+#: upses.php
 msgid "UPS Name:"
 msgstr "UPS-Name:"
 
-#: upses.php:480
+#: upses.php
 msgid "Duplicate UPS"
 msgid_plural "Duplicate UPSes"
 msgstr[0] "Doppelte USV"
 msgstr[1] "Doppelte USV"
 
-#: upses.php:484
+#: upses.php
 #, fuzzy
 msgid "Click 'Continue' to Reset Discovery the following UPS.  Note, this only applies for SNMPD type UPSes."
 msgid_plural "Click 'Continue' to Reset Discovery for the following UPSes.  Note, this only applies for SNMPD type UPSes."
 msgstr[0] "Klicken Sie auf „Weiter“, um die folgende USV zu löschen. Beachten Sie, dass alle Geräte von dieser USV getrennt werden."
 msgstr[1] "Klicken Sie auf „Weiter“, um alle folgenden USVs zu löschen. Beachten Sie, dass alle Geräte von dieser USV getrennt werden."
 
-#: upses.php:490
+#: upses.php
 #, fuzzy
 msgid "Reset UPS"
 msgid_plural "Reset UPSes"
 msgstr[0] "UPS löschen"
 msgstr[1] "USV löschen"
 
-#: upses.php:523
+#: upses.php
+msgid "Click 'Continue' to run Graph Automation for the following UPS.  Graphs, data sources and tree items are created from the device's templates and the matching automation rules; graphs that already exist are left as they are.  Only a UPS that already has a Cacti Device is affected."
+msgid_plural "Click 'Continue' to run Graph Automation for the following UPSes.  Graphs, data sources and tree items are created from each device's templates and the matching automation rules; graphs that already exist are left as they are.  Only a UPS that already has a Cacti Device is affected."
+msgstr[0] ""
+msgstr[1] ""
+
+#: upses.php
+#, fuzzy
+#| msgid "Click 'Continue' to Duplicate the following UPS."
+#| msgid_plural "Click 'Continue' to Duplicate all following UPSes."
+msgid "Click 'Continue' to Enable the following UPS."
+msgid_plural "Click 'Continue' to Enable all following UPSes."
+msgstr[0] "Klicken Sie auf „Weiter“, um die folgende USV zu duplizieren."
+msgstr[1] "Klicken Sie auf „Weiter“, um alle folgenden USVs zu duplizieren."
+
+#: upses.php
+#, fuzzy
+#| msgid "Enabled"
+msgid "Enable UPS"
+msgid_plural "Enable UPSes"
+msgstr[0] "Aktiviert"
+msgstr[1] "Aktiviert"
+
+#: upses.php
+#, fuzzy
+#| msgid "Click 'Continue' to Duplicate the following UPS."
+#| msgid_plural "Click 'Continue' to Duplicate all following UPSes."
+msgid "Click 'Continue' to Disable the following UPS."
+msgid_plural "Click 'Continue' to Disable all following UPSes."
+msgstr[0] "Klicken Sie auf „Weiter“, um die folgende USV zu duplizieren."
+msgstr[1] "Klicken Sie auf „Weiter“, um alle folgenden USVs zu duplizieren."
+
+#: upses.php
+#, fuzzy
+#| msgid "Delete UPS"
+#| msgid_plural "Delete UPSes"
+msgid "Disable UPS"
+msgid_plural "Disable UPSes"
+msgstr[0] "UPS löschen"
+msgstr[1] "USV löschen"
+
+#: upses.php
 #, php-format
 msgid "UPS [edit: %s]"
 msgstr "UPS [Bearbeiten: %s]"
 
-#: upses.php:526
+#: upses.php
 msgid "UPS [new]"
 msgstr "USV [neu]"
 
-#: upses.php:669
+#: upses.php
+msgid "The APCUPSD Device Template has not been imported.  Device automation will not happen until it is imported!"
+msgstr ""
+
+#: upses.php
 msgid "Search"
 msgstr "Suche"
 
-#: upses.php:675
+#: upses.php
 #, fuzzy
 msgid "Site"
 msgstr "Name des Standortes"
 
-#: upses.php:679 upses.php:704
+#: upses.php
 msgid "All"
 msgstr ""
 
-#: upses.php:729
+#: upses.php
 msgid "Default"
 msgstr "Voreinstellung"
 
-#: upses.php:741
+#: upses.php
 msgid "Go"
 msgstr "Anwenden"
 
-#: upses.php:741
+#: upses.php
 msgid "Set/Refresh Filters"
 msgstr "Filter setzen/auffrischen"
 
-#: upses.php:742
+#: upses.php
 msgid "Clear"
 msgstr "Löschen"
 
-#: upses.php:742
+#: upses.php
 msgid "Clear Filters"
 msgstr "Filter löschen"
 
-#: upses.php:837
+#: upses.php
 msgid "The Name of this UPS."
 msgstr "Der Name dieser USV."
 
-#: upses.php:840
+#: upses.php
 msgid "ID"
 msgstr "ID"
 
-#: upses.php:843
+#: upses.php
 msgid "The unique id associated with this UPS."
 msgstr "Die dieser USV zugeordnete eindeutige ID."
 
-#: upses.php:846
+#: upses.php
 #, fuzzy
-msgid "Status"
-msgstr "USV-Status"
+#| msgid "ID"
+msgid "DID"
+msgstr "ID"
 
-#: upses.php:849
+#: upses.php
+#, fuzzy
+#| msgid "Cacti Device"
+msgid "The Cacti Device ID."
+msgstr "Kakteen-Gerät"
+
+#: upses.php
 msgid "The Status of the apcupsd daemon on the target Host."
 msgstr "Der Status des apcupsd-Daemons auf dem Zielhost."
 
-#: upses.php:852
-#, fuzzy
-msgid "Collector"
-msgstr "Sammelstatus"
-
-#: upses.php:855
-msgid "The Type of Collector.  Currently APCUPSD and SNMP are supported."
+#: upses.php
+msgid "The Type of Collector.  Currently APCUPSD, SNMP and NUT are supported."
 msgstr ""
 
-#: upses.php:858
+#: upses.php
 msgid "UPS Status"
 msgstr "USV-Status"
 
-#: upses.php:861
+#: upses.php
 msgid "The Status of the monitored UPS on the target Host."
 msgstr "Der Status der überwachten USV auf dem Zielhost."
 
-#: upses.php:864
+#: upses.php
 msgid "UPS Model"
 msgstr "USV-Modell"
 
-#: upses.php:867
+#: upses.php
 msgid "The Model of the monitored UPS on the target Host."
 msgstr "Das Modell der überwachten USV auf dem Zielhost."
 
-#: upses.php:870
-msgid "Line Voltage"
-msgstr "Leitungsspannung"
-
-#: upses.php:873
+#: upses.php
 msgid "The Line Voltage of the monitored UPS on the target Host."
 msgstr "Die Netzspannung der überwachten USV auf dem Zielhost."
 
-#: upses.php:876
+#: upses.php
 msgid "Load Percent"
 msgstr "Ladeprozent"
 
-#: upses.php:879
+#: upses.php
 msgid "The Load Percent of the monitored UPS on the target Host."
 msgstr "Der Lastprozentsatz der überwachten USV auf dem Zielhost."
 
-#: upses.php:882
-msgid "Time Left"
-msgstr "Zeit verbleibend"
+#: upses.php
+msgid "The estimated power draw in watts: the nominal power rating multiplied by the Load Percent."
+msgstr ""
 
-#: upses.php:885
+#: upses.php
 msgid "The minutes of available UPS charge of the monitored UPS on the target Host."
 msgstr "Die Minuten der verfügbaren USV-Gebühr der überwachten USV auf dem Zielhost."
 
-#: upses.php:888
+#: upses.php
 msgid "Hostname:Port"
 msgstr "Hostname:Port"
 
-#: upses.php:891
-msgid "The Hostname:Port that is running the apcupsd daemon."
+#: upses.php
+#, fuzzy
+#| msgid "The Hostname:Port that is running the apcupsd daemon."
+msgid "The Hostname:Port that is running the apcupsd daemon or NUT server."
 msgstr "Der Hostname:Port, auf dem der apcupsd-Daemon ausgeführt wird."
 
-#: upses.php:897
+#: upses.php
 msgid "If this UPS is being monitored or not."
 msgstr "Ob diese USV überwacht wird oder nicht."
 
-#: upses.php:900
-msgid "Last Updated"
-msgstr "Zuletzt aktualisiert"
-
-#: upses.php:903
+#: upses.php
 msgid "The last time this UPS was samples or found up."
 msgstr "Das letzte Mal wurde diese USV bemustert oder aufgefunden."
 
-#: upses.php:938
+#: upses.php
+msgid "View UPS Dashboard"
+msgstr ""
+
+#: upses.php
 msgid "No"
 msgstr "Nein"
 
-#: upses.php:938
+#: upses.php
 msgid "Yes"
 msgstr "Ja"
 
-#: upses.php:946
+#: upses.php
 msgid "No UPSes Found"
 msgstr "Keine USV gefunden"
 
-#: upses.php:963
+#: upses.php
 msgid "Not Avail"
 msgstr "Nicht verfügbar"
+
+#~ msgid "Enter the TCP Port for this UPS."
+#~ msgstr "Geben Sie den TCP-Port für diese USV ein."
