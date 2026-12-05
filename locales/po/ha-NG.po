@@ -985,6 +985,10 @@ msgid "Template UPS was not found! Unable to duplicate."
 msgstr "Ba a sami Samfurin UPS ba! Ba za a iya yin kwafi ba."
 
 #: upses.php
+msgid "A UPS graph check is running right now, so Graph Automation was not run.  Please try again in a few minutes."
+msgstr ""
+
+#: upses.php
 msgid "None of the selected UPSes has a Cacti Device yet, so Graph Automation was not run.  A device is created on the first successful poll."
 msgstr "Babu ko ɗaya daga cikin zaɓaɓɓun UPS da ke da Na'urar Cacti tukuna, don haka ba a gudanar da Sarrafa Zanen Jadawali ba.  Ana ƙirƙirar na'ura ne a binciken farko da ya yi nasara."
 
