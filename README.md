@@ -20,7 +20,7 @@ This README describes the `develop` source branch.
 
 | Code | Plugin version | Minimum Cacti declared in `INFO` |
 | --- | --- | --- |
-| [Source branch](https://github.com/Cacti/plugin_apcupsd/blob/develop/INFO) | 1.4.0 | 1.2.29 |
+| [Source branch](https://github.com/Cacti/plugin_apcupsd/blob/develop/INFO) | 1.4.1 | 1.2.29 |
 | [Published v1.2](https://github.com/Cacti/plugin_apcupsd/releases/tag/v1.2) | 1.2 | 1.2.24 |
 
 Use the published release’s assets and tagged documentation when installing that
@@ -47,7 +47,13 @@ APCUPSD daemon or by NUT.
 * Three collector types: `apcupsd` (via the native apcupsd network protocol),
   SNMP, and NUT (via the native NUT network protocol)
 
-* Fleet and per-UPS dashboards, with sortable tables
+* Fleet and per-UPS dashboards, with sortable tables, under their own APC UPS
+  top tab.  The Fleet Dashboard has a Site dropdown that scopes every card to
+  the UPSes of one Site (or those without a Site), and its UPSes card opens
+  each UPS's dashboard.  Viewing the dashboards needs the `View UPS Dashboards`
+  permission; adding and editing UPSes stays under Console > Management >
+  UPSes with the `Manage UPS's` permission.  On upgrade, everyone who could
+  manage UPSes is also given `View UPS Dashboards`.
 
 ## Cacti compatibility
 

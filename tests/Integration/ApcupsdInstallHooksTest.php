@@ -49,11 +49,60 @@ it('registers every hook apcupsd depends on, its realm, and provisions its table
 		expect($hooks[$expected]['file'])->toBe('setup.php');
 	}
 
-	expect($GLOBALS['__test_registered_realms'])->toHaveCount(1);
-	expect($GLOBALS['__test_registered_realms'][0]['file'])->toBe('upses.php');
+	foreach (array('top_header_tabs', 'top_graph_header_tabs') as $expected) {
+		expect($hooks)->toHaveKey($expected);
+		expect($hooks[$expected]['function'])->toBe('apcupsd_show_tab');
+	}
+
+	expect(array_column($GLOBALS['__test_registered_realms'], 'file'))->toBe(array('upses.php', 'apcupsd.php'));
 
 	$sql = implode("\n", array_column($GLOBALS['__test_db_calls'], 'sql'));
 
 	expect($sql)->toContain('apcupsd_ups');
 	expect($sql)->toContain('apcupsd_ups_stats');
+});
+
+it('grants the new dashboard realm to everyone who could manage UPSes', function () {
+	apcupsd_test_reset_db_mocks();
+	apcupsd_test_mock_db('db_fetch_cell_prepared', function ($sql, $params) {
+		return strpos($sql, 'FROM plugin_realms') !== false && $params === array('apcupsd', 'upses.php');
+	}, 7);
+	apcupsd_test_mock_db('db_fetch_cell_prepared', function ($sql, $params) {
+		return strpos($sql, 'FROM plugin_realms') !== false && $params === array('apcupsd', 'apcupsd.php');
+	}, function () {
+		// Not registered yet on the first lookup, registered on the second.
+		static $calls = 0;
+
+		return $calls++ === 0 ? 0 : 9;
+	});
+	$GLOBALS['__test_table_exists']['user_auth_group_realm'] = true;
+
+	apcupsd_setup_viewer_realm();
+
+	$grants = array_values(array_filter($GLOBALS['__test_db_calls'], function ($call) {
+		return strpos($call['sql'], 'INSERT IGNORE INTO user_auth') !== false;
+	}));
+
+	expect($grants)->toHaveCount(2);
+	expect($grants[0]['sql'])->toContain('user_auth_realm');
+	expect($grants[1]['sql'])->toContain('user_auth_group_realm');
+	expect($grants[0]['params'])->toBe(array(109, 107));
+
+	unset($GLOBALS['__test_table_exists']['user_auth_group_realm']);
+	apcupsd_test_reset_db_mocks();
+});
+
+it('leaves an already registered dashboard realm\'s grants alone', function () {
+	apcupsd_test_reset_db_mocks();
+	apcupsd_test_mock_db('db_fetch_cell_prepared', 'FROM plugin_realms', 9);
+
+	apcupsd_setup_viewer_realm();
+
+	$grants = array_filter($GLOBALS['__test_db_calls'], function ($call) {
+		return strpos($call['sql'], 'INSERT IGNORE INTO user_auth') !== false;
+	});
+
+	expect($grants)->toHaveCount(0);
+
+	apcupsd_test_reset_db_mocks();
 });

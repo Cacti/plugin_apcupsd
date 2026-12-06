@@ -40,10 +40,11 @@ function plugin_apcupsd_csp_nonce(): string {
 
 /**
  * Installs the APCUPSD plugin: registers its Cacti hooks (config_arrays,
- * config_settings, poller_bottom, draw_navigation_text, replicate_out),
- * registers its upses.php realm, and creates its database tables. Invoked
- * by Cacti's plugin architecture when an administrator installs this
- * plugin from Console > Plugin Management.
+ * config_settings, poller_bottom, draw_navigation_text, replicate_out and the
+ * top tab hooks), registers its upses.php management realm and its
+ * apcupsd.php dashboard realm, and creates its database tables. Invoked by
+ * Cacti's plugin architecture when an administrator installs this plugin from
+ * Console > Plugin Management.
  *
  * @return void
  */
@@ -58,9 +59,69 @@ function plugin_apcupsd_install(): void {
 	api_plugin_register_hook('apcupsd', 'draw_navigation_text', 'apcupsd_draw_navigation_text', 'setup.php');
 	api_plugin_register_hook('apcupsd', 'replicate_out',        'apcupsd_replicate_out',        'setup.php');
 
+	apcupsd_setup_tab_hooks();
+
 	api_plugin_register_realm('apcupsd', 'upses.php', __('Manage UPS\'s', 'apcupsd'), 1);
 
+	apcupsd_setup_viewer_realm();
+
 	apcupsd_setup_table();
+}
+
+/**
+ * Registers the hooks that print the APC UPS top tab on Cacti's console and
+ * graph headers. Called on install and on upgrade so existing installs gain
+ * the tab.
+ *
+ * @return void
+ */
+function apcupsd_setup_tab_hooks(): void {
+	api_plugin_register_hook('apcupsd', 'top_header_tabs',       'apcupsd_show_tab', 'setup.php');
+	api_plugin_register_hook('apcupsd', 'top_graph_header_tabs', 'apcupsd_show_tab', 'setup.php');
+}
+
+/**
+ * Registers the realm guarding the apcupsd.php dashboards. When the realm is
+ * new, every user and user group already allowed to manage UPSes is granted it
+ * too, so nobody loses the dashboards they could open from upses.php before.
+ *
+ * @return void
+ */
+function apcupsd_setup_viewer_realm(): void {
+	$realm_sql = 'SELECT id
+		FROM plugin_realms
+		WHERE plugin = ?
+		AND file = ?';
+
+	$existed = (int) db_fetch_cell_prepared($realm_sql, ['apcupsd', 'apcupsd.php']) > 0;
+
+	api_plugin_register_realm('apcupsd', 'apcupsd.php', __('View UPS Dashboards', 'apcupsd'), 1);
+
+	if ($existed) {
+		return;
+	}
+
+	$manage = (int) db_fetch_cell_prepared($realm_sql, ['apcupsd', 'upses.php']);
+	$viewer = (int) db_fetch_cell_prepared($realm_sql, ['apcupsd', 'apcupsd.php']);
+
+	if ($manage <= 0 || $viewer <= 0) {
+		return;
+	}
+
+	// Plugin realms are stored in the auth tables offset by 100.
+	db_execute_prepared('INSERT IGNORE INTO user_auth_realm (realm_id, user_id)
+		SELECT ?, user_id
+		FROM user_auth_realm
+		WHERE realm_id = ?',
+		[$viewer + 100, $manage + 100]);
+
+	if (db_table_exists('user_auth_group_realm')) {
+		db_execute_prepared('INSERT IGNORE INTO user_auth_group_realm (realm_id, group_id)
+			SELECT ?, group_id
+			FROM user_auth_group_realm
+			WHERE realm_id = ?',
+			[$viewer + 100, $manage + 100]);
+	}
 }
 
 /**
@@ -127,7 +188,7 @@ function plugin_apcupsd_upgrade(): bool {
 function apcupsd_check_upgrade(): void {
 	global $config, $database_default;
 
-	$files = ['plugins.php', 'upses.php'];
+	$files = ['plugins.php', 'upses.php', 'apcupsd.php'];
 
 	if (isset($_SERVER['PHP_SELF']) && !in_array(basename($_SERVER['PHP_SELF']), $files, true)) {
 		return;
@@ -145,6 +206,9 @@ function apcupsd_check_upgrade(): void {
 		['apcupsd']);
 
 	if ($current != $old) {
+		apcupsd_setup_tab_hooks();
+		apcupsd_setup_viewer_realm();
+
 		if (api_plugin_is_enabled('apcupsd')) {
 			// may sound ridiculous, but enables new hooks
 			api_plugin_enable_hooks('apcupsd');
@@ -292,6 +356,7 @@ function apcupsd_config_arrays(): void {
 	$menu[__('Management')]['plugins/apcupsd/upses.php'] = __('UPSes', 'apcupsd');
 
 	if (function_exists('auth_augment_roles')) {
+		auth_augment_roles(__('Normal User'), ['apcupsd.php']);
 		auth_augment_roles(__('System Administration'), ['upses.php']);
 	}
 
@@ -377,21 +442,56 @@ function apcupsd_draw_navigation_text($nav): array {
 		'level'   => '1'
 	];
 
-	$nav['upses.php:view'] = [
-		'title'   => __('UPS Dashboard', 'apcupsd'),
-		'mapping' => 'index.php:,upses.php:',
-		'url'     => 'upses.php?action=view',
-		'level'   => '2'
+	$nav['apcupsd.php:'] = [
+		'title'   => __('APC UPS', 'apcupsd'),
+		'mapping' => '',
+		'url'     => 'apcupsd.php',
+		'level'   => '0'
 	];
 
-	$nav['upses.php:dashboard'] = [
+	$nav['apcupsd.php:dashboard'] = [
 		'title'   => __('Fleet Dashboard', 'apcupsd'),
-		'mapping' => 'index.php:,upses.php:',
-		'url'     => 'upses.php?action=dashboard',
-		'level'   => '2'
+		'mapping' => 'apcupsd.php:',
+		'url'     => 'apcupsd.php?action=dashboard',
+		'level'   => '1'
+	];
+
+	$nav['apcupsd.php:view'] = [
+		'title'   => __('UPS Dashboard', 'apcupsd'),
+		'mapping' => 'apcupsd.php:',
+		'url'     => 'apcupsd.php?action=view',
+		'level'   => '1'
 	];
 
 	return $nav;
+}
+
+/**
+ * Top_header_tabs/top_graph_header_tabs hook: prints the APC UPS top tab
+ * linking the Fleet Dashboard for users allowed to view the dashboards. Cacti's
+ * modern themes turn the link into a text tab from its id, href and alt; the
+ * classic theme shows the image, generated by core from the tab's title.
+ *
+ * @return void
+ *
+ * @global array $config Cacti global configuration array.
+ */
+function apcupsd_show_tab(): void {
+	global $config;
+
+	if (!api_user_realm_auth('apcupsd.php')) {
+		return;
+	}
+
+	$title = __('APC UPS', 'apcupsd');
+	$down  = isset($_SERVER['REQUEST_URI']) && strpos((string) $_SERVER['REQUEST_URI'], 'apcupsd.php') !== false;
+	$image = '';
+
+	if (function_exists('get_selected_theme') && get_selected_theme() == 'classic' && function_exists('get_classic_tabimage')) {
+		$image = (string) get_classic_tabimage($title, $down);
+	}
+
+	print '<a id="apcupsd" href="' . html_escape($config['url_path'] . 'plugins/apcupsd/apcupsd.php') . '"><img src="' . html_escape($image) . '" alt="' . html_escape($title) . '"></a>';
 }
 
 /**

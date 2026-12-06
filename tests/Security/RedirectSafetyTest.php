@@ -12,6 +12,7 @@ describe('redirect safety in apcupsd', function () {
 		$files = array(
 		'setup.php',
 		'upses.php',
+		'apcupsd.php',
 		);
 
 		foreach ($files as $relativeFile) {

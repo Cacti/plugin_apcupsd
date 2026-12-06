@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Cacti \n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-11-01 10:30-0500\n"
+"POT-Creation-Date: 2026-12-06 16:27-0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: Cacti Developers <developers@cacti.net>>\n"
 "Language-Team: Cacti Developers <developers@cacti.net>\n"
@@ -295,7 +295,7 @@ msgid "UPS Dashboard"
 msgstr ""
 
 #: includes/dashboard.php
-msgid "Open a UPS Dashboard from the Manage UPSes list by clicking the UPS's dashboard glyph. The Dashboard remembers the last UPS you opened."
+msgid "Open a UPS Dashboard from the Fleet Dashboard's UPSes card by clicking the UPS's dashboard glyph. The Dashboard remembers the last UPS you opened."
 msgstr ""
 
 #: includes/dashboard.php
@@ -334,8 +334,12 @@ msgstr ""
 msgid "Fleet Dashboard"
 msgstr ""
 
-#: includes/dashboard.php setup.php upses.php
-msgid "UPSes"
+#: includes/dashboard.php
+msgid "All Sites"
+msgstr ""
+
+#: includes/dashboard.php
+msgid "No Site"
 msgstr ""
 
 #: includes/dashboard.php
@@ -356,6 +360,10 @@ msgstr ""
 
 #: includes/dashboard.php
 msgid "Fleet Gauges"
+msgstr ""
+
+#: includes/dashboard.php setup.php upses.php
+msgid "UPSes"
 msgstr ""
 
 #: includes/dashboard.php
@@ -426,6 +434,10 @@ msgstr ""
 
 #: includes/dashboard.php
 msgid "Fleet Total"
+msgstr ""
+
+#: includes/dashboard.php upses.php
+msgid "Site"
 msgstr ""
 
 #: includes/field_maps.php
@@ -777,7 +789,15 @@ msgid "Manage UPS's"
 msgstr ""
 
 #: setup.php
+msgid "View UPS Dashboards"
+msgstr ""
+
+#: setup.php
 msgid "Management"
+msgstr ""
+
+#: setup.php
+msgid "Normal User"
 msgstr ""
 
 #: setup.php
@@ -786,6 +806,10 @@ msgstr ""
 
 #: setup.php
 msgid "Manage UPSes"
+msgstr ""
+
+#: setup.php
+msgid "APC UPS"
 msgstr ""
 
 #: upses.php
@@ -1103,10 +1127,6 @@ msgstr ""
 
 #: upses.php
 msgid "Search"
-msgstr ""
-
-#: upses.php
-msgid "Site"
 msgstr ""
 
 #: upses.php

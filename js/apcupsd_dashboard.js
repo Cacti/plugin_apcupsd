@@ -18,27 +18,28 @@
 
 /* UPS Dashboard adapter for the shared card chrome (js/cards.js). The
  * CactiCards controller owns drag/keyboard reorder, the per-card tools and the
- * debounced layout save; this adapter maps those hooks to apcupsd's upses.php
- * endpoints and adds apcupsd's extras: a UPS picker, Cacti's timespan selector
- * (its graph and RRD-bullet cards follow the session timespan), an auto-refresh
- * interval and a manual refresh-all. Card markup uses the shared .cc* contract
- * and the card bodies the shared .cc* chart primitives. */
+ * debounced layout save; this adapter maps those hooks to apcupsd's apcupsd.php
+ * endpoints and adds apcupsd's extras: the Site (Fleet) and UPS pickers, Cacti's
+ * timespan selector (its graph and RRD-bullet cards follow the session
+ * timespan), an auto-refresh interval and a manual refresh-all. Card markup uses
+ * the shared .cc* contract and the card bodies the shared .cc* chart
+ * primitives. */
 
 /* The endpoint/scope configuration for a grid, read from its data attributes. */
 function apcupsdDashCfg(grid) {
 	return {
-		page:          grid.dataset.page          || 'upses.php',
+		page:          grid.dataset.page          || 'apcupsd.php',
 		cardAction:    grid.dataset.cardAction    || 'dashboard_card',
 		layoutAction:  grid.dataset.layoutAction  || 'dashboard_layout',
 		refreshAction: grid.dataset.refreshAction || 'dashboard_refresh',
 		scopeParam:    grid.dataset.scopeParam    || '',
 		scope:         grid.dataset.scope         || '',
-		reload:        grid.dataset.reload        || 'upses.php'
+		reload:        grid.dataset.reload        || 'apcupsd.php'
 	};
 }
 
 /* Build a POST payload for a grid, adding the CSRF token and the grid's scope
- * parameter (the UPS id for the per-UPS dashboard). */
+ * parameter (the UPS id for the per-UPS dashboard, the Site for the Fleet). */
 function apcupsdDashPost(grid, extra) {
 	var data = {__csrf_magic: csrfMagicToken};
 
@@ -328,7 +329,17 @@ function initApcupsdDashboard() {
 		if (ups) {
 			$(ups).off('change.apcupsd').on('change.apcupsd', function() {
 				if (this.value) {
-					apcupsdDashLoad('upses.php?action=view&id=' + encodeURIComponent(this.value));
+					apcupsdDashLoad('apcupsd.php?action=view&id=' + encodeURIComponent(this.value));
+				}
+			});
+		}
+
+		// The Fleet's Site picker re-renders the dashboard scoped to the chosen Site.
+		var site = document.getElementById('apcupsd_dashboard_site');
+		if (site) {
+			$(site).off('change.apcupsd').on('change.apcupsd', function() {
+				if (this.value !== '') {
+					apcupsdDashLoad('apcupsd.php?action=dashboard&site=' + encodeURIComponent(this.value));
 				}
 			});
 		}
