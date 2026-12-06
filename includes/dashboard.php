@@ -2092,40 +2092,23 @@ if (!function_exists('apcupsd_dashboard_tabs')) {
 	}
 }
 
-if (!function_exists('apcupsd_fleet_valid_site')) {
-	/**
-	 * Whether a Site scope is valid: -1 (all Sites), 0 (UPSes without a Site) or
-	 * the id of an existing Site.
-	 *
-	 * @param int $site The candidate Site scope.
-	 *
-	 * @return bool
-	 */
-	function apcupsd_fleet_valid_site(int $site): bool {
-		if ($site === -1 || $site === 0) {
-			return true;
-		}
-
-		return $site > 0 && (int) db_fetch_cell_prepared('SELECT COUNT(*)
-			FROM sites
-			WHERE id = ?',
-			[$site]) > 0;
-	}
-}
-
 if (!function_exists('apcupsd_fleet_resolve_site')) {
 	/**
-	 * Resolve the Site the Fleet Dashboard is scoped to. A valid 'site' request
-	 * variable wins and is remembered per user; otherwise the remembered Site is
-	 * used, falling back to all Sites.
+	 * Resolve the Site the Fleet Dashboard is scoped to, against the scopes the
+	 * Site picker offers so the dropdown never shows a scope other than the one
+	 * the cards use. A requested scope the picker offers wins and is remembered
+	 * per user; otherwise the remembered scope is used while the picker still
+	 * offers it, falling back to all Sites.
 	 *
 	 * @return int The Site id, 0 for UPSes without a Site, or -1 for all.
 	 */
 	function apcupsd_fleet_resolve_site(): int {
+		$offered = apcupsd_fleet_site_options();
+
 		if (isset_request_var('site')) {
 			$candidate = (string) get_nfilter_request_var('site');
 
-			if (preg_match('/^-?[0-9]+$/', $candidate) && apcupsd_fleet_valid_site((int) $candidate)) {
+			if (preg_match('/^-?[0-9]+$/', $candidate) && isset($offered[(int) $candidate])) {
 				if ((int) read_user_setting('apcupsd_fleet_site', -1) !== (int) $candidate) {
 					set_user_setting('apcupsd_fleet_site', (int) $candidate);
 				}
@@ -2136,13 +2119,15 @@ if (!function_exists('apcupsd_fleet_resolve_site')) {
 
 		$stored = (int) read_user_setting('apcupsd_fleet_site', -1);
 
-		return apcupsd_fleet_valid_site($stored) ? $stored : -1;
+		return isset($offered[$stored]) ? $stored : -1;
 	}
 }
 
 if (!function_exists('apcupsd_fleet_scope')) {
 	/**
 	 * The UPS condition (over the `ups` alias) and bound values for a Site scope.
+	 * The "No Site" scope also takes in UPSes whose Site was deleted, matching
+	 * the picker, since deleting a Site does not clear plugin assignments.
 	 *
 	 * @param int $site The Site id, 0 for UPSes without a Site, or -1 for all.
 	 *
@@ -2151,6 +2136,10 @@ if (!function_exists('apcupsd_fleet_scope')) {
 	function apcupsd_fleet_scope(int $site): array {
 		if ($site < 0) {
 			return ['1=1', []];
+		}
+
+		if ($site === 0) {
+			return ['(ups.site_id = 0 OR NOT EXISTS (SELECT 1 FROM sites AS fs WHERE fs.id = ups.site_id))', []];
 		}
 
 		return ['ups.site_id = ?', [$site]];

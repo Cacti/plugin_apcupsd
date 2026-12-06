@@ -283,11 +283,25 @@ switch (get_request_var('action')) {
 
 		break;
 	case 'view':
-		// The dashboards moved to the APC UPS top tab; keep old links working.
-		header('Location: apcupsd.php?action=view&id=' . (int) get_filter_request_var('id'));
-		exit;
 	case 'dashboard':
-		header('Location: apcupsd.php?action=dashboard');
+		// The dashboards moved to the APC UPS top tab; keep old links working,
+		// carrying Cacti's ajax page-load flags so loadPageNoHeader() still gets
+		// a partial page.
+		$target = 'apcupsd.php?action=' . get_request_var('action');
+
+		if (get_request_var('action') == 'view') {
+			$target .= '&id=' . (int) get_filter_request_var('id');
+		}
+
+		if (isset_request_var('header') && get_nfilter_request_var('header') == 'false') {
+			$target .= '&header=false';
+		}
+
+		if (isset_request_var('headercontent') && get_nfilter_request_var('headercontent') == 'true') {
+			$target .= '&headercontent=true';
+		}
+
+		header('Location: ' . $target);
 		exit;
 	default:
 		apcupsd_render_with_layout('upses');

@@ -21,6 +21,18 @@ if (!function_exists('number_format_i18n')) {
 	}
 }
 
+if (!function_exists('read_user_setting')) {
+	function read_user_setting($name, $default = '', $force = false) {
+		return $GLOBALS['__user_settings'][$name] ?? $default;
+	}
+}
+
+if (!function_exists('set_user_setting')) {
+	function set_user_setting($name, $value) {
+		$GLOBALS['__user_settings'][$name] = $value;
+	}
+}
+
 if (!function_exists('get_data_source_path')) {
 	function get_data_source_path($local_data_id, $expand = false) {
 		return $GLOBALS['__rrd_paths'][(int) $local_data_id] ?? '';
@@ -359,16 +371,37 @@ describe('fleet Site picker', function () {
 		expect(apcupsd_fleet_site_options())->toBe([-1 => 'All Sites', 3 => 'Datacenter']);
 	});
 
-	it('accepts all Sites, no Site and existing Sites only', function () {
-		apcupsd_test_mock_db('db_fetch_cell_prepared', function ($sql, $params) {
-			return strpos($sql, 'FROM sites') !== false && $params === [3];
-		}, 1);
+	it('scopes No Site to unassigned UPSes and UPSes whose Site was deleted', function () {
+		expect(apcupsd_fleet_scope(-1))->toBe(['1=1', []]);
+		expect(apcupsd_fleet_scope(3))->toBe(['ups.site_id = ?', [3]]);
 
-		expect(apcupsd_fleet_valid_site(-1))->toBeTrue();
-		expect(apcupsd_fleet_valid_site(0))->toBeTrue();
-		expect(apcupsd_fleet_valid_site(3))->toBeTrue();
-		expect(apcupsd_fleet_valid_site(4))->toBeFalse();
-		expect(apcupsd_fleet_valid_site(-2))->toBeFalse();
+		[$where, $params] = apcupsd_fleet_scope(0);
+
+		expect($where)->toContain('ups.site_id = 0');
+		expect($where)->toContain('NOT EXISTS (SELECT 1 FROM sites');
+		expect($params)->toBe([]);
+	});
+
+	it('resolves only scopes the picker offers, so the dropdown matches the cards', function () {
+		$GLOBALS['__user_settings'] = [];
+		$GLOBALS['__test_request']  = ['site' => '3'];
+
+		apcupsd_test_mock_db('db_fetch_assoc', 'LEFT JOIN sites AS s', [['site_id' => 3, 'name' => 'Datacenter']]);
+
+		expect(apcupsd_fleet_resolve_site())->toBe(3);
+		expect($GLOBALS['__user_settings']['apcupsd_fleet_site'])->toBe(3);
+
+		// No UPS is left without a Site, so No Site is not offered: the saved Site wins.
+		$GLOBALS['__test_request'] = ['site' => '0'];
+		expect(apcupsd_fleet_resolve_site())->toBe(3);
+
+		// The last UPS left the remembered Site: fall back to All Sites.
+		$GLOBALS['__test_request'] = [];
+		apcupsd_test_mock_db('db_fetch_assoc', 'LEFT JOIN sites AS s', [['site_id' => 5, 'name' => 'Branch']]);
+		expect(apcupsd_fleet_resolve_site())->toBe(-1);
+
+		$GLOBALS['__test_request']  = [];
+		$GLOBALS['__user_settings'] = [];
 	});
 });
 
