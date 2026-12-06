@@ -157,8 +157,9 @@ msgid "Max battery runtime (TIMEOUT) after which system is shutdown"
 msgstr "Максимальний час автономної роботи (TIMEOUT), після якого система вимикається"
 
 #: database.php:188
-msgid "Min battery charge %%% (BCHARGE) required for system shutdown"
-msgstr "Мінімальний заряд акумулятора %%% (BCHARGE), необхідний для вимкнення системи"
+#, no-php-format
+msgid "Min battery charge %% (BCHARGE) required for system shutdown"
+msgstr "Мінімальний заряд акумулятора %% (BCHARGE), необхідний для вимкнення системи"
 
 #: database.php:193
 msgid "Min (observed) input line voltage since apcupsd started"
@@ -209,8 +210,9 @@ msgid "Fault register 3 in hex"
 msgstr "Регістр помилок 3 у шістнадцятковому форматі"
 
 #: database.php:253
-msgid "Battery charge %%% required after power off to restore power"
-msgstr "Після вимкнення живлення потрібно зарядити акумулятор %%% rдля відновлення живлення"
+#, no-php-format
+msgid "Battery charge %% required after power off to restore power"
+msgstr "Після вимкнення живлення потрібно зарядити акумулятор %% для відновлення живлення"
 
 #: database.php:258
 msgid "Date and time of last self test since apcupsd startup"

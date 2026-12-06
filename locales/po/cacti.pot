@@ -565,7 +565,8 @@ msgid "Max battery runtime (TIMEOUT) after which system is shutdown"
 msgstr ""
 
 #: includes/field_maps.php
-msgid "Min battery charge %%% (BCHARGE) required for system shutdown"
+#, no-php-format
+msgid "Min battery charge %% (BCHARGE) required for system shutdown"
 msgstr ""
 
 #: includes/field_maps.php
@@ -617,7 +618,8 @@ msgid "Fault register 3 in hex"
 msgstr ""
 
 #: includes/field_maps.php
-msgid "Battery charge %%% required after power off to restore power"
+#, no-php-format
+msgid "Battery charge %% required after power off to restore power"
 msgstr ""
 
 #: includes/field_maps.php

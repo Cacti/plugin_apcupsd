@@ -563,8 +563,9 @@ msgid "Max battery runtime (TIMEOUT) after which system is shutdown"
 msgstr "Максимално време рада на батерији (TIMEOUT) након ког се систем гаси"
 
 #: includes/field_maps.php
-msgid "Min battery charge %%% (BCHARGE) required for system shutdown"
-msgstr "Минимална напуњеност батерије %%% (BCHARGE) потребна за гашење система"
+#, no-php-format
+msgid "Min battery charge %% (BCHARGE) required for system shutdown"
+msgstr "Минимална напуњеност батерије %% (BCHARGE) потребна за гашење система"
 
 #: includes/field_maps.php
 msgid "Min (observed) input line voltage since apcupsd started"
@@ -615,8 +616,9 @@ msgid "Fault register 3 in hex"
 msgstr "Регистар грешака 3 у хексадецималном облику"
 
 #: includes/field_maps.php
-msgid "Battery charge %%% required after power off to restore power"
-msgstr "Напуњеност батерије %%% потребна након искључења да би се напајање поново успоставило"
+#, no-php-format
+msgid "Battery charge %% required after power off to restore power"
+msgstr "Напуњеност батерије %% потребна након искључења да би се напајање поново успоставило"
 
 #: includes/field_maps.php
 msgid "Date and time of last self test since apcupsd startup"

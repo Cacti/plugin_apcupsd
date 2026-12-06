@@ -595,8 +595,9 @@ msgid "Max battery runtime (TIMEOUT) after which system is shutdown"
 msgstr "अधिकतम बैटरी रनटाइम (टाइमआउट) जिसके बाद सिस्टम बंद हो जाता है"
 
 #: includes/field_maps.php
-msgid "Min battery charge %%% (BCHARGE) required for system shutdown"
-msgstr "सिस्टम शटडाउन के लिए न्यूनतम बैटरी चार्ज %%% (BCHARGE) आवश्यक है"
+#, no-php-format
+msgid "Min battery charge %% (BCHARGE) required for system shutdown"
+msgstr "सिस्टम शटडाउन के लिए न्यूनतम बैटरी चार्ज %% (BCHARGE) आवश्यक है"
 
 #: includes/field_maps.php
 msgid "Min (observed) input line voltage since apcupsd started"
@@ -647,8 +648,9 @@ msgid "Fault register 3 in hex"
 msgstr "हेक्स में फॉल्ट रजिस्टर 3"
 
 #: includes/field_maps.php
-msgid "Battery charge %%% required after power off to restore power"
-msgstr "बिजली बहाल करने के लिए बिजली बंद करने के बाद बैटरी चार्ज %%% rकी आवश्यकता होती है"
+#, no-php-format
+msgid "Battery charge %% required after power off to restore power"
+msgstr "बिजली बहाल करने के लिए बिजली बंद करने के बाद बैटरी चार्ज %% की आवश्यकता होती है"
 
 #: includes/field_maps.php
 msgid "Date and time of last self test since apcupsd startup"

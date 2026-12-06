@@ -563,8 +563,9 @@ msgid "Max battery runtime (TIMEOUT) after which system is shutdown"
 msgstr "Isikhathi esikhulu sokusebenza kwebhethri (TIMEOUT) okuthi ngemva kwaso isistimu icishwe"
 
 #: includes/field_maps.php
-msgid "Min battery charge %%% (BCHARGE) required for system shutdown"
-msgstr "Ukushaja kwebhethri okuncane %%% (BCHARGE) okudingekayo ukuze isistimu icishwe"
+#, no-php-format
+msgid "Min battery charge %% (BCHARGE) required for system shutdown"
+msgstr "Ukushaja kwebhethri okuncane %% (BCHARGE) okudingekayo ukuze isistimu icishwe"
 
 #: includes/field_maps.php
 msgid "Min (observed) input line voltage since apcupsd started"
@@ -615,8 +616,9 @@ msgid "Fault register 3 in hex"
 msgstr "Irekhoda yamaphutha 3 nge-hex"
 
 #: includes/field_maps.php
-msgid "Battery charge %%% required after power off to restore power"
-msgstr "Ukushaja kwebhethri %%% okudingekayo ngemva kokucima ugesi ukuze kubuyiselwe ugesi"
+#, no-php-format
+msgid "Battery charge %% required after power off to restore power"
+msgstr "Ukushaja kwebhethri %% okudingekayo ngemva kokucima ugesi ukuze kubuyiselwe ugesi"
 
 #: includes/field_maps.php
 msgid "Date and time of last self test since apcupsd startup"

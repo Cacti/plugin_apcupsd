@@ -185,7 +185,8 @@ $ups_database = [
 	'MBATTCHG' => [
 		'db_column'   => 'ups_mbattchg',
 		'snmp_ci'     => '',
-		'description' => __esc('Min battery charge %%% (BCHARGE) required for system shutdown', 'apcupsd')
+		// xgettext:no-php-format
+		'description' => __esc('Min battery charge %% (BCHARGE) required for system shutdown', 'apcupsd')
 	],
 	'MINLINEV' => [
 		'db_column'   => 'ups_min_line_voltage',
@@ -250,7 +251,8 @@ $ups_database = [
 	'RETPCT' => [
 		'db_column'   => 'ups_battery_retpct',
 		'snmp_ci'     => '',
-		'description' => __esc('Battery charge %%% required after power off to restore power', 'apcupsd')
+		// xgettext:no-php-format
+		'description' => __esc('Battery charge %% required after power off to restore power', 'apcupsd')
 	],
 	'SELFTEST' => [
 		'db_column'   => 'ups_selftest',
