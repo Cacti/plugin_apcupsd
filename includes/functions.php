@@ -284,20 +284,15 @@ function apcupsd_task_register(string $task, int $taskid, int $timeout): bool {
 		return false;
 	}
 
-	// The unique task key makes the row of this task and pid the one just inserted
-	$id = (int) db_fetch_cell_prepared('SELECT id
-		FROM processes
-		WHERE tasktype = ?
-		AND taskname = ?
-		AND taskid = ?
-		AND pid = ?',
-		['apcupsd', $task, $taskid, $pid]);
+	// The winning insert's id on this connection, as nothing else is inserted in between.
+	// Without a usable id the row can not be released safely, so it is left to expire.
+	$id = db_fetch_insert_id();
 
-	if ($id <= 0) {
+	if (!is_numeric($id) || (int) $id <= 0) {
 		return false;
 	}
 
-	$GLOBALS['apcupsd_task_lock_ids'][$task][$taskid] = $id;
+	$GLOBALS['apcupsd_task_lock_ids'][$task][$taskid] = (int) $id;
 
 	return true;
 }

@@ -41,6 +41,14 @@ if (!function_exists('db_affected_rows')) {
 	}
 }
 
+if (!function_exists('db_fetch_insert_id')) {
+	function db_fetch_insert_id($db_conn = false) {
+		$GLOBALS['__test_registry']['insert_ids'] = ($GLOBALS['__test_registry']['insert_ids'] ?? 0) + 1;
+
+		return $GLOBALS['__test_registry']['insert_id'] ?? 0;
+	}
+}
+
 /** Each registration takes the next answer from 'free'; the last one repeats. */
 function task_lock_next_free(): bool {
 	$free = &$GLOBALS['__test_registry']['free'];
@@ -49,15 +57,16 @@ function task_lock_next_free(): bool {
 }
 
 /**
- * A cluster-safe registry on Cacti 1.2.32 or later, where a won registration
- * reads back row id 77. Waits run on a fake clock that advances by each
- * pause instead of sleeping.
+ * A cluster-safe registry on Cacti 1.2.32 or later, where a won insert gets
+ * row id 77. Waits run on a fake clock that advances by each pause instead
+ * of sleeping.
  */
 function task_lock_registry(array $free = [true], int $expired = 0): void {
 	$GLOBALS['__test_registry'] = [
 		'ensure'     => true,
 		'free'       => $free,
 		'affected'   => $expired,
+		'insert_id'  => '77',
 		'registered' => [],
 		'now'        => 1000.0,
 		'paused'     => [],
@@ -70,8 +79,6 @@ function task_lock_registry(array $free = [true], int $expired = 0): void {
 
 		return $GLOBALS['__test_registry']['now'] += $usec / 1000000;
 	};
-
-	apcupsd_test_mock_db('db_fetch_cell_prepared', 'FROM processes', '77');
 }
 
 /** The rows released by id, as [id, tasktype, taskname, taskid]. */
@@ -328,24 +335,24 @@ describe('process registry helper', function () {
 			->and($GLOBALS['apcupsd_task_lock_ids']['graphs'])->toBe([]);
 	});
 
-	it('reads back the row of this task and pid after winning', function () {
-		task_lock_registry();
-		$GLOBALS['__test_readback'] = null;
-		apcupsd_test_mock_db('db_fetch_cell_prepared', 'FROM processes', function ($sql, $params) {
-			$GLOBALS['__test_readback'] = [$sql, $params];
+	it('takes the id of its own winning insert instead of reading the row back', function () {
+		task_lock_registry([false, true]);
+		$GLOBALS['__test_readback'] = [];
+		apcupsd_test_mock_db('db_fetch_cell_prepared', 'FROM processes', function ($sql) {
+			$GLOBALS['__test_readback'][] = $sql;
 
-			return '77';
+			return '99';
 		});
 
-		apcupsd_task_lock('graphs', 0, 0, 3600);
-
-		expect($GLOBALS['__test_readback'][0])->toStartWith('SELECT id')
-			->and($GLOBALS['__test_readback'][1])->toBe(['apcupsd', 'graphs', 0, getmypid()]);
+		expect(apcupsd_task_lock('graphs', 0, 5, 3600))->toBeTrue()
+			->and($GLOBALS['__test_registry']['insert_ids'])->toBe(1)
+			->and($GLOBALS['__test_readback'])->toBe([])
+			->and($GLOBALS['apcupsd_task_lock_ids']['graphs'])->toBe([0 => 77]);
 	});
 
-	it('counts a won registration whose row is already gone as lost', function () {
+	it('does not hold a task whose winning insert gave no usable id, and leaves the row to expire', function ($insert_id) {
 		task_lock_registry();
-		apcupsd_test_mock_db('db_fetch_cell_prepared', 'FROM processes', '');
+		$GLOBALS['__test_registry']['insert_id'] = $insert_id;
 
 		expect(apcupsd_task_lock('graphs', 0, 0, 3600))->toBeFalse()
 			->and($GLOBALS['apcupsd_task_lock_ids']['graphs'] ?? [])->toBe([]);
@@ -353,7 +360,7 @@ describe('process registry helper', function () {
 		apcupsd_task_unlock('graphs', 0);
 
 		expect(task_lock_released())->toBe([]);
-	});
+	})->with(['zero' => 0, 'empty' => '', 'false' => false, 'negative' => -1, 'not a number' => 'abc']);
 });
 
 describe('graph creation lock on the process registry', function () {
