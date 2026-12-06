@@ -595,9 +595,8 @@ msgid "Max battery runtime (TIMEOUT) after which system is shutdown"
 msgstr "システムがシャットダウンされるまでの最大バッテリ実行時間 (タイムアウト)"
 
 #: includes/field_maps.php
-#, no-php-format
-msgid "Min battery charge %% (BCHARGE) required for system shutdown"
-msgstr "システムのシャットダウンに必要な最小バッテリー充電量 %% (BCHARGE)"
+msgid "Min battery charge %%% (BCHARGE) required for system shutdown"
+msgstr "システムのシャットダウンに必要な最小バッテリー充電量 %%% (BCHARGE)"
 
 #: includes/field_maps.php
 msgid "Min (observed) input line voltage since apcupsd started"
@@ -648,9 +647,8 @@ msgid "Fault register 3 in hex"
 msgstr "フォルト レジスタ 3 (16 進数)"
 
 #: includes/field_maps.php
-#, no-php-format
-msgid "Battery charge %% required after power off to restore power"
-msgstr "%% 電源オフ後に電源を復元するには、バッテリーの充電が必要です"
+msgid "Battery charge %%% required after power off to restore power"
+msgstr "%%% r電源オフ後に電源を復元するには、バッテリーの充電が必要です"
 
 #: includes/field_maps.php
 msgid "Date and time of last self test since apcupsd startup"

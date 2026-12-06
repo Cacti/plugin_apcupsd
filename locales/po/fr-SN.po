@@ -563,9 +563,8 @@ msgid "Max battery runtime (TIMEOUT) after which system is shutdown"
 msgstr "Autonomie maximale de la batterie (TIMEOUT) après laquelle le système s'arrête"
 
 #: includes/field_maps.php
-#, no-php-format
-msgid "Min battery charge %% (BCHARGE) required for system shutdown"
-msgstr "Charge minimale de la batterie %% (BCHARGE) requise pour l'arrêt du système"
+msgid "Min battery charge %%% (BCHARGE) required for system shutdown"
+msgstr "Charge minimale de la batterie %% % (BCHARGE) requise pour l'arrêt du système"
 
 #: includes/field_maps.php
 msgid "Min (observed) input line voltage since apcupsd started"
@@ -616,9 +615,8 @@ msgid "Fault register 3 in hex"
 msgstr "Registre de défaut 3 en hexadécimal"
 
 #: includes/field_maps.php
-#, no-php-format
-msgid "Battery charge %% required after power off to restore power"
-msgstr "Charge de la batterie %% nécessaire après la mise hors tension pour rétablir l'alimentation"
+msgid "Battery charge %%% required after power off to restore power"
+msgstr "Charge de la batterie %%% rnécessaire après la mise hors tension pour rétablir l'alimentation"
 
 #: includes/field_maps.php
 msgid "Date and time of last self test since apcupsd startup"

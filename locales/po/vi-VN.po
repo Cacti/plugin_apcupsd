@@ -157,9 +157,8 @@ msgid "Max battery runtime (TIMEOUT) after which system is shutdown"
 msgstr "Thời gian chạy pin tối đa (TIMEOUT) sau khi hệ thống tắt"
 
 #: database.php:188
-#, no-php-format
-msgid "Min battery charge %% (BCHARGE) required for system shutdown"
-msgstr "Cần có mức sạc pin tối thiểu %% (BCHARGE) để tắt hệ thống"
+msgid "Min battery charge %%% (BCHARGE) required for system shutdown"
+msgstr "Cần có mức sạc pin tối thiểu %%% (BCHARGE) để tắt hệ thống"
 
 #: database.php:193
 msgid "Min (observed) input line voltage since apcupsd started"
@@ -210,9 +209,8 @@ msgid "Fault register 3 in hex"
 msgstr "Thanh ghi lỗi 3 ở dạng hex"
 
 #: database.php:253
-#, no-php-format
-msgid "Battery charge %% required after power off to restore power"
-msgstr "Cần sạc pin %% sau khi tắt nguồn để khôi phục nguồn điện"
+msgid "Battery charge %%% required after power off to restore power"
+msgstr "Cần sạc pin %%% rsau khi tắt nguồn để khôi phục nguồn điện"
 
 #: database.php:258
 msgid "Date and time of last self test since apcupsd startup"

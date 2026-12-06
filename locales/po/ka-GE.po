@@ -563,9 +563,8 @@ msgid "Max battery runtime (TIMEOUT) after which system is shutdown"
 msgstr "ბატარეაზე მუშაობის მაქსიმალური დრო (TIMEOUT), რის შემდეგაც სისტემა ითიშება"
 
 #: includes/field_maps.php
-#, no-php-format
-msgid "Min battery charge %% (BCHARGE) required for system shutdown"
-msgstr "ბატარეის მინიმალური მუხტი %% (BCHARGE), რაც საჭიროა სისტემის გათიშვისთვის"
+msgid "Min battery charge %%% (BCHARGE) required for system shutdown"
+msgstr "ბატარეის მინიმალური მუხტი %%% (BCHARGE), რაც საჭიროა სისტემის გათიშვისთვის"
 
 #: includes/field_maps.php
 msgid "Min (observed) input line voltage since apcupsd started"
@@ -616,9 +615,8 @@ msgid "Fault register 3 in hex"
 msgstr "შეცდომის რეგისტრი 3 თექვსმეტობითში (hex)"
 
 #: includes/field_maps.php
-#, no-php-format
-msgid "Battery charge %% required after power off to restore power"
-msgstr "გამორთვის შემდეგ კვების აღსადგენად საჭირო ბატარეის მუხტი %%"
+msgid "Battery charge %%% required after power off to restore power"
+msgstr "გამორთვის შემდეგ კვების აღსადგენად საჭირო ბატარეის მუხტი %%%"
 
 #: includes/field_maps.php
 msgid "Date and time of last self test since apcupsd startup"

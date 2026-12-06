@@ -563,9 +563,8 @@ msgid "Max battery runtime (TIMEOUT) after which system is shutdown"
 msgstr "Fotoam-piasan'ny bateria ambony indrindra (TIMEOUT) izay hamonoana ny rafitra aorian'izany"
 
 #: includes/field_maps.php
-#, no-php-format
-msgid "Min battery charge %% (BCHARGE) required for system shutdown"
-msgstr "Fahafenoan'ny bateria kely indrindra %% (BCHARGE) ilaina amin'ny famonoana ny rafitra"
+msgid "Min battery charge %%% (BCHARGE) required for system shutdown"
+msgstr "Fahafenoan'ny bateria kely indrindra %%% (BCHARGE) ilaina amin'ny famonoana ny rafitra"
 
 #: includes/field_maps.php
 msgid "Min (observed) input line voltage since apcupsd started"
@@ -616,9 +615,8 @@ msgid "Fault register 3 in hex"
 msgstr "Rejisitra fahadisoana 3 amin'ny hex"
 
 #: includes/field_maps.php
-#, no-php-format
-msgid "Battery charge %% required after power off to restore power"
-msgstr "Fahafenoan'ny bateria %% ilaina aorian'ny fahatapahan-jiro mba hamerenana ny herinaratra"
+msgid "Battery charge %%% required after power off to restore power"
+msgstr "Fahafenoan'ny bateria %%% ilaina aorian'ny fahatapahan-jiro mba hamerenana ny herinaratra"
 
 #: includes/field_maps.php
 msgid "Date and time of last self test since apcupsd startup"

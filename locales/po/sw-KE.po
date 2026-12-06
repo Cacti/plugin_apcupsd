@@ -563,9 +563,8 @@ msgid "Max battery runtime (TIMEOUT) after which system is shutdown"
 msgstr "Muda wa juu zaidi wa kufanya kazi kwa betri (TIMEOUT) ambao baada yake mfumo huzimwa"
 
 #: includes/field_maps.php
-#, no-php-format
-msgid "Min battery charge %% (BCHARGE) required for system shutdown"
-msgstr "Chaji ya chini zaidi ya betri %% (BCHARGE) inayohitajika ili mfumo uzimwe"
+msgid "Min battery charge %%% (BCHARGE) required for system shutdown"
+msgstr "Chaji ya chini zaidi ya betri %%% (BCHARGE) inayohitajika ili mfumo uzimwe"
 
 #: includes/field_maps.php
 msgid "Min (observed) input line voltage since apcupsd started"
@@ -616,9 +615,8 @@ msgid "Fault register 3 in hex"
 msgstr "Rejesta ya hitilafu 3 katika heksadesimali"
 
 #: includes/field_maps.php
-#, no-php-format
-msgid "Battery charge %% required after power off to restore power"
-msgstr "Chaji ya betri %% inayohitajika baada ya kuzima umeme ili kurejesha umeme"
+msgid "Battery charge %%% required after power off to restore power"
+msgstr "Chaji ya betri %%% inayohitajika baada ya kuzima umeme ili kurejesha umeme"
 
 #: includes/field_maps.php
 msgid "Date and time of last self test since apcupsd startup"
