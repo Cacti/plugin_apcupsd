@@ -181,7 +181,7 @@ if (!defined('APCUPSD_GRAPH_LOCK')) {
 	define('APCUPSD_GRAPH_LOCK', 'cacti.apcupsd.graphs');
 }
 
-/* Graph creation runs for every UPS of a collector; an entry older than this is abandoned. */
+// Graph creation runs for every UPS of a collector; an entry older than this is abandoned.
 if (!defined('APCUPSD_GRAPH_LOCK_TIMEOUT')) {
 	define('APCUPSD_GRAPH_LOCK_TIMEOUT', 3600);
 }
@@ -209,7 +209,7 @@ function apcupsd_task_registry_ready(): bool {
 		return (bool) cacti_process_registry_ensure_table();
 	}
 
-	/* Cacti 1.2.29 to 1.2.31: only when an administrator converted the table as the README describes */
+	// Cacti 1.2.29 to 1.2.31: only when an administrator converted the table as the README describes
 	return apcupsd_task_registry_converted();
 }
 
@@ -233,51 +233,67 @@ function apcupsd_task_registry_converted(): bool {
 			WHERE t.TABLE_SCHEMA = SCHEMA()
 			AND t.TABLE_NAME = 'processes'");
 
-		$GLOBALS['apcupsd_task_registry_converted'] = is_array($table)
-			&& strcasecmp((string) ($table['engine'] ?? ''), 'InnoDB') === 0
-			&& (int) ($table['task_key'] ?? 0) === 3;
+		$engine   = is_array($table) ? (string) ($table['engine'] ?? '') : '';
+		$task_key = is_array($table) ? (int) ($table['task_key'] ?? 0) : 0;
+
+		$GLOBALS['apcupsd_task_registry_converted'] = strcasecmp($engine, 'InnoDB') === 0 && $task_key === 3;
 	}
 
 	return $GLOBALS['apcupsd_task_registry_converted'];
 }
 
 /**
- * Register this process as the holder of a task.
+ * Register this process as the holder of a task, and remember the row it
+ * won by its id, which apcupsd_task_unlock() releases. A pid alone does not
+ * name the row: once this entry expired, a successor on another collector
+ * may run under the same numeric pid.
  *
  * @param string $task    Task name, unique among apcupsd tasks.
  * @param int    $taskid  Task id.
  * @param int    $timeout Seconds after which the entry counts as abandoned.
  *
- * @return bool True only when this insert won.
+ * @return bool True only when this insert won and its row is still there.
  */
 function apcupsd_task_register(string $task, int $taskid, int $timeout): bool {
+	$pid = (int) getmypid();
+
 	if (apcupsd_task_registry_core()) {
-		return (bool) register_process('apcupsd', $task, $taskid, (int) getmypid(), $timeout);
+		$won = (bool) register_process('apcupsd', $task, $taskid, $pid, $timeout);
+	} else {
+		db_execute_prepared('INSERT IGNORE INTO processes (tasktype, taskname, taskid, pid, timeout, started, last_update)
+			VALUES (?, ?, ?, ?, ?, NOW(), NOW())',
+			['apcupsd', $task, $taskid, $pid, $timeout]);
+
+		$won = db_affected_rows() > 0;
 	}
 
-	db_execute_prepared('INSERT IGNORE INTO processes (tasktype, taskname, taskid, pid, timeout, started, last_update)
-		VALUES (?, ?, ?, ?, ?, NOW(), NOW())',
-		['apcupsd', $task, $taskid, (int) getmypid(), $timeout]);
+	if (!$won) {
+		return false;
+	}
 
-	return db_affected_rows() > 0;
+	// The unique task key makes the row of this task and pid the one just inserted
+	$id = (int) db_fetch_cell_prepared('SELECT id
+		FROM processes
+		WHERE tasktype = ?
+		AND taskname = ?
+		AND taskid = ?
+		AND pid = ?',
+		['apcupsd', $task, $taskid, $pid]);
+
+	if ($id <= 0) {
+		return false;
+	}
+
+	$GLOBALS['apcupsd_task_lock_ids'][$task][$taskid] = $id;
+
+	return true;
 }
 
 /**
- * Whether the process holding a task still runs on this host. Without
- * cacti_process_signalable() (Cacti 1.2.29 to 1.2.31) the same signal-0
- * probe is made here.
- *
- * @param int $pid The holder's process id.
- *
- * @return bool
- */
-function apcupsd_task_holder_running(int $pid): bool {
-	return function_exists('cacti_process_signalable') ? (bool) cacti_process_signalable($pid) : apcupsd_task_pid_signalable($pid);
-}
-
-/**
- * A bare signal-0 probe, where EPERM also means running. Without posix_kill()
- * nothing can be shown to have exited, so the process counts as running.
+ * A bare signal-0 probe of a process on this host, where EPERM also means
+ * running. cacti_process_signalable() is not used, as not every Cacti
+ * version counts EPERM as running. Without posix_kill() nothing can be shown
+ * to have exited, so the process counts as running.
  *
  * @param int $pid The process id.
  *
@@ -331,7 +347,7 @@ function apcupsd_task_lock(string $task, int $taskid, int $wait, int $timeout, b
 		}
 
 		if ($pid_is_local) {
-			$pid = db_fetch_cell_prepared('SELECT pid
+			$holder = db_fetch_row_prepared('SELECT id, pid
 				FROM processes
 				WHERE tasktype = ?
 				AND taskname = ?
@@ -339,14 +355,14 @@ function apcupsd_task_lock(string $task, int $taskid, int $wait, int $timeout, b
 				AND UNIX_TIMESTAMP(started) + timeout < UNIX_TIMESTAMP()',
 				['apcupsd', $task, $taskid]);
 
-			$swept = is_numeric($pid) && !apcupsd_task_holder_running((int) $pid)
+			$swept = isset($holder['id'], $holder['pid']) && !apcupsd_task_pid_signalable((int) $holder['pid'])
 				&& db_execute_prepared('DELETE FROM processes
-					WHERE tasktype = ?
+					WHERE id = ?
+					AND tasktype = ?
 					AND taskname = ?
 					AND taskid = ?
-					AND pid = ?
 					AND UNIX_TIMESTAMP(started) + timeout < UNIX_TIMESTAMP()',
-					['apcupsd', $task, $taskid, (int) $pid]);
+					[(int) $holder['id'], 'apcupsd', $task, $taskid]);
 		} else {
 			$swept = db_execute_prepared('DELETE FROM processes
 				WHERE tasktype = ?
@@ -383,8 +399,9 @@ function apcupsd_task_lock_clock(int $usec): float {
 }
 
 /**
- * Release a task taken by apcupsd_task_lock(). Only this process's entry is
- * removed, so a holder whose entry was retired cannot release its successor.
+ * Release a task taken by apcupsd_task_lock(). Only the row this process won
+ * is removed, by its id, so a holder whose entry was retired cannot release
+ * its successor, even one running under the same numeric pid elsewhere.
  *
  * @param string $task   Task name passed to apcupsd_task_lock().
  * @param int    $taskid Task id passed to apcupsd_task_lock().
@@ -392,7 +409,18 @@ function apcupsd_task_lock_clock(int $usec): float {
  * @return void
  */
 function apcupsd_task_unlock(string $task, int $taskid): void {
-	unregister_process('apcupsd', $task, $taskid, (int) getmypid());
+	$id = $GLOBALS['apcupsd_task_lock_ids'][$task][$taskid] ?? 0;
+
+	unset($GLOBALS['apcupsd_task_lock_ids'][$task][$taskid]);
+
+	if ($id > 0) {
+		db_execute_prepared('DELETE FROM processes
+			WHERE id = ?
+			AND tasktype = ?
+			AND taskname = ?
+			AND taskid = ?',
+			[$id, 'apcupsd', $task, $taskid]);
+	}
 }
 
 /**
