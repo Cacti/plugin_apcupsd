@@ -83,7 +83,7 @@ function task_lock_released(): array {
 function task_lock_old_cacti(string $engine, int $task_key, int $affected = 1): void {
 	task_lock_registry();
 
-	$GLOBALS['apcupsd_task_registry_core']  = false;
+	$GLOBALS['apcupsd_task_registry_api']   = '';
 	$GLOBALS['__test_registry']['affected'] = $affected;
 	$GLOBALS['__test_registry']['checks']   = 0;
 
@@ -135,13 +135,13 @@ function task_lock_run_check(bool $forced): array {
 
 beforeEach(function () {
 	apcupsd_test_reset_db_mocks();
-	unset($GLOBALS['__test_registry'], $GLOBALS['__test_named'], $GLOBALS['apcupsd_task_registry_core'], $GLOBALS['apcupsd_task_registry_converted'], $GLOBALS['apcupsd_task_lock_clock'], $GLOBALS['apcupsd_graph_lock_registered'], $GLOBALS['apcupsd_task_lock_ids'], $GLOBALS['__test_readback']);
+	unset($GLOBALS['__test_registry'], $GLOBALS['__test_named'], $GLOBALS['apcupsd_task_registry_api'], $GLOBALS['apcupsd_task_registry_converted'], $GLOBALS['apcupsd_task_lock_clock'], $GLOBALS['apcupsd_graph_lock_registered'], $GLOBALS['apcupsd_task_lock_ids'], $GLOBALS['__test_readback']);
 	$GLOBALS['__test_cacti_log'] = [];
 	$GLOBALS['__test_db_calls']  = [];
 });
 
 afterEach(function () {
-	unset($GLOBALS['__test_registry'], $GLOBALS['__test_named'], $GLOBALS['apcupsd_task_registry_core'], $GLOBALS['apcupsd_task_registry_converted'], $GLOBALS['apcupsd_task_lock_clock'], $GLOBALS['apcupsd_graph_lock_registered'], $GLOBALS['apcupsd_task_lock_ids'], $GLOBALS['__test_readback'], $GLOBALS['__test_config_options']['apcupsd_graph_check_1']);
+	unset($GLOBALS['__test_registry'], $GLOBALS['__test_named'], $GLOBALS['apcupsd_task_registry_api'], $GLOBALS['apcupsd_task_registry_converted'], $GLOBALS['apcupsd_task_lock_clock'], $GLOBALS['apcupsd_graph_lock_registered'], $GLOBALS['apcupsd_task_lock_ids'], $GLOBALS['__test_readback'], $GLOBALS['__test_config_options']['apcupsd_graph_check_1']);
 });
 
 describe('process registry helper', function () {
@@ -167,6 +167,25 @@ describe('process registry helper', function () {
 
 		expect($insert)->toHaveCount(1)
 			->and($insert[0]['params'])->toBe(['apcupsd', 'graphs', 0, getmypid(), 3600]);
+	});
+
+	it('registers through core on Cacti 1.3.0 once its upgrade converted the table', function () {
+		task_lock_old_cacti('InnoDB', 3);
+		$GLOBALS['apcupsd_task_registry_api'] = 'hostname';
+		$GLOBALS['__test_registry']['ensure'] = false;
+
+		expect(apcupsd_task_lock('graphs', 0, 0, 3600))->toBeTrue()
+			->and($GLOBALS['__test_registry']['checks'])->toBe(1)
+			->and($GLOBALS['__test_registry']['registered'])->toBe([['apcupsd', 'graphs', 0, getmypid(), 3600]])
+			->and(task_lock_db_calls('INSERT IGNORE INTO processes'))->toBe([]);
+	});
+
+	it('keeps the named lock on Cacti 1.3.0 before its upgrade converted the table', function () {
+		task_lock_old_cacti('MEMORY', 0);
+		$GLOBALS['apcupsd_task_registry_api'] = 'hostname';
+
+		expect(apcupsd_task_lock('graphs', 0, 0, 3600))->toBeNull()
+			->and($GLOBALS['__test_registry']['registered'])->toBe([]);
 	});
 
 	it('reports a lost insert into a converted table as busy', function () {
@@ -196,7 +215,7 @@ describe('process registry helper', function () {
 	});
 
 	it('treats an unreadable table check as not converted', function () {
-		$GLOBALS['apcupsd_task_registry_core'] = false;
+		$GLOBALS['apcupsd_task_registry_api'] = '';
 
 		expect(apcupsd_task_registry_converted())->toBeFalse();
 	});

@@ -187,15 +187,28 @@ if (!defined('APCUPSD_GRAPH_LOCK_TIMEOUT')) {
 }
 
 /**
- * Whether this Cacti manages its process registry itself (1.2.32 and later),
- * converting it to InnoDB with a unique task key. On Cacti 1.3.0 the 1.3.0
- * upgrade converts the table, which is then found either way. Unit tests set
- * $GLOBALS['apcupsd_task_registry_core'] to pose as an older Cacti.
+ * Which registry API this Cacti offers: 'ensure' on 1.2.32 and later 1.2.x,
+ * whose cacti_process_registry_ensure_table() converts the table itself;
+ * 'hostname' on 1.3.0 (Cacti/cacti#9353), whose upgrade converts the table
+ * and whose register_process() records the registering host so its poller
+ * maintenance can prune the entry of a crashed holder; '' on older Cacti.
+ * Unit tests set $GLOBALS['apcupsd_task_registry_api'] to pose as another
+ * Cacti.
+ *
+ * @return string
+ */
+function apcupsd_task_registry_api(): string {
+	return $GLOBALS['apcupsd_task_registry_api'] ?? (function_exists('cacti_process_registry_ensure_table') ? 'ensure' : (function_exists('cacti_process_registry_hostname') ? 'hostname' : ''));
+}
+
+/**
+ * Whether this Cacti's register_process() inserts with INSERT IGNORE and
+ * reports whether its insert won.
  *
  * @return bool
  */
 function apcupsd_task_registry_core(): bool {
-	return $GLOBALS['apcupsd_task_registry_core'] ?? function_exists('cacti_process_registry_ensure_table');
+	return apcupsd_task_registry_api() !== '';
 }
 
 /**
@@ -205,11 +218,11 @@ function apcupsd_task_registry_core(): bool {
  * @return bool
  */
 function apcupsd_task_registry_ready(): bool {
-	if (apcupsd_task_registry_core()) {
+	if (apcupsd_task_registry_api() === 'ensure') {
 		return (bool) cacti_process_registry_ensure_table();
 	}
 
-	// Cacti 1.2.29 to 1.2.31: only when an administrator converted the table as the README describes
+	// Cacti 1.3.0 once its upgrade converted the table, or 1.2.29 to 1.2.31 once an administrator did as the README describes
 	return apcupsd_task_registry_converted();
 }
 
