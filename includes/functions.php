@@ -181,19 +181,244 @@ if (!defined('APCUPSD_GRAPH_LOCK')) {
 	define('APCUPSD_GRAPH_LOCK', 'cacti.apcupsd.graphs');
 }
 
+/* Graph creation runs for every UPS of a collector; an entry older than this is abandoned. */
+if (!defined('APCUPSD_GRAPH_LOCK_TIMEOUT')) {
+	define('APCUPSD_GRAPH_LOCK_TIMEOUT', 3600);
+}
+
 /**
- * Acquires the database lock that serializes graph creation for UPS devices,
- * so the poller's graph check and the UPSes page's Run Graph Automation action
- * never create the same graphs at the same time. The lock is a MySQL/MariaDB
- * named lock on the current connection, which callers point at the main
- * database, so it is shared by every data collector.
+ * Whether this Cacti manages its process registry itself (1.2.32 and later),
+ * converting it to InnoDB with a unique task key. Unit tests set
+ * $GLOBALS['apcupsd_task_registry_core'] to pose as an older Cacti.
+ *
+ * @return bool
+ */
+function apcupsd_task_registry_core(): bool {
+	return $GLOBALS['apcupsd_task_registry_core'] ?? function_exists('cacti_process_registry_ensure_table');
+}
+
+/**
+ * Whether the process registry can admit exactly one holder of a task across
+ * a database cluster.
+ *
+ * @return bool
+ */
+function apcupsd_task_registry_ready(): bool {
+	if (apcupsd_task_registry_core()) {
+		return (bool) cacti_process_registry_ensure_table();
+	}
+
+	/* Cacti 1.2.29 to 1.2.31: only when an administrator converted the table as the README describes */
+	return apcupsd_task_registry_converted();
+}
+
+/**
+ * Whether the processes table is InnoDB with the unique `task` key, the check
+ * the README gives. The answer is kept for the life of the process in
+ * $GLOBALS['apcupsd_task_registry_converted'], which unit tests unset.
+ *
+ * @return bool
+ */
+function apcupsd_task_registry_converted(): bool {
+	if (!isset($GLOBALS['apcupsd_task_registry_converted'])) {
+		$table = db_fetch_row("SELECT t.ENGINE AS engine,
+			(SELECT COUNT(*)
+				FROM information_schema.STATISTICS AS s
+				WHERE s.TABLE_SCHEMA = t.TABLE_SCHEMA
+				AND s.TABLE_NAME = t.TABLE_NAME
+				AND s.INDEX_NAME = 'task'
+				AND s.NON_UNIQUE = 0) AS task_key
+			FROM information_schema.TABLES AS t
+			WHERE t.TABLE_SCHEMA = SCHEMA()
+			AND t.TABLE_NAME = 'processes'");
+
+		$GLOBALS['apcupsd_task_registry_converted'] = is_array($table)
+			&& strcasecmp((string) ($table['engine'] ?? ''), 'InnoDB') === 0
+			&& (int) ($table['task_key'] ?? 0) === 3;
+	}
+
+	return $GLOBALS['apcupsd_task_registry_converted'];
+}
+
+/**
+ * Register this process as the holder of a task.
+ *
+ * @param string $task    Task name, unique among apcupsd tasks.
+ * @param int    $taskid  Task id.
+ * @param int    $timeout Seconds after which the entry counts as abandoned.
+ *
+ * @return bool True only when this insert won.
+ */
+function apcupsd_task_register(string $task, int $taskid, int $timeout): bool {
+	if (apcupsd_task_registry_core()) {
+		return (bool) register_process('apcupsd', $task, $taskid, (int) getmypid(), $timeout);
+	}
+
+	db_execute_prepared('INSERT IGNORE INTO processes (tasktype, taskname, taskid, pid, timeout, started, last_update)
+		VALUES (?, ?, ?, ?, ?, NOW(), NOW())',
+		['apcupsd', $task, $taskid, (int) getmypid(), $timeout]);
+
+	return db_affected_rows() > 0;
+}
+
+/**
+ * Whether the process holding a task still runs on this host. Without
+ * cacti_process_signalable() (Cacti 1.2.29 to 1.2.31) the same signal-0
+ * probe is made here.
+ *
+ * @param int $pid The holder's process id.
+ *
+ * @return bool
+ */
+function apcupsd_task_holder_running(int $pid): bool {
+	return function_exists('cacti_process_signalable') ? (bool) cacti_process_signalable($pid) : apcupsd_task_pid_signalable($pid);
+}
+
+/**
+ * A bare signal-0 probe, where EPERM also means running. Without posix_kill()
+ * nothing can be shown to have exited, so the process counts as running.
+ *
+ * @param int $pid The process id.
+ *
+ * @return bool
+ */
+function apcupsd_task_pid_signalable(int $pid): bool {
+	return !function_exists('posix_kill') || posix_kill($pid, 0) || posix_get_last_error() === 1;
+}
+
+/**
+ * Hold an apcupsd task in Cacti's process registry instead of a named lock.
+ *
+ * GET_LOCK() belongs to one database server, so two Galera nodes can grant
+ * the same lock (Cacti/plugin_syslog#502). Once the registry is an InnoDB
+ * table with a unique task key, only one insert of a task wins across the
+ * cluster. Until then the caller keeps its named lock.
+ *
+ * register_process_start() is not used: it treats a holder running another
+ * script as dead and takes over, and signals a holder that outlives its
+ * timeout. Here a holder is never signalled. An entry older than $timeout
+ * seconds is retired, so $timeout must exceed the longest legitimate run,
+ * except that with $pid_is_local an expired entry is kept while its process
+ * still runs.
+ *
+ * $pid_is_local is only for tasks that run from the command line and whose
+ * $taskid is this host's poller id: the entry's pid then names a process on
+ * this host and can be probed here. A task a web request can take keeps the
+ * expiry on age alone, because a PHP-FPM worker's pid outlives the request.
+ *
+ * @param string $task         Task name, unique among apcupsd tasks.
+ * @param int    $taskid       Task id.
+ * @param int    $wait         Seconds to wait for another holder; 0 tries once.
+ * @param int    $timeout      Seconds after which the entry counts as abandoned.
+ * @param bool   $pid_is_local Retire an expired entry only once its process
+ *                             has exited.
+ *
+ * @return bool|null Whether the task was acquired, or null when the caller
+ *                   must use its named lock.
+ */
+function apcupsd_task_lock(string $task, int $taskid, int $wait, int $timeout, bool $pid_is_local = false): ?bool {
+	if (!apcupsd_task_registry_ready()) {
+		return null;
+	}
+
+	$clock    = $GLOBALS['apcupsd_task_lock_clock'] ?? 'apcupsd_task_lock_clock';
+	$deadline = $clock(0) + $wait;
+
+	while (true) {
+		if (apcupsd_task_register($task, $taskid, $timeout)) {
+			return true;
+		}
+
+		if ($pid_is_local) {
+			$pid = db_fetch_cell_prepared('SELECT pid
+				FROM processes
+				WHERE tasktype = ?
+				AND taskname = ?
+				AND taskid = ?
+				AND UNIX_TIMESTAMP(started) + timeout < UNIX_TIMESTAMP()',
+				['apcupsd', $task, $taskid]);
+
+			$swept = is_numeric($pid) && !apcupsd_task_holder_running((int) $pid)
+				&& db_execute_prepared('DELETE FROM processes
+					WHERE tasktype = ?
+					AND taskname = ?
+					AND taskid = ?
+					AND pid = ?
+					AND UNIX_TIMESTAMP(started) + timeout < UNIX_TIMESTAMP()',
+					['apcupsd', $task, $taskid, (int) $pid]);
+		} else {
+			$swept = db_execute_prepared('DELETE FROM processes
+				WHERE tasktype = ?
+				AND taskname = ?
+				AND taskid = ?
+				AND UNIX_TIMESTAMP(started) + timeout < UNIX_TIMESTAMP()',
+				['apcupsd', $task, $taskid]);
+		}
+
+		if ($swept && db_affected_rows() > 0 && apcupsd_task_register($task, $taskid, $timeout)) {
+			return true;
+		}
+
+		if ($clock(0) >= $deadline) {
+			return false;
+		}
+
+		$clock(250000);
+	}
+}
+
+/**
+ * Pause, then read the time, for apcupsd_task_lock(). Unit tests put a fake
+ * clock in $GLOBALS['apcupsd_task_lock_clock'] so a wait costs no real time.
+ *
+ * @param int $usec Microseconds to pause; 0 only reads the time.
+ *
+ * @return float The current Unix time.
+ */
+function apcupsd_task_lock_clock(int $usec): float {
+	usleep($usec);
+
+	return microtime(true);
+}
+
+/**
+ * Release a task taken by apcupsd_task_lock(). Only this process's entry is
+ * removed, so a holder whose entry was retired cannot release its successor.
+ *
+ * @param string $task   Task name passed to apcupsd_task_lock().
+ * @param int    $taskid Task id passed to apcupsd_task_lock().
+ *
+ * @return void
+ */
+function apcupsd_task_unlock(string $task, int $taskid): void {
+	unregister_process('apcupsd', $task, $taskid, (int) getmypid());
+}
+
+/**
+ * Acquires the lock that serializes graph creation for UPS devices, so the
+ * poller's graph check and the UPSes page's Run Graph Automation action never
+ * create the same graphs at the same time. Callers point the connection at
+ * the main database, so the lock is shared by every data collector.
+ *
+ * The lock is the `graphs` task of Cacti's process registry when the
+ * registry is cluster-safe (see apcupsd_task_lock()), and otherwise the
+ * MySQL/MariaDB named lock it has always been. Either way it is one lock for
+ * all collectors (task id 0), and it expires on age alone, as the web page
+ * can take it and a remote collector's pid is not on the main server.
  *
  * @param int $timeout Seconds to wait for the lock; 0 returns immediately.
  *
  * @return bool True when the lock was acquired.
  */
 function apcupsd_graph_lock(int $timeout = 0): bool {
-	return (int) db_fetch_cell_prepared('SELECT GET_LOCK(?, ?)', [APCUPSD_GRAPH_LOCK, $timeout]) === 1;
+	$registered = apcupsd_task_lock('graphs', 0, $timeout, APCUPSD_GRAPH_LOCK_TIMEOUT);
+	$locked     = $registered ?? (int) db_fetch_cell_prepared('SELECT GET_LOCK(?, ?)', [APCUPSD_GRAPH_LOCK, $timeout]) === 1;
+
+	if ($locked) {
+		$GLOBALS['apcupsd_graph_lock_registered'] = $registered !== null;
+	}
+
+	return $locked;
 }
 
 /**
@@ -202,7 +427,13 @@ function apcupsd_graph_lock(int $timeout = 0): bool {
  * @return void
  */
 function apcupsd_graph_unlock(): void {
-	db_fetch_cell_prepared('SELECT RELEASE_LOCK(?)', [APCUPSD_GRAPH_LOCK]);
+	if (!empty($GLOBALS['apcupsd_graph_lock_registered'])) {
+		apcupsd_task_unlock('graphs', 0);
+	} else {
+		db_fetch_cell_prepared('SELECT RELEASE_LOCK(?)', [APCUPSD_GRAPH_LOCK]);
+	}
+
+	unset($GLOBALS['apcupsd_graph_lock_registered']);
 }
 
 /**
