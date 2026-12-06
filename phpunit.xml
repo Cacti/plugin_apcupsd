@@ -29,6 +29,7 @@
         <include>
             <file>setup.php</file>
             <file>includes/dashboard.php</file>
+            <file>includes/field_maps.php</file>
             <file>includes/functions.php</file>
             <file>includes/helpers.php</file>
             <file>includes/nut.php</file>
