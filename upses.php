@@ -269,36 +269,6 @@ switch (get_request_var('action')) {
 		get_site_locations();
 
 		break;
-	case 'dashboard_card':
-		header('Content-Type: application/json; charset=UTF-8');
-		print apcupsd_dashboard_card_ajax();
-
-		break;
-	case 'dashboard_layout':
-		header('Content-Type: application/json; charset=UTF-8');
-		print apcupsd_dashboard_layout_save();
-
-		break;
-	case 'dashboard_refresh':
-		header('Content-Type: application/json; charset=UTF-8');
-		print apcupsd_dashboard_refresh_save();
-
-		break;
-	case 'summary_card':
-		header('Content-Type: application/json; charset=UTF-8');
-		print apcupsd_fleet_card_ajax();
-
-		break;
-	case 'summary_layout':
-		header('Content-Type: application/json; charset=UTF-8');
-		print apcupsd_fleet_layout_save();
-
-		break;
-	case 'summary_refresh':
-		header('Content-Type: application/json; charset=UTF-8');
-		print apcupsd_fleet_refresh_save();
-
-		break;
 	case 'ajax_tz':
 		print json_encode(db_fetch_assoc_prepared('SELECT Name AS label, Name AS `value`
 			FROM mysql.time_zone_name
@@ -313,13 +283,12 @@ switch (get_request_var('action')) {
 
 		break;
 	case 'view':
-		apcupsd_render_with_layout('apcupsd_dashboard');
-
-		break;
+		// The dashboards moved to the APC UPS top tab; keep old links working.
+		header('Location: apcupsd.php?action=view&id=' . (int) get_filter_request_var('id'));
+		exit;
 	case 'dashboard':
-		apcupsd_render_with_layout('apcupsd_fleet_dashboard');
-
-		break;
+		header('Location: apcupsd.php?action=dashboard');
+		exit;
 	default:
 		apcupsd_render_with_layout('upses');
 
@@ -1115,8 +1084,6 @@ function ups_edit(): void {
 function upses(): void {
 	global $ups_actions, $item_rows, $config;
 
-	apcupsd_dashboard_tabs('list');
-
 	if (!apcupsd_host_template_imported()) {
 		raise_message('apcupsd_template_missing', __('The APCUPSD Device Template has not been imported.  Device automation will not happen until it is imported!', 'apcupsd'), MESSAGE_LEVEL_ERROR);
 	}
@@ -1454,7 +1421,7 @@ function upses(): void {
 		foreach ($ups_list as $ups) {
 			form_alternate_row('line' . $ups['id'], true);
 
-			form_selectable_cell("<a class='apcupsdDashGlyph' href='upses.php?action=view&id=" . $ups['id'] . "' title='" . __esc('View UPS Dashboard', 'apcupsd') . "'><i class='fas fa-tachometer-alt'></i></a> " . filter_value($ups['name'], get_request_var('filter'), 'upses.php?action=edit&id=' . $ups['id']), $ups['id']);
+			form_selectable_cell("<a class='apcupsdDashGlyph' href='apcupsd.php?action=view&id=" . $ups['id'] . "' title='" . __esc('View UPS Dashboard', 'apcupsd') . "'><i class='fas fa-tachometer-alt'></i></a> " . filter_value($ups['name'], get_request_var('filter'), 'upses.php?action=edit&id=' . $ups['id']), $ups['id']);
 			form_selectable_cell($ups['id'], $ups['id'], '', 'center');
 			form_selectable_cell($ups['host_id'], $ups['id'], '', 'center');
 			form_selectable_cell(get_colored_device_status(($ups['enabled'] == '' ? true : false), $ups['status']), $ups['id'], '', 'center');

@@ -100,7 +100,7 @@ function apcupsd_test_fleet(array $upses): void {
 		}, $ds > 0 ? [['local_data_id' => $ds, 'data_source_name' => 'loadpct']] : []);
 	}
 
-	apcupsd_test_mock_db('db_fetch_assoc', 'FROM apcupsd_ups AS ups', $rows);
+	apcupsd_test_mock_db('db_fetch_assoc_prepared', 'FROM apcupsd_ups AS ups', $rows);
 }
 
 beforeEach(function () {
@@ -306,12 +306,69 @@ describe('fleet power range from the load RRDs', function () {
 		expect(apcupsd_fleet_power_stats(-7200, 0))->toBe(['min' => null, 'avg' => null, 'max' => null]);
 	});
 
+	it('scopes the fleet power to the chosen Site', function () {
+		$GLOBALS['__rrd_profile'][72] = ['AVERAGE', 'MIN', 'MAX'];
+		apcupsd_test_rrd_setup(72, 'loadpct', ['AVERAGE' => [10, 14], 'MIN' => [8], 'MAX' => [20]]);
+
+		apcupsd_test_fleet([[11, 1000.0, 12.0, 72]]);
+
+		$seen = [];
+
+		apcupsd_test_mock_db('db_fetch_assoc_prepared', function ($sql, $params) use (&$seen) {
+			if (strpos($sql, 'FROM apcupsd_ups AS ups') === false) {
+				return false;
+			}
+
+			$seen[] = [$sql, $params];
+
+			return true;
+		}, [['host_id' => 11, 'ups_nominal_power' => 1000.0, 'ups_load_percent' => 12.0]]);
+
+		expect(apcupsd_fleet_power_stats(-10800, 0, 4))->toBe(['min' => 80.0, 'avg' => 120.0, 'max' => 200.0]);
+		expect($seen[0][0])->toContain('ups.site_id = ?');
+		expect($seen[0][1])->toBe([4]);
+
+		apcupsd_fleet_power_stats(-10800, 0);
+		expect($seen[1][0])->not->toContain('ups.site_id');
+		expect($seen[1][1])->toBe([]);
+	});
+
 	it('only counts the UPSes the fleet total counts', function () {
 		$source = (string) file_get_contents(__DIR__ . '/../../includes/dashboard.php');
 
 		expect(substr_count($source, 'apcupsd_fleet_estimable_sql()'))->toBeGreaterThan(2);
-		expect($source)->toContain('$range = apcupsd_fleet_power_stats(get_current_graph_start(), get_current_graph_end());');
+		expect($source)->toContain('$range = apcupsd_fleet_power_stats(get_current_graph_start(), get_current_graph_end(), $site);');
 		expect($source)->toContain('apcupsd_dashboard_gauge($est_watts, $range[\'min\'], $range[\'max\'], $est_capacity');
+	});
+});
+
+describe('fleet Site picker', function () {
+	it('offers All Sites, each Site holding a UPS and No Site for unassigned UPSes', function () {
+		apcupsd_test_mock_db('db_fetch_assoc', 'LEFT JOIN sites AS s', [
+			['site_id' => 0, 'name' => null],
+			['site_id' => 3, 'name' => 'Datacenter'],
+			['site_id' => 5, 'name' => 'Branch'],
+		]);
+
+		expect(apcupsd_fleet_site_options())->toBe([-1 => 'All Sites', 3 => 'Datacenter', 5 => 'Branch', 0 => 'No Site']);
+	});
+
+	it('leaves out No Site when every UPS has a Site', function () {
+		apcupsd_test_mock_db('db_fetch_assoc', 'LEFT JOIN sites AS s', [['site_id' => 3, 'name' => 'Datacenter']]);
+
+		expect(apcupsd_fleet_site_options())->toBe([-1 => 'All Sites', 3 => 'Datacenter']);
+	});
+
+	it('accepts all Sites, no Site and existing Sites only', function () {
+		apcupsd_test_mock_db('db_fetch_cell_prepared', function ($sql, $params) {
+			return strpos($sql, 'FROM sites') !== false && $params === [3];
+		}, 1);
+
+		expect(apcupsd_fleet_valid_site(-1))->toBeTrue();
+		expect(apcupsd_fleet_valid_site(0))->toBeTrue();
+		expect(apcupsd_fleet_valid_site(3))->toBeTrue();
+		expect(apcupsd_fleet_valid_site(4))->toBeFalse();
+		expect(apcupsd_fleet_valid_site(-2))->toBeFalse();
 	});
 });
 

@@ -14,6 +14,7 @@ describe('output escaping in apcupsd', function () {
 		'setup.php',
 		'includes/helpers.php',
 		'upses.php',
+		'apcupsd.php',
 		);
 
 		foreach ($uiFiles as $relativeFile) {
@@ -53,6 +54,7 @@ describe('output escaping in apcupsd', function () {
 		'setup.php',
 		'includes/helpers.php',
 		'upses.php',
+		'apcupsd.php',
 		);
 
 		$totalEscapeCalls = 0;

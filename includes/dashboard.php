@@ -1917,7 +1917,7 @@ if (!function_exists('apcupsd_dashboard')) {
 	 * together the UPS's identity, min/avg/max bullet charts (from the UPS's RRD
 	 * files over the selected Cacti timespan) and every Cacti graph for the UPS.
 	 * Card order, expanded state, the selected UPS and the auto-refresh interval
-	 * persist per user. Called from upses.php's dispatcher when action=view.
+	 * persist per user. Called from apcupsd.php's dispatcher when action=view.
 	 *
 	 * @return void
 	 *
@@ -1933,7 +1933,7 @@ if (!function_exists('apcupsd_dashboard')) {
 			apcupsd_dashboard_print_css();
 			apcupsd_dashboard_tabs('view');
 			html_start_box(__('UPS Dashboard', 'apcupsd'), '100%', false, 3, 'center', '');
-			print '<tr class="even"><td class="textArea"><p>' . __esc('Open a UPS Dashboard from the Manage UPSes list by clicking the UPS\'s dashboard glyph. The Dashboard remembers the last UPS you opened.', 'apcupsd') . '</p></td></tr>';
+			print '<tr class="even"><td class="textArea"><p>' . __esc('Open a UPS Dashboard from the Fleet Dashboard\'s UPSes card by clicking the UPS\'s dashboard glyph. The Dashboard remembers the last UPS you opened.', 'apcupsd') . '</p></td></tr>';
 			html_end_box();
 
 			return;
@@ -1945,7 +1945,7 @@ if (!function_exists('apcupsd_dashboard')) {
 		apcupsd_dashboard_init_timespan();
 
 		$current_refresh = (int) read_user_setting('apcupsd_dashboard_refresh', 0);
-		$refresh_page    = $config['url_path'] . 'plugins/apcupsd/upses.php?action=view&id=' . $ups_id . '&header=false';
+		$refresh_page    = $config['url_path'] . 'plugins/apcupsd/apcupsd.php?action=view&id=' . $ups_id . '&header=false';
 
 		// The dashboard script goes first: when Cacti loads this page through ajax the
 		// scripts run in order, and the refresh script below needs its functions.
@@ -2030,7 +2030,7 @@ if (!function_exists('apcupsd_dashboard')) {
 		print '<div id="apcupsd_dashboard" class="ccGrid" data-ups="' . $ups_id . '"'
 			. ' data-scope-param="id" data-scope="' . $ups_id . '"'
 			. ' data-refresh-page="' . html_escape($refresh_page) . '"'
-			. ' data-reload="' . html_escape('upses.php?action=view&id=' . $ups_id) . '">';
+			. ' data-reload="' . html_escape('apcupsd.php?action=view&id=' . $ups_id) . '">';
 
 		foreach ($layout['order'] as $key) {
 			print apcupsd_dashboard_render_card($key, $ups_id, !empty($layout['expanded'][$key]));
@@ -2059,17 +2059,18 @@ if (!function_exists('apcupsd_dashboard')) {
 
 if (!function_exists('apcupsd_dashboard_tabs')) {
 	/**
-	 * Render the tab bar linking the Fleet Dashboard, the UPSes list and (once a
-	 * UPS has been opened) its per-UPS Dashboard.
+	 * Render the sub-tab bar under the APC UPS top tab, linking the Fleet
+	 * Dashboard and (once a UPS has been opened) its per-UPS Dashboard. UPSes are
+	 * reached from the Fleet Dashboard's UPSes card; they are managed from
+	 * Console > Management > UPSes.
 	 *
-	 * @param string $current The current tab key ('dashboard', 'list' or 'view').
+	 * @param string $current The current tab key ('dashboard' or 'view').
 	 *
 	 * @return void
 	 */
 	function apcupsd_dashboard_tabs(string $current): void {
 		$tabs = [
-			'list'      => ['label' => __('UPSes', 'apcupsd'),           'url' => 'upses.php'],
-			'dashboard' => ['label' => __('Fleet Dashboard', 'apcupsd'), 'url' => 'upses.php?action=dashboard'],
+			'dashboard' => ['label' => __('Fleet Dashboard', 'apcupsd'), 'url' => 'apcupsd.php?action=dashboard'],
 		];
 
 		$selected_ups = (int) read_user_setting('apcupsd_dashboard_ups', 0);
@@ -2077,7 +2078,7 @@ if (!function_exists('apcupsd_dashboard_tabs')) {
 		if ($current === 'view' || apcupsd_dashboard_ups_exists($selected_ups)) {
 			$tabs['view'] = [
 				'label' => __('UPS Dashboard', 'apcupsd'),
-				'url'   => 'upses.php?action=view' . (apcupsd_dashboard_ups_exists($selected_ups) ? '&id=' . $selected_ups : ''),
+				'url'   => 'apcupsd.php?action=view' . (apcupsd_dashboard_ups_exists($selected_ups) ? '&id=' . $selected_ups : ''),
 			];
 		}
 
@@ -2088,6 +2089,105 @@ if (!function_exists('apcupsd_dashboard_tabs')) {
 		}
 
 		print '</ul></nav></div>';
+	}
+}
+
+if (!function_exists('apcupsd_fleet_valid_site')) {
+	/**
+	 * Whether a Site scope is valid: -1 (all Sites), 0 (UPSes without a Site) or
+	 * the id of an existing Site.
+	 *
+	 * @param int $site The candidate Site scope.
+	 *
+	 * @return bool
+	 */
+	function apcupsd_fleet_valid_site(int $site): bool {
+		if ($site === -1 || $site === 0) {
+			return true;
+		}
+
+		return $site > 0 && (int) db_fetch_cell_prepared('SELECT COUNT(*)
+			FROM sites
+			WHERE id = ?',
+			[$site]) > 0;
+	}
+}
+
+if (!function_exists('apcupsd_fleet_resolve_site')) {
+	/**
+	 * Resolve the Site the Fleet Dashboard is scoped to. A valid 'site' request
+	 * variable wins and is remembered per user; otherwise the remembered Site is
+	 * used, falling back to all Sites.
+	 *
+	 * @return int The Site id, 0 for UPSes without a Site, or -1 for all.
+	 */
+	function apcupsd_fleet_resolve_site(): int {
+		if (isset_request_var('site')) {
+			$candidate = (string) get_nfilter_request_var('site');
+
+			if (preg_match('/^-?[0-9]+$/', $candidate) && apcupsd_fleet_valid_site((int) $candidate)) {
+				if ((int) read_user_setting('apcupsd_fleet_site', -1) !== (int) $candidate) {
+					set_user_setting('apcupsd_fleet_site', (int) $candidate);
+				}
+
+				return (int) $candidate;
+			}
+		}
+
+		$stored = (int) read_user_setting('apcupsd_fleet_site', -1);
+
+		return apcupsd_fleet_valid_site($stored) ? $stored : -1;
+	}
+}
+
+if (!function_exists('apcupsd_fleet_scope')) {
+	/**
+	 * The UPS condition (over the `ups` alias) and bound values for a Site scope.
+	 *
+	 * @param int $site The Site id, 0 for UPSes without a Site, or -1 for all.
+	 *
+	 * @return array{0: string, 1: array}
+	 */
+	function apcupsd_fleet_scope(int $site): array {
+		if ($site < 0) {
+			return ['1=1', []];
+		}
+
+		return ['ups.site_id = ?', [$site]];
+	}
+}
+
+if (!function_exists('apcupsd_fleet_site_options')) {
+	/**
+	 * The Site picker options: All Sites, each Site holding a UPS, and "No Site"
+	 * when some UPSes are not assigned to one.
+	 *
+	 * @return array<int, string>
+	 */
+	function apcupsd_fleet_site_options(): array {
+		$options = [-1 => __('All Sites', 'apcupsd')];
+
+		$rows = db_fetch_assoc('SELECT DISTINCT ups.site_id, s.name
+			FROM apcupsd_ups AS ups
+			LEFT JOIN sites AS s
+				ON s.id = ups.site_id
+			ORDER BY s.name');
+
+		$unassigned = false;
+
+		foreach (is_array($rows) ? $rows : [] as $row) {
+			if ((int) $row['site_id'] > 0 && $row['name'] !== null) {
+				$options[(int) $row['site_id']] = (string) $row['name'];
+			} else {
+				$unassigned = true;
+			}
+		}
+
+		if ($unassigned) {
+			$options[0] = __('No Site', 'apcupsd');
+		}
+
+		return $options;
 	}
 }
 
@@ -2117,22 +2217,27 @@ if (!function_exists('apcupsd_fleet_power_stats')) {
 	 *
 	 * @param int $start The window start.
 	 * @param int $end   The window end.
+	 * @param int $site  The Site scope (-1 for all Sites).
 	 *
 	 * @return array{min: float|null, avg: float|null, max: float|null} All null when no UPS has load history.
 	 */
-	function apcupsd_fleet_power_stats($start, $end): array {
+	function apcupsd_fleet_power_stats($start, $end, int $site = -1): array {
 		static $cache = [];
 
-		$key = $start . ':' . $end;
+		$key = $start . ':' . $end . ':' . $site;
 
 		if (array_key_exists($key, $cache)) {
 			return $cache[$key];
 		}
 
-		$rows = db_fetch_assoc('SELECT ups.host_id, stats.ups_nominal_power, stats.ups_load_percent
+		[$scope, $params] = apcupsd_fleet_scope($site);
+
+		$rows = db_fetch_assoc_prepared('SELECT ups.host_id, stats.ups_nominal_power, stats.ups_load_percent
 			FROM apcupsd_ups AS ups
-			INNER JOIN apcupsd_ups_stats AS stats ON stats.ups_id = ups.id
-			WHERE ' . apcupsd_fleet_estimable_sql());
+			INNER JOIN apcupsd_ups_stats AS stats
+				ON stats.ups_id = ups.id
+			WHERE ' . apcupsd_fleet_estimable_sql() . ' AND ' . $scope,
+			$params);
 
 		$aliases = apcupsd_dashboard_metrics()['load_percent']['aliases'];
 		$totals  = ['min' => 0.0, 'avg' => 0.0, 'max' => 0.0];
@@ -2172,15 +2277,19 @@ if (!function_exists('apcupsd_fleet_stats')) {
 	 * with the rated capacity and UPS count it was summed over. Slave UPSes are
 	 * left out of the power figures: their draw is already part of the master's.
 	 *
+	 * @param int $site The Site scope (-1 for all Sites).
+	 *
 	 * @return array The aggregate row.
 	 */
-	function apcupsd_fleet_stats(): array {
-		static $cache = null;
+	function apcupsd_fleet_stats(int $site = -1): array {
+		static $cache = [];
 
-		if ($cache === null) {
+		if (!array_key_exists($site, $cache)) {
 			$estimable = apcupsd_fleet_estimable_sql();
 
-			$row = db_fetch_row("SELECT
+			[$scope, $params] = apcupsd_fleet_scope($site);
+
+			$row = db_fetch_row_prepared("SELECT
 				COUNT(*) AS total,
 				SUM(CASE WHEN ups.enabled = 'on' THEN 1 ELSE 0 END) AS enabled,
 				SUM(CASE WHEN ups.enabled <> 'on' THEN 1 ELSE 0 END) AS disabled,
@@ -2199,12 +2308,15 @@ if (!function_exists('apcupsd_fleet_stats')) {
 				SUM(CASE WHEN $estimable THEN stats.ups_nominal_power END) AS estCapacity,
 				SUM(CASE WHEN $estimable THEN 1 ELSE 0 END) AS estCount
 				FROM apcupsd_ups AS ups
-				LEFT JOIN apcupsd_ups_stats AS stats ON stats.ups_id = ups.id");
+				LEFT JOIN apcupsd_ups_stats AS stats
+					ON stats.ups_id = ups.id
+				WHERE $scope",
+				$params);
 
-			$cache = is_array($row) ? $row : [];
+			$cache[$site] = is_array($row) ? $row : [];
 		}
 
-		return $cache;
+		return $cache[$site];
 	}
 }
 
@@ -2267,20 +2379,23 @@ if (!function_exists('apcupsd_fleet_rrd_stats')) {
 	 * Readings and Fleet Gauges cards do not each re-read the same RRD files.
 	 *
 	 * @param string $metric_key A key from apcupsd_dashboard_metrics().
+	 * @param int    $site       The Site scope (-1 for all Sites).
 	 *
 	 * @return array{min: float|null, avg: float|null, max: float|null}
 	 */
-	function apcupsd_fleet_rrd_stats(string $metric_key): array {
+	function apcupsd_fleet_rrd_stats(string $metric_key, int $site = -1): array {
 		static $cache = [];
 
-		if (array_key_exists($metric_key, $cache)) {
-			return $cache[$metric_key];
+		$memo = $metric_key . '|' . $site;
+
+		if (array_key_exists($memo, $cache)) {
+			return $cache[$memo];
 		}
 
 		$metrics = apcupsd_dashboard_metrics();
 
 		if (!isset($metrics[$metric_key])) {
-			return $cache[$metric_key] = ['min' => null, 'avg' => null, 'max' => null];
+			return $cache[$memo] = ['min' => null, 'avg' => null, 'max' => null];
 		}
 
 		apcupsd_dashboard_init_timespan();
@@ -2292,23 +2407,28 @@ if (!function_exists('apcupsd_fleet_rrd_stats')) {
 		// Best-effort cross-request reuse: the Fleet Readings and Fleet Gauges cards
 		// refresh as separate POSTs that request the same metrics over the same
 		// window, which the request-local static above cannot span. The window is
-		// quantized to the minute and the key carries a fleet-scope count; entries
-		// expire quickly so fresh polls still surface. If the session is read-only
-		// in this context the write is simply dropped and the value is recomputed.
-		$scope = (int) db_fetch_cell("SELECT COUNT(*)
-			FROM apcupsd_ups
-			WHERE enabled = 'on' AND host_id > 0");
+		// quantized to the minute and the key carries the Site and a fleet-scope
+		// count; entries expire quickly so fresh polls still surface. If the session
+		// is read-only in this context the write is simply dropped and the value is
+		// recomputed.
+		[$where, $params] = apcupsd_fleet_scope($site);
 
-		$sig = $metric_key . '|' . (int) floor((int) $start / 60) . '|' . (int) floor((int) $end / 60) . '|' . $scope;
+		$scope = (int) db_fetch_cell_prepared("SELECT COUNT(*)
+			FROM apcupsd_ups AS ups
+			WHERE ups.enabled = 'on' AND ups.host_id > 0 AND $where",
+			$params);
+
+		$sig = $metric_key . '|' . (int) floor((int) $start / 60) . '|' . (int) floor((int) $end / 60) . '|' . $site . '|' . $scope;
 
 		if (isset($_SESSION['apcupsd_fleet_rrd_cache'][$sig]['stats'], $_SESSION['apcupsd_fleet_rrd_cache'][$sig]['expires'])
 			&& (int) $_SESSION['apcupsd_fleet_rrd_cache'][$sig]['expires'] > time()) {
-			return $cache[$metric_key] = $_SESSION['apcupsd_fleet_rrd_cache'][$sig]['stats'];
+			return $cache[$memo] = $_SESSION['apcupsd_fleet_rrd_cache'][$sig]['stats'];
 		}
 
-		$hosts = db_fetch_assoc("SELECT DISTINCT host_id
-			FROM apcupsd_ups
-			WHERE enabled = 'on' AND host_id > 0");
+		$hosts = db_fetch_assoc_prepared("SELECT DISTINCT ups.host_id
+			FROM apcupsd_ups AS ups
+			WHERE ups.enabled = 'on' AND ups.host_id > 0 AND $where",
+			$params);
 
 		$mins = $avgs = $maxs = [];
 
@@ -2354,7 +2474,7 @@ if (!function_exists('apcupsd_fleet_rrd_stats')) {
 		$kept[$sig] = ['expires' => time() + 30, 'stats' => $result];
 		$_SESSION['apcupsd_fleet_rrd_cache'] = $kept;
 
-		return $cache[$metric_key] = $result;
+		return $cache[$memo] = $result;
 	}
 }
 
@@ -2365,10 +2485,12 @@ if (!function_exists('apcupsd_fleet_readings')) {
 	 * the selected timespan, with each metric falling back to its latest-polled
 	 * aggregate independently when that metric has no RRD history.
 	 *
+	 * @param int $site The Site scope (-1 for all Sites).
+	 *
 	 * @return array<string, array{min: float|null, avg: float|null, max: float|null}>
 	 */
-	function apcupsd_fleet_readings(): array {
-		$stats = apcupsd_fleet_stats();
+	function apcupsd_fleet_readings(int $site = -1): array {
+		$stats = apcupsd_fleet_stats($site);
 
 		$num = function($value): ?float {
 			return $value !== null && is_numeric($value) ? (float) $value : null;
@@ -2377,8 +2499,8 @@ if (!function_exists('apcupsd_fleet_readings')) {
 		// Each metric falls back to its latest-polled aggregate independently, so a
 		// metric with RRD history is never blanked just because another metric lacks
 		// any.
-		$resolve = function(string $metric_key, string $min_col, string $avg_col, string $max_col) use ($stats, $num): array {
-			$rrd = apcupsd_fleet_rrd_stats($metric_key);
+		$resolve = function(string $metric_key, string $min_col, string $avg_col, string $max_col) use ($stats, $num, $site): array {
+			$rrd = apcupsd_fleet_rrd_stats($metric_key, $site);
 
 			if ($rrd['avg'] !== null) {
 				return $rrd;
@@ -2403,12 +2525,13 @@ if (!function_exists('apcupsd_fleet_card_body')) {
 	/**
 	 * Render the inner body HTML of a single Fleet Dashboard card.
 	 *
-	 * @param string $key The card identifier.
+	 * @param string $key  The card identifier.
+	 * @param int    $site The Site scope (-1 for all Sites).
 	 *
 	 * @return string The card body HTML (empty for an unknown key).
 	 */
-	function apcupsd_fleet_card_body(string $key): string {
-		$stats = apcupsd_fleet_stats();
+	function apcupsd_fleet_card_body(string $key, int $site = -1): string {
+		$stats = apcupsd_fleet_stats($site);
 
 		$total    = (int) ($stats['total'] ?? 0);
 		$enabled  = (int) ($stats['enabled'] ?? 0);
@@ -2487,7 +2610,7 @@ if (!function_exists('apcupsd_fleet_card_body')) {
 					break;
 				}
 
-				$readings = apcupsd_fleet_readings();
+				$readings = apcupsd_fleet_readings($site);
 				$load     = $readings['load'];
 				$charge   = $readings['charge'];
 				$time     = $readings['time'];
@@ -2514,7 +2637,7 @@ if (!function_exists('apcupsd_fleet_card_body')) {
 				// like the Load gauge; without load history the rating is the caption instead.
 				apcupsd_dashboard_init_timespan();
 
-				$range = apcupsd_fleet_power_stats(get_current_graph_start(), get_current_graph_end());
+				$range = apcupsd_fleet_power_stats(get_current_graph_start(), get_current_graph_end(), $site);
 				$sub   = apcupsd_dashboard_stats_caption($range['min'], $range['avg'], $range['max'], ' W');
 
 				print '<div class="apcupsdGaugeGrid"><div class="apcupsdGaugeCell">'
@@ -2533,7 +2656,7 @@ if (!function_exists('apcupsd_fleet_card_body')) {
 					break;
 				}
 
-				$readings = apcupsd_fleet_readings();
+				$readings = apcupsd_fleet_readings($site);
 
 				$gauges = [
 					['metric' => 'load_percent',   'label' => __('Load', 'apcupsd'),           'reading' => $readings['load'],   'unit' => '%',    'scale' => 100.0],
@@ -2561,11 +2684,16 @@ if (!function_exists('apcupsd_fleet_card_body')) {
 
 				break;
 			case 'upses':
-				$upses = db_fetch_assoc("SELECT ups.id, ups.name, ups.host_id, ups.enabled, ups.last_updated,
+				[$scope, $params] = apcupsd_fleet_scope($site);
+
+				$upses = db_fetch_assoc_prepared("SELECT ups.id, ups.name, ups.host_id, ups.enabled, ups.last_updated,
 					stats.ups_status, stats.ups_load_percent, stats.ups_battery_charge, stats.ups_timeleft, stats.ups_nominal_power
 					FROM apcupsd_ups AS ups
-					LEFT JOIN apcupsd_ups_stats AS stats ON stats.ups_id = ups.id
-					ORDER BY ups.name");
+					LEFT JOIN apcupsd_ups_stats AS stats
+						ON stats.ups_id = ups.id
+					WHERE $scope
+					ORDER BY ups.name",
+					$params);
 
 				// Sortable headers follow the HMIB dashboards: js/apcupsd_dashboard.js sorts
 				// the rows client-side, numeric columns (data-sort="num") by the cell's
@@ -2600,7 +2728,7 @@ if (!function_exists('apcupsd_fleet_card_body')) {
 				if (cacti_sizeof($upses)) {
 					foreach ($upses as $ups) {
 						$id   = (int) $ups['id'];
-						$view = 'upses.php?action=view&id=' . $id;
+						$view = 'apcupsd.php?action=view&id=' . $id;
 						$load   = isset($ups['ups_load_percent']) && is_numeric($ups['ups_load_percent']) ? number_format_i18n((float) $ups['ups_load_percent'], 0) . '%' : __('N/A', 'apcupsd');
 						$charge = isset($ups['ups_battery_charge']) && is_numeric($ups['ups_battery_charge']) ? number_format_i18n((float) $ups['ups_battery_charge'], 0) . '%' : __('N/A', 'apcupsd');
 						$time   = isset($ups['ups_timeleft']) && is_numeric($ups['ups_timeleft']) ? number_format_i18n((float) $ups['ups_timeleft'], 0) . ' ' . __('min', 'apcupsd') : __('N/A', 'apcupsd');
@@ -2650,10 +2778,11 @@ if (!function_exists('apcupsd_fleet_render_card')) {
 	 *
 	 * @param string $key      The card identifier.
 	 * @param bool   $expanded Whether the card opens expanded.
+	 * @param int    $site     The Site scope (-1 for all Sites).
 	 *
 	 * @return string The card HTML, or '' for an unknown key.
 	 */
-	function apcupsd_fleet_render_card(string $key, bool $expanded = false): string {
+	function apcupsd_fleet_render_card(string $key, bool $expanded = false, int $site = -1): string {
 		$meta = apcupsd_fleet_card_meta();
 
 		if (!isset($meta[$key])) {
@@ -2664,14 +2793,14 @@ if (!function_exists('apcupsd_fleet_render_card')) {
 		$state = '';
 
 		if ($key === 'status') {
-			$stats = apcupsd_fleet_stats();
+			$stats = apcupsd_fleet_stats($site);
 
 			if ((int) ($stats['onbatt'] ?? 0) > 0) {
 				$state = 'down';
 			}
 		}
 
-		return apcupsd_dashboard_card_chrome($key, (string) $def['title'], (int) $def['span'], (bool) $def['expandable'], $expanded, $state, apcupsd_fleet_card_body($key));
+		return apcupsd_dashboard_card_chrome($key, (string) $def['title'], (int) $def['span'], (bool) $def['expandable'], $expanded, $state, apcupsd_fleet_card_body($key, $site));
 	}
 }
 
@@ -2804,7 +2933,7 @@ if (!function_exists('apcupsd_fleet_card_ajax')) {
 
 		$expanded = isset_request_var('expanded') && get_nfilter_request_var('expanded') === '1';
 
-		return (string) json_encode(['card' => $key, 'html' => apcupsd_fleet_render_card($key, $expanded)]);
+		return (string) json_encode(['card' => $key, 'html' => apcupsd_fleet_render_card($key, $expanded, apcupsd_fleet_resolve_site())]);
 	}
 }
 
@@ -2813,8 +2942,9 @@ if (!function_exists('apcupsd_fleet_dashboard')) {
 	 * Render the high-level Fleet Dashboard: a draggable grid of overview, status
 	 * distribution, fleet min/avg/max reading bullets and a UPSes table whose
 	 * rows drill down into each UPS's per-UPS Dashboard. Card order, expanded
-	 * state and the auto-refresh interval persist per user. Called from upses.php's
-	 * dispatcher when action=dashboard.
+	 * state and the auto-refresh interval persist per user, as does the Site the
+	 * dashboard is scoped to. Called from apcupsd.php's dispatcher when
+	 * action=dashboard.
 	 *
 	 * @return void
 	 *
@@ -2829,8 +2959,9 @@ if (!function_exists('apcupsd_fleet_dashboard')) {
 
 		apcupsd_dashboard_init_timespan();
 
+		$site            = apcupsd_fleet_resolve_site();
 		$current_refresh = (int) read_user_setting('apcupsd_summary_refresh', 0);
-		$refresh_page    = $config['url_path'] . 'plugins/apcupsd/upses.php?action=dashboard&header=false';
+		$refresh_page    = $config['url_path'] . 'plugins/apcupsd/apcupsd.php?action=dashboard&site=' . $site . '&header=false';
 
 		// The dashboard script goes first: when Cacti loads this page through ajax the
 		// scripts run in order, and the refresh script below needs its functions.
@@ -2852,6 +2983,15 @@ if (!function_exists('apcupsd_fleet_dashboard')) {
 		}
 
 		print '<div class="ccToolbar">';
+
+		print '<label class="ccToolbarLabel" for="apcupsd_dashboard_site">' . __esc('Site', 'apcupsd') . '</label>';
+		print '<select id="apcupsd_dashboard_site" class="apcupsdDashSite">';
+
+		foreach (apcupsd_fleet_site_options() as $value => $label) {
+			print '<option value="' . (int) $value . '"' . ((int) $value === $site ? ' selected' : '') . '>' . html_escape($label) . '</option>';
+		}
+
+		print '</select>';
 
 		print '<label class="ccToolbarLabel" for="apcupsd_dashboard_timespan">' . __esc('Timespan', 'apcupsd') . '</label>';
 		print '<select id="apcupsd_dashboard_timespan" class="apcupsdDashTimespan">';
@@ -2897,11 +3037,12 @@ if (!function_exists('apcupsd_fleet_dashboard')) {
 
 		print '<div id="apcupsd_dashboard" class="ccGrid"'
 			. ' data-card-action="summary_card" data-layout-action="summary_layout" data-refresh-action="summary_refresh"'
+			. ' data-scope-param="site" data-scope="' . $site . '"'
 			. ' data-refresh-page="' . html_escape($refresh_page) . '"'
-			. ' data-reload="upses.php?action=dashboard">';
+			. ' data-reload="' . html_escape('apcupsd.php?action=dashboard&site=' . $site) . '">';
 
 		foreach ($layout['order'] as $key) {
-			print apcupsd_fleet_render_card($key, !empty($layout['expanded'][$key]));
+			print apcupsd_fleet_render_card($key, !empty($layout['expanded'][$key]), $site);
 		}
 
 		print '</div>';

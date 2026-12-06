@@ -16,6 +16,7 @@ describe('prepared statement consistency in apcupsd', function () {
 		'includes/field_maps.php',
 		'poller_apcupsd.php',
 		'upses.php',
+		'apcupsd.php',
 		);
 
 		$rawPattern = '/\bdb_(?:execute|fetch_row|fetch_assoc|fetch_cell)\s*\(/';
@@ -46,6 +47,7 @@ describe('prepared statement consistency in apcupsd', function () {
 		$targetFiles = array(
 		'setup.php',
 		'upses.php',
+		'apcupsd.php',
 		);
 
 		foreach ($targetFiles as $relativeFile) {

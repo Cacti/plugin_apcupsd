@@ -9,6 +9,7 @@
         "INFO",
         "LICENSE",
         "README.md",
+        "apcupsd.php",
         "css/",
         "includes/",
         "index.php",

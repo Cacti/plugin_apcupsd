@@ -13,6 +13,7 @@ describe('auth guard presence in apcupsd', function () {
 		// files loaded by the real entry point, not pages served directly.
 		$uiFiles = array(
 		'upses.php',
+		'apcupsd.php',
 		);
 
 		foreach ($uiFiles as $relativeFile) {
@@ -43,6 +44,7 @@ describe('auth guard presence in apcupsd', function () {
 		'setup.php',
 		'includes/helpers.php',
 		'upses.php',
+		'apcupsd.php',
 		);
 
 		foreach ($uiFiles as $relativeFile) {
