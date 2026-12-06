@@ -188,7 +188,8 @@ if (!defined('APCUPSD_GRAPH_LOCK_TIMEOUT')) {
 
 /**
  * Whether this Cacti manages its process registry itself (1.2.32 and later),
- * converting it to InnoDB with a unique task key. Unit tests set
+ * converting it to InnoDB with a unique task key. On Cacti 1.3.0 the 1.3.0
+ * upgrade converts the table, which is then found either way. Unit tests set
  * $GLOBALS['apcupsd_task_registry_core'] to pose as an older Cacti.
  *
  * @return bool
