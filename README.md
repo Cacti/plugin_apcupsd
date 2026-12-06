@@ -115,6 +115,82 @@ away, run the poller by hand with `--graphs`:
 php plugins/apcupsd/poller_apcupsd.php --graphs
 ```
 
+### Locks and high availability
+
+Apcupsd keeps the work that must not run twice at once (the daily check for
+missing graphs, `--graphs` runs and the UPSes page's `Run Graph Automation`
+action, which all create graphs) in Cacti's process registry rather than in
+`GET_LOCK()`.  A named lock lives on one database server, so it is neither
+shared by the nodes of a Galera cluster or a proxy that spreads connections
+over them, nor kept across a failover.  The registry is a table in the Cacti
+database, so it is shared by every node once it is InnoDB with a unique key on
+the task.  Until then Apcupsd keeps its named locks, which are only safe when
+every Cacti connection goes to one database server.
+
+Each holder releases only the registry row it won, by its row id, so a holder
+whose entry expired cannot release a successor that runs under the same pid on
+another host.  With more than one Cacti host sharing the database, use a Cacti
+release whose poller maintenance only prunes its own host's registry entries
+(Cacti/cacti#9353), as otherwise one host's maintenance can remove another
+host's live entry.
+
+#### The process registry must be InnoDB in an HA setup
+
+| Cacti version | `processes` table | Action |
+| --- | --- | --- |
+| 1.2.32 and later 1.2.x | Converted to InnoDB with the unique `task` key by Cacti itself | None |
+| 1.3.0 and later | Converted to InnoDB with the unique `task` key by the 1.3.0 upgrade, which also records each row's host | None |
+| 1.2.29 to 1.2.31 | Created as `MEMORY`, keyed on the pid | Convert it by hand, as below, before relying on Apcupsd's locks in an HA setup |
+
+On Cacti 1.2.29, 1.2.30 or 1.2.31 only, run the same change that 1.2.32 makes,
+once, against the Cacti database, on one node and while the poller is stopped
+(between cycles).  The statements run in this order because Galera does not
+replicate changes to the rows of a `MEMORY` table: the table is made InnoDB
+first, so the `DELETE` that follows replicates to every node.  The `DELETE`
+keeps the newest row of any task registered twice, as the unique key can not
+be added while duplicates exist:
+
+```sql
+ALTER TABLE processes ENGINE=InnoDB;
+
+DELETE older
+	FROM processes AS older
+	INNER JOIN processes AS newer
+	ON older.tasktype = newer.tasktype
+	AND older.taskname = newer.taskname
+	AND older.taskid = newer.taskid
+	AND older.id < newer.id;
+
+ALTER TABLE processes ADD UNIQUE KEY `task` (`tasktype`, `taskname`, `taskid`);
+```
+
+Each node converts its own `MEMORY` rows, and the `DELETE` replicates the rows
+it removed rather than its condition, so nodes that held different
+registrations still differ afterwards.  On a Galera cluster, stop the poller on
+every Cacti host and run `TRUNCATE TABLE processes;` in place of the `DELETE`,
+which empties the registry on every node before the key is added.  The registry
+only holds short-lived entries, so nothing is lost.
+
+Check the result with:
+
+```sql
+SELECT t.ENGINE,
+	(SELECT COUNT(*)
+		FROM information_schema.STATISTICS AS s
+		WHERE s.TABLE_SCHEMA = t.TABLE_SCHEMA
+		AND s.TABLE_NAME = t.TABLE_NAME
+		AND s.INDEX_NAME = 'task'
+		AND s.NON_UNIQUE = 0) AS task_key
+	FROM information_schema.TABLES AS t
+	WHERE t.TABLE_SCHEMA = SCHEMA()
+	AND t.TABLE_NAME = 'processes';
+```
+
+which should report `InnoDB` and a `task_key` of 3.  Apcupsd detects the
+converted table and uses the registry from then on.  Do not run it on other
+Cacti versions: later ones convert the table themselves.  A single database
+server without failover does not need the change.
+
 ## Monitoring UPS' with NUT
 
 Support for Network UPS Tools (NUT) is new in version 1.4.0.  The plugin talks
