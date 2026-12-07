@@ -11,12 +11,6 @@
  * script restores it once the dashboard has left the screen.
  */
 
-if (!function_exists('read_user_setting')) {
-	function read_user_setting($name, $default = '', $force = false) {
-		return $GLOBALS['__user_settings'][$name] ?? $default;
-	}
-}
-
 require_once __DIR__ . '/../../includes/dashboard.php';
 
 describe('the timer Cacti arms without a page refresh', function () {
