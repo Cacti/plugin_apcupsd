@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-11-01 10:30-0500\n"
+"POT-Creation-Date: 2026-12-06 16:27-0500\n"
 "PO-Revision-Date: 2023-02-18 22:56-0500\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -318,7 +318,7 @@ msgid "UPS Dashboard"
 msgstr ""
 
 #: includes/dashboard.php
-msgid "Open a UPS Dashboard from the Manage UPSes list by clicking the UPS's dashboard glyph. The Dashboard remembers the last UPS you opened."
+msgid "Open a UPS Dashboard from the Fleet Dashboard's UPSes card by clicking the UPS's dashboard glyph. The Dashboard remembers the last UPS you opened."
 msgstr ""
 
 #: includes/dashboard.php
@@ -337,7 +337,7 @@ msgstr ""
 msgid "No Refresh"
 msgstr ""
 
-#: includes/dashboard.php
+#: includes/dashboard.php setup.php
 #, fuzzy
 #| msgid "UPSes"
 msgid "UPS"
@@ -359,9 +359,15 @@ msgstr ""
 msgid "Fleet Dashboard"
 msgstr ""
 
-#: includes/dashboard.php setup.php upses.php
-msgid "UPSes"
-msgstr "UPS:er"
+#: includes/dashboard.php
+#, fuzzy
+msgid "All Sites"
+msgstr "Webbplatsnamn"
+
+#: includes/dashboard.php
+#, fuzzy
+msgid "No Site"
+msgstr "Webbplatsnamn"
 
 #: includes/dashboard.php
 msgid "Fleet Overview"
@@ -382,6 +388,10 @@ msgstr ""
 #: includes/dashboard.php
 msgid "Fleet Gauges"
 msgstr ""
+
+#: includes/dashboard.php setup.php upses.php
+msgid "UPSes"
+msgstr "UPS:er"
 
 #: includes/dashboard.php
 msgid "No UPSes are configured yet."
@@ -455,6 +465,11 @@ msgstr ""
 #: includes/dashboard.php
 msgid "Fleet Total"
 msgstr ""
+
+#: includes/dashboard.php upses.php
+#, fuzzy
+msgid "Site"
+msgstr "Webbplatsnamn"
 
 #: includes/field_maps.php
 #, fuzzy
@@ -595,7 +610,9 @@ msgid "Max battery runtime (TIMEOUT) after which system is shutdown"
 msgstr "Max batteritid (TIMEOUT) efter vilken systemet stängs av"
 
 #: includes/field_maps.php
-msgid "Min battery charge %%% (BCHARGE) required for system shutdown"
+#, fuzzy, no-php-format
+#| msgid "Min battery charge %%% (BCHARGE) required for system shutdown"
+msgid "Min battery charge %% (BCHARGE) required for system shutdown"
 msgstr "Minsta batteriladdning %%% (BCHARGE) krävs för avstängning av systemet"
 
 #: includes/field_maps.php
@@ -647,7 +664,9 @@ msgid "Fault register 3 in hex"
 msgstr "Felregister 3 i hex"
 
 #: includes/field_maps.php
-msgid "Battery charge %%% required after power off to restore power"
+#, fuzzy, no-php-format
+#| msgid "Battery charge %%% required after power off to restore power"
+msgid "Battery charge %% required after power off to restore power"
 msgstr "Batteriladdning %%% rkrävs efter avstängning för att återställa strömmen"
 
 #: includes/field_maps.php
@@ -805,8 +824,16 @@ msgid "Manage UPS's"
 msgstr "Hantera UPS:er"
 
 #: setup.php
+msgid "View UPS Dashboards"
+msgstr ""
+
+#: setup.php
 msgid "Management"
 msgstr "Hantering"
+
+#: setup.php
+msgid "Normal User"
+msgstr ""
 
 #: setup.php
 msgid "System Administration"
@@ -1160,11 +1187,6 @@ msgstr ""
 #: upses.php
 msgid "Search"
 msgstr "Sök"
-
-#: upses.php
-#, fuzzy
-msgid "Site"
-msgstr "Webbplatsnamn"
 
 #: upses.php
 msgid "All"
