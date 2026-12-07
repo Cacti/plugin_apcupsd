@@ -183,6 +183,44 @@ function apcupsdDashBindSort(container, namespace) {
 	});
 }
 
+/* Cacti's page timer reads the refreshPage, refreshMSeconds and refreshIsLogout
+ * globals, which outlive its ajax navigation. While a dashboard is shown they
+ * point at it (apcupsd_dashboard_print_refresh); once it has left the screen,
+ * put them back to Cacti's default, log out after the session lifetime, so the
+ * timer cannot load the dashboard over whichever page is shown now. */
+function apcupsdDashGuardPageTimer(grid) {
+	var seconds = parseInt(grid.dataset.sessionTimeout, 10) || 1440;
+
+	if (window.apcupsdDashTimerGuard) {
+		clearInterval(window.apcupsdDashTimerGuard);
+	}
+
+	window.apcupsdDashTimerGuard = setInterval(function() {
+		if (document.getElementById('apcupsd_dashboard')) {
+			return;
+		}
+
+		clearInterval(window.apcupsdDashTimerGuard);
+		window.apcupsdDashTimerGuard = null;
+
+		if (typeof window.refreshPage !== 'string' || window.refreshPage.indexOf('plugins/apcupsd/apcupsd.php') === -1) {
+			return;
+		}
+
+		if (typeof window.myRefresh !== 'undefined') {
+			clearTimeout(window.myRefresh);
+		}
+
+		window.refreshIsLogout = true;
+		window.refreshPage     = (window.urlPath || '/') + 'logout.php?action=timeout';
+		window.refreshMSeconds = seconds * 1000;
+
+		if (typeof window.setupPageTimeout === 'function') {
+			window.setupPageTimeout();
+		}
+	}, 500);
+}
+
 /* Wire the per-UPS dashboard grid to the shared card chrome plus apcupsd's
  * extras: the UPS picker, Cacti's timespan selector, the auto-refresh interval
  * and the manual refresh-all. */
@@ -195,6 +233,8 @@ function initApcupsdDashboard() {
 		}
 
 		var cfg = apcupsdDashCfg(grid);
+
+		apcupsdDashGuardPageTimer(grid);
 
 		function catalogue() {
 			return typeof apcupsdDashCatalog !== 'undefined' ? apcupsdDashCatalog : null;

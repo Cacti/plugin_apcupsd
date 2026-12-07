@@ -12,6 +12,8 @@
  * set_page_refresh(), the same way the shared Card API dashboards do, and the
  * adapter re-renders the page through loadPageNoHeader to apply a changed
  * interval after persisting it through the CSRF-protected refresh endpoint.
+ * Once a dashboard leaves the screen its page timer is put back to Cacti's
+ * default, so it cannot reload the dashboard over another page.
  */
 
 describe('dashboard auto-refresh', function () {
@@ -69,6 +71,22 @@ describe('dashboard auto-refresh', function () {
 		expect($js)->toContain("apcupsdDashLoad('apcupsd.php?action=view&id=' + encodeURIComponent(this.value));");
 		expect($js)->toContain("apcupsdDashLoad('apcupsd.php?action=dashboard&site=' + encodeURIComponent(this.value));");
 		expect($js)->toContain("apcupsdDashLoad(reload + sep + 'predefined_timespan=' + encodeURIComponent(this.value));");
+	});
+
+	it('resets Cacti\'s page timer once the dashboard has left the screen', function () use ($read) {
+		$js     = $read('js/apcupsd_dashboard.js');
+		$source = $read('includes/dashboard.php');
+		$start  = strpos($js, 'function apcupsdDashGuardPageTimer(grid) {');
+		$guard  = substr($js, (int) $start, (int) strpos($js, "\n}\n", (int) $start) - (int) $start);
+
+		expect($start)->toBeGreaterThan(0);
+		expect($js)->toContain('apcupsdDashGuardPageTimer(grid);');
+		expect($guard)->toContain("if (document.getElementById('apcupsd_dashboard')) {");
+		expect($guard)->toContain("window.refreshPage.indexOf('plugins/apcupsd/apcupsd.php') === -1");
+		expect($guard)->toContain('clearTimeout(window.myRefresh);');
+		expect($guard)->toContain("window.refreshPage     = (window.urlPath || '/') + 'logout.php?action=timeout';");
+		expect($guard)->toContain('window.setupPageTimeout();');
+		expect(substr_count($source, "' data-session-timeout=\"' . max(60, (int) ini_get('session.gc_maxlifetime')) . '\"'"))->toBe(2);
 	});
 
 	it('persists only an interval the refresh picker offers, through a CSRF-checked POST', function () use ($read) {
