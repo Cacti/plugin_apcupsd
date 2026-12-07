@@ -1815,16 +1815,18 @@ if (!function_exists('apcupsd_dashboard_layout_save')) {
 
 if (!function_exists('apcupsd_dashboard_core_timer')) {
 	/**
-	 * The page timer Cacti's footer (include/global_session.php) arms when no page
-	 * refresh is set: remembered sessions, the guest user and Basic authentication
-	 * never time out, a console user's own auto logout time applies, and otherwise
-	 * the session lifetime. The dashboard script restores it once the dashboard
-	 * has left the screen, so its refresh cannot outlive it.
+	 * Return the page timer Cacti's footer arms when no page refresh is set.
 	 *
 	 * @return array{seconds: int, page: string, logout: bool}
 	 */
 	function apcupsd_dashboard_core_timer(): array {
 		global $config;
+
+		// Mirrors include/global_session.php: remembered sessions, the guest user
+		// and Basic authentication never time out, a console user's own auto
+		// logout time applies, and otherwise the session lifetime.
+		// apcupsdDashGuardPageTimer() restores it once the dashboard has left the
+		// screen, so the dashboard's refresh cannot outlive it.
 
 		$never  = ['seconds' => 99999999, 'page' => '', 'logout' => false];
 		$logout = $config['url_path'] . 'logout.php?action=timeout';
@@ -1849,14 +1851,7 @@ if (!function_exists('apcupsd_dashboard_core_timer')) {
 
 if (!function_exists('apcupsd_dashboard_print_refresh')) {
 	/**
-	 * Arm automatic refresh for a dashboard. set_page_refresh() stores the
-	 * interval and page in the session, and Cacti's footer turns them into the
-	 * refreshMSeconds, refreshPage and refreshIsLogout globals that
-	 * setupPageTimeout() reads, the same way graph_view.php is refreshed. Those
-	 * globals outlive Cacti's ajax navigation, so initApcupsdDashboard()
-	 * (js/apcupsd_dashboard.js) puts them back to Cacti's default once the
-	 * dashboard leaves the screen; otherwise the timer could load the dashboard
-	 * over whichever page is shown at that moment.
+	 * Arm Cacti's page refresh for a dashboard.
 	 *
 	 * @param int    $seconds The auto-refresh interval; 0 or less leaves Cacti's default timer.
 	 * @param string $page    The URL Cacti falls back to re-fetching on each tick.
@@ -1868,6 +1863,13 @@ if (!function_exists('apcupsd_dashboard_print_refresh')) {
 			return;
 		}
 
+		// set_page_refresh() stores the interval and page in the session, and
+		// Cacti's footer turns them into the refreshMSeconds, refreshPage and
+		// refreshIsLogout globals that setupPageTimeout() reads, the same way
+		// graph_view.php is refreshed. Those globals outlive Cacti's ajax
+		// navigation, so apcupsdDashGuardPageTimer() (js/apcupsd_dashboard.js)
+		// puts back Cacti's own timer (apcupsd_dashboard_core_timer()) once the
+		// dashboard has left the screen.
 		set_page_refresh([
 			'seconds' => $seconds,
 			'page'    => $page,
