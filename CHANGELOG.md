@@ -5,7 +5,7 @@ installation guidance and source-checked behavior.
 
 --- 1.4.1 ---
 
-* feature: Add an APC UPS top tab holding the Fleet and UPS Dashboards, guarded by a new "View UPS Dashboards" realm that is granted on upgrade to every user and group already allowed to manage UPSes; UPSes are opened from the Fleet Dashboard's UPSes card and managed from Console > Management > UPSes, and old `upses.php?action=view`/`dashboard` links redirect to the tab
+* feature: Add a UPS top tab holding the Fleet and UPS Dashboards, guarded by a new "View UPS Dashboards" realm that is granted on upgrade to every user and group already allowed to manage UPSes; UPSes are opened from the Fleet Dashboard's UPSes card and managed from Console > Management > UPSes, and old `upses.php?action=view`/`dashboard` links redirect to the tab
 * feature: Add a Site dropdown to the Fleet Dashboard that scopes every card to the UPSes of one Site (or those without a Site) and is remembered per user
 * issue: On Cacti 1.2.32 and later, the graph check and Run Graph Automation coordinate through Cacti's process registry instead of GET_LOCK(), so graph creation stays exclusive on a database cluster where named locks are granted per node; on Cacti 1.2.29 to 1.2.31 the registry is used once the processes table has been converted to InnoDB as the README describes, and otherwise the named lock is kept; a holder releases only the registry row it won, by its id (Cacti/plugin_syslog#502)
 * dev: Sync css/card-widgets.css with the Cacti core Card API stylesheet (Cacti/cacti#9322, Cacti/cacti#9323): add the donut, progress ring, box plot, column chart, multi-line and waffle widgets, a stat change indicator, severity colours for the distribution and mini bars, and a shared series palette

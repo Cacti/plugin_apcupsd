@@ -314,7 +314,7 @@ msgstr ""
 msgid "No Refresh"
 msgstr ""
 
-#: includes/dashboard.php
+#: includes/dashboard.php setup.php
 msgid "UPS"
 msgstr ""
 
@@ -806,10 +806,6 @@ msgstr ""
 
 #: setup.php
 msgid "Manage UPSes"
-msgstr ""
-
-#: setup.php
-msgid "APC UPS"
 msgstr ""
 
 #: upses.php
