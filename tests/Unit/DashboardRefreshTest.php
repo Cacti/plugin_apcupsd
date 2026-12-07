@@ -81,7 +81,7 @@ describe('dashboard auto-refresh', function () {
 
 		expect($start)->toBeGreaterThan(0);
 		expect($js)->toContain('apcupsdDashGuardPageTimer(grid);');
-		expect($guard)->toContain("if (document.getElementById('apcupsd_dashboard')) {");
+		expect($guard)->toContain("if ($('#apcupsd_dashboard').length) {");
 		expect($guard)->toContain("window.refreshPage.indexOf('plugins/apcupsd/apcupsd.php') === -1");
 		expect($guard)->toContain('clearTimeout(window.myRefresh);');
 		expect($guard)->toContain("window.refreshPage     = (window.urlPath || '/') + 'logout.php?action=timeout';");

@@ -189,14 +189,14 @@ function apcupsdDashBindSort(container, namespace) {
  * put them back to Cacti's default, log out after the session lifetime, so the
  * timer cannot load the dashboard over whichever page is shown now. */
 function apcupsdDashGuardPageTimer(grid) {
-	var seconds = parseInt(grid.dataset.sessionTimeout, 10) || 1440;
+	var seconds = parseInt($(grid).attr('data-session-timeout'), 10) || 1440;
 
 	if (window.apcupsdDashTimerGuard) {
 		clearInterval(window.apcupsdDashTimerGuard);
 	}
 
 	window.apcupsdDashTimerGuard = setInterval(function() {
-		if (document.getElementById('apcupsd_dashboard')) {
+		if ($('#apcupsd_dashboard').length) {
 			return;
 		}
 
