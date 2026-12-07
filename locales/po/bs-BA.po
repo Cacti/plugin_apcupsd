@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Cacti apcupsd\n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-11-01 10:30-0500\n"
+"POT-Creation-Date: 2026-12-06 16:27-0500\n"
 "PO-Revision-Date: 2026-11-28 02:14+0000\n"
 "Last-Translator: Cacti Developers <developers@cacti.net>\n"
 "Language-Team: Bosnian <developers@cacti.net>\n"
@@ -293,7 +293,9 @@ msgid "UPS Dashboard"
 msgstr "UPS kontrolna tabla"
 
 #: includes/dashboard.php
-msgid "Open a UPS Dashboard from the Manage UPSes list by clicking the UPS's dashboard glyph. The Dashboard remembers the last UPS you opened."
+#, fuzzy
+#| msgid "Open a UPS Dashboard from the Manage UPSes list by clicking the UPS's dashboard glyph. The Dashboard remembers the last UPS you opened."
+msgid "Open a UPS Dashboard from the Fleet Dashboard's UPSes card by clicking the UPS's dashboard glyph. The Dashboard remembers the last UPS you opened."
 msgstr "Otvorite kontrolnu tablu UPS-a sa liste Upravljanje UPS-ovima klikom na ikonu kontrolne table UPS-a. Kontrolna tabla pamti posljednji UPS koji ste otvorili."
 
 #: includes/dashboard.php
@@ -312,7 +314,7 @@ msgstr "5 minuta"
 msgid "No Refresh"
 msgstr "Bez osvježavanja"
 
-#: includes/dashboard.php
+#: includes/dashboard.php setup.php
 msgid "UPS"
 msgstr "UPS"
 
@@ -332,9 +334,17 @@ msgstr "Dodaj karticu…"
 msgid "Fleet Dashboard"
 msgstr "Kontrolna tabla flote"
 
-#: includes/dashboard.php setup.php upses.php
-msgid "UPSes"
-msgstr "UPS-ovi"
+#: includes/dashboard.php
+#, fuzzy
+#| msgid "Site"
+msgid "All Sites"
+msgstr "Lokacija"
+
+#: includes/dashboard.php
+#, fuzzy
+#| msgid "Site"
+msgid "No Site"
+msgstr "Lokacija"
 
 #: includes/dashboard.php
 msgid "Fleet Overview"
@@ -355,6 +365,10 @@ msgstr "Snaga flote"
 #: includes/dashboard.php
 msgid "Fleet Gauges"
 msgstr "Mjerači flote"
+
+#: includes/dashboard.php setup.php upses.php
+msgid "UPSes"
+msgstr "UPS-ovi"
 
 #: includes/dashboard.php
 msgid "No UPSes are configured yet."
@@ -425,6 +439,10 @@ msgstr "Otvori kontrolnu tablu UPS-a"
 #: includes/dashboard.php
 msgid "Fleet Total"
 msgstr "Ukupno za flotu"
+
+#: includes/dashboard.php upses.php
+msgid "Site"
+msgstr "Lokacija"
 
 #: includes/field_maps.php
 msgid "Delay period before APCUPSD starts sounding alarm"
@@ -563,7 +581,9 @@ msgid "Max battery runtime (TIMEOUT) after which system is shutdown"
 msgstr "Maksimalno vrijeme rada na bateriji (TIMEOUT) nakon kojeg se sistem gasi"
 
 #: includes/field_maps.php
-msgid "Min battery charge %%% (BCHARGE) required for system shutdown"
+#, fuzzy, no-php-format
+#| msgid "Min battery charge %%% (BCHARGE) required for system shutdown"
+msgid "Min battery charge %% (BCHARGE) required for system shutdown"
 msgstr "Minimalna napunjenost baterije %%% (BCHARGE) potrebna za gašenje sistema"
 
 #: includes/field_maps.php
@@ -615,7 +635,9 @@ msgid "Fault register 3 in hex"
 msgstr "Registar grešaka 3 u heksadecimalnom obliku"
 
 #: includes/field_maps.php
-msgid "Battery charge %%% required after power off to restore power"
+#, fuzzy, no-php-format
+#| msgid "Battery charge %%% required after power off to restore power"
+msgid "Battery charge %% required after power off to restore power"
 msgstr "Napunjenost baterije %%% potrebna nakon isključenja za vraćanje napajanja"
 
 #: includes/field_maps.php
@@ -773,8 +795,18 @@ msgid "Manage UPS's"
 msgstr "Upravljanje UPS-ovima"
 
 #: setup.php
+#, fuzzy
+#| msgid "View UPS Dashboard"
+msgid "View UPS Dashboards"
+msgstr "Prikaži UPS kontrolnu tablu"
+
+#: setup.php
 msgid "Management"
 msgstr "Upravljanje"
+
+#: setup.php
+msgid "Normal User"
+msgstr ""
 
 #: setup.php
 msgid "System Administration"
@@ -1111,10 +1143,6 @@ msgstr "APCUPSD šablon uređaja nije uvezen. Automatizacija uređaja neće radi
 #: upses.php
 msgid "Search"
 msgstr "Pretraga"
-
-#: upses.php
-msgid "Site"
-msgstr "Lokacija"
 
 #: upses.php
 msgid "All"
