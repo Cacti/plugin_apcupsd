@@ -1813,6 +1813,40 @@ if (!function_exists('apcupsd_dashboard_layout_save')) {
 	}
 }
 
+if (!function_exists('apcupsd_dashboard_core_timer')) {
+	/**
+	 * The page timer Cacti's footer (include/global_session.php) arms when no page
+	 * refresh is set: remembered sessions, the guest user and Basic authentication
+	 * never time out, a console user's own auto logout time applies, and otherwise
+	 * the session lifetime. The dashboard script restores it once the dashboard
+	 * has left the screen, so its refresh cannot outlive it.
+	 *
+	 * @return array{seconds: int, page: string, logout: bool}
+	 */
+	function apcupsd_dashboard_core_timer(): array {
+		global $config;
+
+		$never  = ['seconds' => 99999999, 'page' => '', 'logout' => false];
+		$logout = $config['url_path'] . 'logout.php?action=timeout';
+
+		if (read_config_option('auth_cache_enabled') == 'on' && !empty($_SESSION['cacti_remembers'])) {
+			$timer = $never;
+		} elseif (read_user_setting('user_auto_logout_time') > 0 && is_realm_allowed(8)) {
+			$timer = ['seconds' => (int) read_user_setting('user_auto_logout_time'), 'page' => $logout, 'logout' => true];
+		} else {
+			$timer = ['seconds' => (int) ini_get('session.gc_maxlifetime'), 'page' => $logout, 'logout' => true];
+		}
+
+		$guest = isset($_SESSION['sess_user_id']) && $_SESSION['sess_user_id'] == read_config_option('guest_user');
+
+		if ($guest || read_config_option('auth_method') == 2) {
+			$timer = $never;
+		}
+
+		return $timer;
+	}
+}
+
 if (!function_exists('apcupsd_dashboard_print_refresh')) {
 	/**
 	 * Arm automatic refresh for a dashboard. set_page_refresh() stores the
@@ -2024,7 +2058,7 @@ if (!function_exists('apcupsd_dashboard')) {
 		print '<div id="apcupsd_dashboard" class="ccGrid" data-ups="' . $ups_id . '"'
 			. ' data-scope-param="id" data-scope="' . $ups_id . '"'
 			. ' data-refresh-page="' . html_escape($refresh_page) . '"'
-			. ' data-session-timeout="' . max(60, (int) ini_get('session.gc_maxlifetime')) . '"'
+			. ' data-core-timer="' . html_escape((string) json_encode(apcupsd_dashboard_core_timer())) . '"'
 			. ' data-reload="' . html_escape('apcupsd.php?action=view&id=' . $ups_id) . '">';
 
 		foreach ($layout['order'] as $key) {
@@ -3023,7 +3057,7 @@ if (!function_exists('apcupsd_fleet_dashboard')) {
 			. ' data-card-action="summary_card" data-layout-action="summary_layout" data-refresh-action="summary_refresh"'
 			. ' data-scope-param="site" data-scope="' . $site . '"'
 			. ' data-refresh-page="' . html_escape($refresh_page) . '"'
-			. ' data-session-timeout="' . max(60, (int) ini_get('session.gc_maxlifetime')) . '"'
+			. ' data-core-timer="' . html_escape((string) json_encode(apcupsd_dashboard_core_timer())) . '"'
 			. ' data-reload="' . html_escape('apcupsd.php?action=dashboard&site=' . $site) . '">';
 
 		foreach ($layout['order'] as $key) {
