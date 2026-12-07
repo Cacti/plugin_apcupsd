@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Cacti apcupsd\n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-11-01 10:30-0500\n"
+"POT-Creation-Date: 2026-12-06 16:27-0500\n"
 "PO-Revision-Date: 2026-11-28 02:14+0000\n"
 "Last-Translator: Cacti Developers <developers@cacti.net>\n"
 "Language-Team: Xhosa <developers@cacti.net>\n"
@@ -293,7 +293,9 @@ msgid "UPS Dashboard"
 msgstr "Ideshibhodi ye-UPS"
 
 #: includes/dashboard.php
-msgid "Open a UPS Dashboard from the Manage UPSes list by clicking the UPS's dashboard glyph. The Dashboard remembers the last UPS you opened."
+#, fuzzy
+#| msgid "Open a UPS Dashboard from the Manage UPSes list by clicking the UPS's dashboard glyph. The Dashboard remembers the last UPS you opened."
+msgid "Open a UPS Dashboard from the Fleet Dashboard's UPSes card by clicking the UPS's dashboard glyph. The Dashboard remembers the last UPS you opened."
 msgstr "Vula iDeshibhodi ye-UPS kuluhlu lokuLawula ii-UPS ngokucofa uphawu lwedeshibhodi ye-UPS. IDeshibhodi iyayikhumbula i-UPS yokugqibela oyivulileyo."
 
 #: includes/dashboard.php
@@ -312,7 +314,7 @@ msgstr "Imizuzu emi-5"
 msgid "No Refresh"
 msgstr "Akukho Kuhlaziya"
 
-#: includes/dashboard.php
+#: includes/dashboard.php setup.php
 msgid "UPS"
 msgstr "UPS"
 
@@ -332,9 +334,17 @@ msgstr "Yongeza ikhadi…"
 msgid "Fleet Dashboard"
 msgstr "Ideshibhodi yoThotho"
 
-#: includes/dashboard.php setup.php upses.php
-msgid "UPSes"
-msgstr "Ii-UPS"
+#: includes/dashboard.php
+#, fuzzy
+#| msgid "Site"
+msgid "All Sites"
+msgstr "ISayithi"
+
+#: includes/dashboard.php
+#, fuzzy
+#| msgid "Site"
+msgid "No Site"
+msgstr "ISayithi"
 
 #: includes/dashboard.php
 msgid "Fleet Overview"
@@ -355,6 +365,10 @@ msgstr "Amandla oThotho"
 #: includes/dashboard.php
 msgid "Fleet Gauges"
 msgstr "Izilinganisi zoThotho"
+
+#: includes/dashboard.php setup.php upses.php
+msgid "UPSes"
+msgstr "Ii-UPS"
 
 #: includes/dashboard.php
 msgid "No UPSes are configured yet."
@@ -425,6 +439,10 @@ msgstr "Vula iDeshibhodi ye-UPS"
 #: includes/dashboard.php
 msgid "Fleet Total"
 msgstr "Isixa soThotho"
+
+#: includes/dashboard.php upses.php
+msgid "Site"
+msgstr "ISayithi"
 
 #: includes/field_maps.php
 msgid "Delay period before APCUPSD starts sounding alarm"
@@ -563,7 +581,9 @@ msgid "Max battery runtime (TIMEOUT) after which system is shutdown"
 msgstr "Elona xesha lide lokusebenza kwebhetri (TIMEOUT) ekuthi emva kwalo inkqubo icinywe"
 
 #: includes/field_maps.php
-msgid "Min battery charge %%% (BCHARGE) required for system shutdown"
+#, fuzzy, no-php-format
+#| msgid "Min battery charge %%% (BCHARGE) required for system shutdown"
+msgid "Min battery charge %% (BCHARGE) required for system shutdown"
 msgstr "Ubuncinane betshaji yebhetri %%% (BCHARGE) obufunekayo ukucima inkqubo"
 
 #: includes/field_maps.php
@@ -615,7 +635,9 @@ msgid "Fault register 3 in hex"
 msgstr "Irejista yempazamo 3 nge-hex"
 
 #: includes/field_maps.php
-msgid "Battery charge %%% required after power off to restore power"
+#, fuzzy, no-php-format
+#| msgid "Battery charge %%% required after power off to restore power"
+msgid "Battery charge %% required after power off to restore power"
 msgstr "Itshaji yebhetri %%% efunekayo emva kokucima kombane ukuze kubuyiselwe umbane"
 
 #: includes/field_maps.php
@@ -773,8 +795,18 @@ msgid "Manage UPS's"
 msgstr "Lawula ii-UPS"
 
 #: setup.php
+#, fuzzy
+#| msgid "View UPS Dashboard"
+msgid "View UPS Dashboards"
+msgstr "Jonga iDashibhodi ye-UPS"
+
+#: setup.php
 msgid "Management"
 msgstr "Ulawulo"
+
+#: setup.php
+msgid "Normal User"
+msgstr ""
 
 #: setup.php
 msgid "System Administration"
@@ -985,6 +1017,10 @@ msgid "Template UPS was not found! Unable to duplicate."
 msgstr "I-Template UPS ayifumanekanga! Ayikwazi ukuphinda-phinda."
 
 #: upses.php
+msgid "A UPS graph check is running right now, so Graph Automation was not run.  Please try again in a few minutes."
+msgstr ""
+
+#: upses.php
 msgid "None of the selected UPSes has a Cacti Device yet, so Graph Automation was not run.  A device is created on the first successful poll."
 msgstr "Akukho nanye kwii-UPS ezikhethiweyo enesixhobo se-Cacti okwangoku, ngoko uZenzekelo lweGrafu aluqhutywanga. Isixhobo siyilwa kuvavanyo lokuqala oluyimpumelelo."
 
@@ -1096,10 +1132,6 @@ msgstr "I-APCUPSD Device Template ayikangeniswa. Uzenzekelo lwesixhobo aluyi kwe
 #: upses.php
 msgid "Search"
 msgstr "Khangela"
-
-#: upses.php
-msgid "Site"
-msgstr "ISayithi"
 
 #: upses.php
 msgid "All"
