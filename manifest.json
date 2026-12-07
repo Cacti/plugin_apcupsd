@@ -5,6 +5,7 @@
         "ui_helpers.php"
     ],
     "expected": [
+        "AGENTS.md",
         "CHANGELOG.md",
         "INFO",
         "LICENSE",
