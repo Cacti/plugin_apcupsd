@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Cacti apcupsd\n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-11-01 10:30-0500\n"
+"POT-Creation-Date: 2026-12-06 16:27-0500\n"
 "PO-Revision-Date: 2026-11-28 02:14+0000\n"
 "Last-Translator: Cacti Developers <developers@cacti.net>\n"
 "Language-Team: Afrikaans <developers@cacti.net>\n"
@@ -293,7 +293,9 @@ msgid "UPS Dashboard"
 msgstr "UPS-paneelbord"
 
 #: includes/dashboard.php
-msgid "Open a UPS Dashboard from the Manage UPSes list by clicking the UPS's dashboard glyph. The Dashboard remembers the last UPS you opened."
+#, fuzzy
+#| msgid "Open a UPS Dashboard from the Manage UPSes list by clicking the UPS's dashboard glyph. The Dashboard remembers the last UPS you opened."
+msgid "Open a UPS Dashboard from the Fleet Dashboard's UPSes card by clicking the UPS's dashboard glyph. The Dashboard remembers the last UPS you opened."
 msgstr "Maak 'n UPS-paneelbord oop vanuit die lys Bestuur UPS'e deur op die UPS se paneelbordglief te klik. Die paneelbord onthou die laaste UPS wat jy oopgemaak het."
 
 #: includes/dashboard.php
@@ -312,7 +314,7 @@ msgstr "5 minute"
 msgid "No Refresh"
 msgstr "Geen verfrissing"
 
-#: includes/dashboard.php
+#: includes/dashboard.php setup.php
 msgid "UPS"
 msgstr "UPS"
 
@@ -332,9 +334,17 @@ msgstr "Voeg 'n kaart by…"
 msgid "Fleet Dashboard"
 msgstr "Vlootpaneelbord"
 
-#: includes/dashboard.php setup.php upses.php
-msgid "UPSes"
-msgstr "UPS'e"
+#: includes/dashboard.php
+#, fuzzy
+#| msgid "Site"
+msgid "All Sites"
+msgstr "Terrein"
+
+#: includes/dashboard.php
+#, fuzzy
+#| msgid "Site"
+msgid "No Site"
+msgstr "Terrein"
 
 #: includes/dashboard.php
 msgid "Fleet Overview"
@@ -355,6 +365,10 @@ msgstr "Vlootkrag"
 #: includes/dashboard.php
 msgid "Fleet Gauges"
 msgstr "Vlootmeters"
+
+#: includes/dashboard.php setup.php upses.php
+msgid "UPSes"
+msgstr "UPS'e"
 
 #: includes/dashboard.php
 msgid "No UPSes are configured yet."
@@ -425,6 +439,10 @@ msgstr "Maak UPS-paneelbord oop"
 #: includes/dashboard.php
 msgid "Fleet Total"
 msgstr "Vloottotaal"
+
+#: includes/dashboard.php upses.php
+msgid "Site"
+msgstr "Terrein"
 
 #: includes/field_maps.php
 msgid "Delay period before APCUPSD starts sounding alarm"
@@ -563,7 +581,9 @@ msgid "Max battery runtime (TIMEOUT) after which system is shutdown"
 msgstr "Maks. batterylooptyd (TIMEOUT) waarna stelsel afgeskakel word"
 
 #: includes/field_maps.php
-msgid "Min battery charge %%% (BCHARGE) required for system shutdown"
+#, fuzzy, no-php-format
+#| msgid "Min battery charge %%% (BCHARGE) required for system shutdown"
+msgid "Min battery charge %% (BCHARGE) required for system shutdown"
 msgstr "Min. batterylading %%% (BCHARGE) vereis vir stelselafskakeling"
 
 #: includes/field_maps.php
@@ -615,7 +635,9 @@ msgid "Fault register 3 in hex"
 msgstr "Foutregister 3 in heks"
 
 #: includes/field_maps.php
-msgid "Battery charge %%% required after power off to restore power"
+#, fuzzy, no-php-format
+#| msgid "Battery charge %%% required after power off to restore power"
+msgid "Battery charge %% required after power off to restore power"
 msgstr "Batterylading %%% vereis na kragafskakeling om krag te herstel"
 
 #: includes/field_maps.php
@@ -773,8 +795,18 @@ msgid "Manage UPS's"
 msgstr "Bestuur UPS'e"
 
 #: setup.php
+#, fuzzy
+#| msgid "View UPS Dashboard"
+msgid "View UPS Dashboards"
+msgstr "Bekyk UPS-kontroleskerm"
+
+#: setup.php
 msgid "Management"
 msgstr "Bestuur"
+
+#: setup.php
+msgid "Normal User"
+msgstr ""
 
 #: setup.php
 msgid "System Administration"
@@ -1100,10 +1132,6 @@ msgstr "Die APCUPSD-toestelsjabloon is nog nie ingevoer nie. Toesteloutomatiseri
 #: upses.php
 msgid "Search"
 msgstr "Soek"
-
-#: upses.php
-msgid "Site"
-msgstr "Terrein"
 
 #: upses.php
 msgid "All"
