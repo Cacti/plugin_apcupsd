@@ -2059,7 +2059,7 @@ if (!function_exists('apcupsd_dashboard')) {
 
 if (!function_exists('apcupsd_dashboard_tabs')) {
 	/**
-	 * Render the sub-tab bar under the APC UPS top tab, linking the Fleet
+	 * Render the sub-tab bar under the UPS top tab, linking the Fleet
 	 * Dashboard and (once a UPS has been opened) its per-UPS Dashboard. UPSes are
 	 * reached from the Fleet Dashboard's UPSes card; they are managed from
 	 * Console > Management > UPSes.

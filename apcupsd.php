@@ -23,7 +23,7 @@
 */
 
 /*
- * The APC UPS top tab: the Fleet Dashboard and the per-UPS Dashboard. UPSes
+ * The UPS top tab: the Fleet Dashboard and the per-UPS Dashboard. UPSes
  * are managed from Console > Management > UPSes (upses.php).
  */
 

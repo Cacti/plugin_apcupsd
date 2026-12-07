@@ -79,7 +79,7 @@ it('gives Normal Users the dashboards and System Administrators UPS management',
 	));
 });
 
-describe('APC UPS top tab', function () {
+describe('UPS top tab', function () {
 	beforeEach(function () {
 		$GLOBALS['__test_realm_allowed'] = true;
 		$GLOBALS['__test_theme']         = 'modern';
@@ -103,7 +103,7 @@ describe('APC UPS top tab', function () {
 		ob_start();
 		apcupsd_show_tab();
 
-		expect((string) ob_get_clean())->toBe('<a id="apcupsd" href="/cacti/plugins/apcupsd/apcupsd.php"><img src="" alt="APC UPS"></a>');
+		expect((string) ob_get_clean())->toBe('<a id="apcupsd" href="/cacti/plugins/apcupsd/apcupsd.php"><img src="" alt="UPS"></a>');
 	});
 
 	it('uses the generated classic tab image, down while on the dashboards', function () {
@@ -113,6 +113,6 @@ describe('APC UPS top tab', function () {
 		ob_start();
 		apcupsd_show_tab();
 
-		expect((string) ob_get_clean())->toContain('<img src="tab:APC UPS:down" alt="APC UPS">');
+		expect((string) ob_get_clean())->toContain('<img src="tab:UPS:down" alt="UPS">');
 	});
 });

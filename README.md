@@ -47,7 +47,7 @@ APCUPSD daemon or by NUT.
 * Three collector types: `apcupsd` (via the native apcupsd network protocol),
   SNMP, and NUT (via the native NUT network protocol)
 
-* Fleet and per-UPS dashboards, with sortable tables, under their own APC UPS
+* Fleet and per-UPS dashboards, with sortable tables, under their own UPS
   top tab.  The Fleet Dashboard has a Site dropdown that scopes every card to
   the UPSes of one Site (or those without a Site), and its UPSes card opens
   each UPS's dashboard.  Viewing the dashboards needs the `View UPS Dashboards`

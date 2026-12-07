@@ -284,7 +284,7 @@ switch (get_request_var('action')) {
 		break;
 	case 'view':
 	case 'dashboard':
-		// The dashboards moved to the APC UPS top tab; keep old links working,
+		// The dashboards moved to the UPS top tab; keep old links working,
 		// carrying Cacti's ajax page-load flags so loadPageNoHeader() still gets
 		// a partial page.
 		$target = 'apcupsd.php?action=' . get_request_var('action');
