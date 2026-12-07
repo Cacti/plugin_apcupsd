@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Cacti apcupsd\n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-11-01 10:30-0500\n"
+"POT-Creation-Date: 2026-12-06 16:27-0500\n"
 "PO-Revision-Date: 2026-11-28 02:14+0000\n"
 "Last-Translator: Cacti Developers <developers@cacti.net>\n"
 "Language-Team: Yoruba <developers@cacti.net>\n"
@@ -293,7 +293,9 @@ msgid "UPS Dashboard"
 msgstr "Pátákó Ìṣàkóso UPS"
 
 #: includes/dashboard.php
-msgid "Open a UPS Dashboard from the Manage UPSes list by clicking the UPS's dashboard glyph. The Dashboard remembers the last UPS you opened."
+#, fuzzy
+#| msgid "Open a UPS Dashboard from the Manage UPSes list by clicking the UPS's dashboard glyph. The Dashboard remembers the last UPS you opened."
+msgid "Open a UPS Dashboard from the Fleet Dashboard's UPSes card by clicking the UPS's dashboard glyph. The Dashboard remembers the last UPS you opened."
 msgstr "Ṣí Pátákó Ìṣàkóso UPS láti inú àtòjọ Ṣàkóso Àwọn UPS nípa títẹ àmì pátákó ìṣàkóso UPS náà. Pátákó Ìṣàkóso máa ń rántí UPS tó kẹ́yìn tí o ṣí."
 
 #: includes/dashboard.php
@@ -312,7 +314,7 @@ msgstr "Ìṣẹ́jú 5"
 msgid "No Refresh"
 msgstr "Kò Sí Ìsọdọ̀tun"
 
-#: includes/dashboard.php
+#: includes/dashboard.php setup.php
 msgid "UPS"
 msgstr "UPS"
 
@@ -332,9 +334,17 @@ msgstr "Fi káàdì kan kún…"
 msgid "Fleet Dashboard"
 msgstr "Pátákó Ìṣàkóso Àkójọpọ̀"
 
-#: includes/dashboard.php setup.php upses.php
-msgid "UPSes"
-msgstr "Àwọn UPS"
+#: includes/dashboard.php
+#, fuzzy
+#| msgid "Site"
+msgid "All Sites"
+msgstr "Ibùdó"
+
+#: includes/dashboard.php
+#, fuzzy
+#| msgid "Site"
+msgid "No Site"
+msgstr "Ibùdó"
 
 #: includes/dashboard.php
 msgid "Fleet Overview"
@@ -355,6 +365,10 @@ msgstr "Agbára Àkójọpọ̀"
 #: includes/dashboard.php
 msgid "Fleet Gauges"
 msgstr "Àwọn Òṣùwọ̀n Àkójọpọ̀"
+
+#: includes/dashboard.php setup.php upses.php
+msgid "UPSes"
+msgstr "Àwọn UPS"
 
 #: includes/dashboard.php
 msgid "No UPSes are configured yet."
@@ -425,6 +439,10 @@ msgstr "Ṣí Pátákó Ìṣàkóso UPS"
 #: includes/dashboard.php
 msgid "Fleet Total"
 msgstr "Àpapọ̀ Àkójọpọ̀"
+
+#: includes/dashboard.php upses.php
+msgid "Site"
+msgstr "Ibùdó"
 
 #: includes/field_maps.php
 msgid "Delay period before APCUPSD starts sounding alarm"
@@ -563,7 +581,9 @@ msgid "Max battery runtime (TIMEOUT) after which system is shutdown"
 msgstr "Àkókò ìṣiṣẹ́ bátìrì tó pọ̀ jù (TIMEOUT) lẹ́yìn èyí tí ètò yóò pa"
 
 #: includes/field_maps.php
-msgid "Min battery charge %%% (BCHARGE) required for system shutdown"
+#, fuzzy, no-php-format
+#| msgid "Min battery charge %%% (BCHARGE) required for system shutdown"
+msgid "Min battery charge %% (BCHARGE) required for system shutdown"
 msgstr "Àkún bátìrì tó kéré jù %%% (BCHARGE) tí a nílò fún pípa ètò"
 
 #: includes/field_maps.php
@@ -615,7 +635,9 @@ msgid "Fault register 3 in hex"
 msgstr "Ìforúkọsílẹ̀ àṣìṣe 3 ní hex"
 
 #: includes/field_maps.php
-msgid "Battery charge %%% required after power off to restore power"
+#, fuzzy, no-php-format
+#| msgid "Battery charge %%% required after power off to restore power"
+msgid "Battery charge %% required after power off to restore power"
 msgstr "Àkún bátìrì %%% tí a nílò lẹ́yìn pípa iná láti dá iná padà"
 
 #: includes/field_maps.php
@@ -773,8 +795,18 @@ msgid "Manage UPS's"
 msgstr "Ṣàkóso àwọn UPS"
 
 #: setup.php
+#, fuzzy
+#| msgid "View UPS Dashboard"
+msgid "View UPS Dashboards"
+msgstr "Wo Pátákó Ìṣàkóso UPS"
+
+#: setup.php
 msgid "Management"
 msgstr "Ìṣàkóso"
+
+#: setup.php
+msgid "Normal User"
+msgstr ""
 
 #: setup.php
 msgid "System Administration"
@@ -985,6 +1017,10 @@ msgid "Template UPS was not found! Unable to duplicate."
 msgstr "A kò rí UPS Àdàkọ! Kò ṣeé ṣe láti ṣe ẹ̀dà."
 
 #: upses.php
+msgid "A UPS graph check is running right now, so Graph Automation was not run.  Please try again in a few minutes."
+msgstr ""
+
+#: upses.php
 msgid "None of the selected UPSes has a Cacti Device yet, so Graph Automation was not run.  A device is created on the first successful poll."
 msgstr "Kò sí ọ̀kan nínú àwọn UPS tí a yàn tí ó ní Ẹ̀rọ Cacti síbẹ̀, nítorí náà a kò ṣiṣẹ́ Ìṣàdáṣe Gíráàfù. A máa ń ṣẹ̀dá ẹ̀rọ kan ní ìwádìí àkọ́kọ́ tí ó bá yọrí sí rere."
 
@@ -1085,10 +1121,6 @@ msgstr "A kò tíì gbé Àdàkọ Ẹ̀rọ APCUPSD wọlé. Ìṣàdáṣe ẹ
 #: upses.php
 msgid "Search"
 msgstr "Ṣàwárí"
-
-#: upses.php
-msgid "Site"
-msgstr "Ibùdó"
 
 #: upses.php
 msgid "All"
