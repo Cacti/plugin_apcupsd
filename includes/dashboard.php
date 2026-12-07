@@ -1813,22 +1813,45 @@ if (!function_exists('apcupsd_dashboard_layout_save')) {
 	}
 }
 
+if (!function_exists('apcupsd_dashboard_core_timer')) {
+	/**
+	 * Return the page timer Cacti's footer arms when no page refresh is set.
+	 *
+	 * @return array{seconds: int, page: string, logout: bool}
+	 */
+	function apcupsd_dashboard_core_timer(): array {
+		global $config;
+
+		// Mirrors include/global_session.php: remembered sessions, the guest user
+		// and Basic authentication never time out, a console user's own auto
+		// logout time applies, and otherwise the session lifetime.
+		// apcupsdDashGuardPageTimer() restores it once the dashboard has left the
+		// screen, so the dashboard's refresh cannot outlive it.
+
+		$never  = ['seconds' => 99999999, 'page' => '', 'logout' => false];
+		$logout = $config['url_path'] . 'logout.php?action=timeout';
+
+		if (read_config_option('auth_cache_enabled') == 'on' && !empty($_SESSION['cacti_remembers'])) {
+			$timer = $never;
+		} elseif (read_user_setting('user_auto_logout_time') > 0 && is_realm_allowed(8)) {
+			$timer = ['seconds' => (int) read_user_setting('user_auto_logout_time'), 'page' => $logout, 'logout' => true];
+		} else {
+			$timer = ['seconds' => (int) ini_get('session.gc_maxlifetime'), 'page' => $logout, 'logout' => true];
+		}
+
+		$guest = isset($_SESSION['sess_user_id']) && $_SESSION['sess_user_id'] == read_config_option('guest_user');
+
+		if ($guest || read_config_option('auth_method') == 2) {
+			$timer = $never;
+		}
+
+		return $timer;
+	}
+}
+
 if (!function_exists('apcupsd_dashboard_print_refresh')) {
 	/**
-	 * Arm automatic refresh for a dashboard. The refreshMSeconds, refreshPage and
-	 * refreshIsLogout globals that Cacti's setupPageTimeout() reads are set the
-	 * same way graph_view.php does, then apcupsdDashStartRefresh() (js/apcupsd_dashboard.js)
-	 * picks how to use them. Cacti 1.3+ has a refreshFunction hook in that timer,
-	 * so the cards are refreshed in place; Cacti 1.2.x has no hook, so the page
-	 * timer is stopped and the script runs its own timer, which ends when the
-	 * dashboard leaves the screen. Without the script, Cacti's timer is armed
-	 * as usual and reloads the page. Nothing is stored in the session
-	 * (Cacti's session-based page refresh leaves its value there for whichever
-	 * page renders next), so the interval cannot follow the user to another
-	 * page: Cacti clears its timer when navigating, and the next page's footer
-	 * re-emits its own refresh globals. The script runs from a ready callback so
-	 * it applies after Cacti's footer script, and only while the dashboard is
-	 * still shown.
+	 * Arm Cacti's page refresh for a dashboard.
 	 *
 	 * @param int    $seconds The auto-refresh interval; 0 or less leaves Cacti's default timer.
 	 * @param string $page    The URL Cacti falls back to re-fetching on each tick.
@@ -1840,6 +1863,13 @@ if (!function_exists('apcupsd_dashboard_print_refresh')) {
 			return;
 		}
 
+		// set_page_refresh() stores the interval and page in the session, and
+		// Cacti's footer turns them into the refreshMSeconds, refreshPage and
+		// refreshIsLogout globals that setupPageTimeout() reads, the same way
+		// graph_view.php is refreshed. Those globals outlive Cacti's ajax
+		// navigation, so apcupsdDashGuardPageTimer() (js/apcupsd_dashboard.js)
+		// puts back Cacti's own timer (apcupsd_dashboard_core_timer()) once the
+		// dashboard has left the screen.
 		set_page_refresh([
 			'seconds' => $seconds,
 			'page'    => $page,
@@ -2030,6 +2060,7 @@ if (!function_exists('apcupsd_dashboard')) {
 		print '<div id="apcupsd_dashboard" class="ccGrid" data-ups="' . $ups_id . '"'
 			. ' data-scope-param="id" data-scope="' . $ups_id . '"'
 			. ' data-refresh-page="' . html_escape($refresh_page) . '"'
+			. ' data-core-timer="' . html_escape((string) json_encode(apcupsd_dashboard_core_timer())) . '"'
 			. ' data-reload="' . html_escape('apcupsd.php?action=view&id=' . $ups_id) . '">';
 
 		foreach ($layout['order'] as $key) {
@@ -3028,6 +3059,7 @@ if (!function_exists('apcupsd_fleet_dashboard')) {
 			. ' data-card-action="summary_card" data-layout-action="summary_layout" data-refresh-action="summary_refresh"'
 			. ' data-scope-param="site" data-scope="' . $site . '"'
 			. ' data-refresh-page="' . html_escape($refresh_page) . '"'
+			. ' data-core-timer="' . html_escape((string) json_encode(apcupsd_dashboard_core_timer())) . '"'
 			. ' data-reload="' . html_escape('apcupsd.php?action=dashboard&site=' . $site) . '">';
 
 		foreach ($layout['order'] as $key) {

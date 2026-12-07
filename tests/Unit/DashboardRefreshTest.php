@@ -12,6 +12,9 @@
  * set_page_refresh(), the same way the shared Card API dashboards do, and the
  * adapter re-renders the page through loadPageNoHeader to apply a changed
  * interval after persisting it through the CSRF-protected refresh endpoint.
+ * Once a dashboard leaves the screen its page timer is put back to the timer
+ * Cacti's footer arms without a page refresh, so it cannot reload the
+ * dashboard over another page.
  */
 
 describe('dashboard auto-refresh', function () {
@@ -69,6 +72,44 @@ describe('dashboard auto-refresh', function () {
 		expect($js)->toContain("apcupsdDashLoad('apcupsd.php?action=view&id=' + encodeURIComponent(this.value));");
 		expect($js)->toContain("apcupsdDashLoad('apcupsd.php?action=dashboard&site=' + encodeURIComponent(this.value));");
 		expect($js)->toContain("apcupsdDashLoad(reload + sep + 'predefined_timespan=' + encodeURIComponent(this.value));");
+	});
+
+	it('watches for the grid leaving with an observer and restores Cacti\'s timer policy', function () use ($read) {
+		$js    = $read('js/apcupsd_dashboard.js');
+		$start = strpos($js, 'function apcupsdDashGuardPageTimer(grid, gridSelector, match) {');
+		$guard = substr($js, (int) $start, (int) strpos($js, "\n}\n", (int) $start) - (int) $start);
+
+		expect($start)->toBeGreaterThan(0);
+		expect($js)->toContain("apcupsdDashGuardPageTimer(grid, '#apcupsd_dashboard', /plugins\\/apcupsd\\/apcupsd\\.php\\?action=(view|dashboard)\\b/);");
+		expect($guard)->toContain('var timer  = $(grid).data(\'coreTimer\');');
+		expect($guard)->toContain('var observer = new MutationObserver(function() {');
+		expect($guard)->toContain('if ($(gridSelector).length || typeof window.refreshPage !== \'string\' || !match.test(window.refreshPage)) {');
+		expect($guard)->toContain('window.refreshMSeconds = timer.seconds * 1000 <= 2147483647 ? timer.seconds * 1000 : undefined;');
+		expect($guard)->not->toContain('setInterval');
+		expect($guard)->not->toContain('document.');
+		expect(substr_count($read('includes/dashboard.php'), "data-core-timer=\"' . html_escape((string) json_encode(apcupsd_dashboard_core_timer())) . '\""))->toBe(2);
+	});
+
+	it('computes the timer Cacti\'s footer arms without a page refresh', function () use ($read) {
+		$php = $read('includes/dashboard.php');
+
+		expect($php)->toContain('function apcupsd_dashboard_core_timer(): array {');
+		expect($php)->toContain('read_config_option(\'auth_cache_enabled\') == \'on\' && !empty($_SESSION[\'cacti_remembers\'])');
+		expect($php)->toContain("read_user_setting('user_auto_logout_time') > 0 && is_realm_allowed(8)");
+		expect($php)->toContain("(int) ini_get('session.gc_maxlifetime')");
+		expect($php)->toContain('if ($guest || read_config_option(\'auth_method\') == 2) {');
+	});
+
+	it('restores Cacti\'s own page timer after ajax navigation clears every timer', function () {
+		$node = trim((string) shell_exec('command -v node 2>/dev/null'));
+
+		if ($node === '') {
+			$this->markTestSkipped('Node.js is not installed');
+		}
+
+		exec(escapeshellarg($node) . ' ' . escapeshellarg(__DIR__ . '/../js/page_timer_guard.cjs') . ' 2>&1', $output, $status);
+
+		expect($status)->toBe(0, implode("\n", $output));
 	});
 
 	it('persists only an interval the refresh picker offers, through a CSRF-checked POST', function () use ($read) {
