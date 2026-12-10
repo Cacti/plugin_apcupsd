@@ -303,6 +303,35 @@ if (!function_exists('apcupsd_nut_session')) {
 	}
 }
 
+if (!function_exists('apcupsd_nut_starttls')) {
+	/**
+	 * Upgrade a NUT connection to TLS after the server accepted STARTTLS. The
+	 * handshake needs a blocking stream, bounded by what is left of the deadline.
+	 *
+	 * @param resource $stream   The connected stream.
+	 * @param float    $deadline Unix time (microtime) the exchange must end by.
+	 * @param string   $pending  Bytes already read past the STARTTLS reply.
+	 *
+	 * @return bool Whether the connection is now encrypted.
+	 */
+	function apcupsd_nut_starttls($stream, float $deadline, string $pending): bool {
+		// Bytes after the STARTTLS reply were sent in plain text, where anyone on the
+		// path could have injected them, so they must not be read as TLS replies.
+		if ($pending !== '') {
+			return false;
+		}
+
+		stream_set_blocking($stream, true);
+		stream_set_timeout($stream, max(1, (int) ceil($deadline - microtime(true))));
+
+		$enabled = (bool) @stream_socket_enable_crypto($stream, true, STREAM_CRYPTO_METHOD_TLS_CLIENT);
+
+		stream_set_blocking($stream, false);
+
+		return $enabled;
+	}
+}
+
 if (!function_exists('apcupsd_nut_query_stream')) {
 	/**
 	 * Run a NUT conversation over an already connected stream.
@@ -358,16 +387,8 @@ if (!function_exists('apcupsd_nut_query_stream')) {
 			return rtrim($line, "\r");
 		};
 
-		// The handshake needs a blocking stream, bounded by what is left of the deadline.
-		$enable_tls = $tls ? function() use ($stream, $deadline): bool {
-			stream_set_blocking($stream, true);
-			stream_set_timeout($stream, max(1, (int) ceil($deadline - microtime(true))));
-
-			$enabled = (bool) @stream_socket_enable_crypto($stream, true, STREAM_CRYPTO_METHOD_TLS_CLIENT);
-
-			stream_set_blocking($stream, false);
-
-			return $enabled;
+		$enable_tls = $tls ? function() use ($stream, $deadline, &$buffer): bool {
+			return apcupsd_nut_starttls($stream, $deadline, $buffer);
 		} : null;
 
 		$result = apcupsd_nut_session($send, $recv, $ups, $username, $password, $enable_tls);
@@ -400,22 +421,49 @@ if (!function_exists('apcupsd_nut_valid_cafile')) {
 	}
 }
 
+if (!function_exists('apcupsd_nut_fingerprint')) {
+	/**
+	 * Normalize a SHA-256 certificate fingerprint as printed by
+	 * `openssl x509 -noout -fingerprint -sha256` (colon separated, either case)
+	 * or as bare hex.
+	 *
+	 * @param mixed $fingerprint The entered fingerprint.
+	 *
+	 * @return string|null The 64 lower-case hex digits, '' when none was
+	 *                     entered, or null when it is not a SHA-256 fingerprint.
+	 */
+	function apcupsd_nut_fingerprint($fingerprint): ?string {
+		$fingerprint = trim((string) $fingerprint);
+
+		if ($fingerprint === '') {
+			return '';
+		}
+
+		$fingerprint = (string) preg_replace('/^sha256\s*fingerprint\s*=\s*/i', '', $fingerprint);
+		$hex         = strtolower(str_replace([':', ' '], '', $fingerprint));
+
+		return preg_match('/^[0-9a-f]{64}$/', $hex) === 1 ? $hex : null;
+	}
+}
+
 if (!function_exists('apcupsd_nut_ssl_options')) {
 	/**
 	 * The SSL stream-context options used for the STARTTLS upgrade. By default
 	 * the certificate chain and host name are verified against the system trust
 	 * store. A CA / certificate file makes that file the trust anchor instead,
 	 * which is how a self-signed server certificate is trusted without weakening
-	 * verification. Allowing self-signed certificates turns verification off, so
-	 * the traffic is encrypted but the server's identity is not checked.
+	 * verification. A self-signed certificate can instead be pinned by its
+	 * SHA-256 fingerprint: the chain and host name are then not checked, but
+	 * PHP refuses any certificate whose fingerprint differs.
 	 *
 	 * @param string $hostname          The NUT server's hostname, used for SNI and name verification.
 	 * @param string $cafile            Optional PEM file to verify the server against.
-	 * @param bool   $allow_self_signed Accept any certificate without verifying it.
+	 * @param bool   $allow_self_signed Pin the certificate by $fingerprint instead of verifying its chain.
+	 * @param string $fingerprint       The certificate's SHA-256 fingerprint, for $allow_self_signed.
 	 *
 	 * @return array<string, mixed> The 'ssl' context options.
 	 */
-	function apcupsd_nut_ssl_options(string $hostname, string $cafile = '', bool $allow_self_signed = false): array {
+	function apcupsd_nut_ssl_options(string $hostname, string $cafile = '', bool $allow_self_signed = false, string $fingerprint = ''): array {
 		$options = [
 			'verify_peer'       => !$allow_self_signed,
 			'verify_peer_name'  => !$allow_self_signed,
@@ -428,6 +476,10 @@ if (!function_exists('apcupsd_nut_ssl_options')) {
 			$options['cafile'] = $cafile;
 		}
 
+		if ($allow_self_signed && $fingerprint !== '') {
+			$options['peer_fingerprint'] = ['sha256' => $fingerprint];
+		}
+
 		return $options;
 	}
 }
@@ -438,8 +490,8 @@ if (!function_exists('apcupsd_nut_query')) {
 	 * connect and the whole conversation together are bounded by twice the
 	 * timeout. When TLS is requested the certificate and host name are verified
 	 * (see apcupsd_nut_ssl_options()), so install the server's CA, point the UPS
-	 * at a CA / certificate file, or allow self-signed certificates for STARTTLS
-	 * to succeed.
+	 * at a CA / certificate file, or pin a self-signed certificate by its
+	 * fingerprint for STARTTLS to succeed.
 	 *
 	 * @param string $hostname          The NUT server's hostname or IP address.
 	 * @param mixed  $port              The NUT server's TCP port.
@@ -449,11 +501,12 @@ if (!function_exists('apcupsd_nut_query')) {
 	 * @param bool   $tls               Whether to require STARTTLS.
 	 * @param int    $timeout           Seconds allowed to connect and per read, clamped to 1-120.
 	 * @param string $cafile            Optional PEM file to verify the server certificate against.
-	 * @param bool   $allow_self_signed Accept any certificate without verifying it (encrypts only).
+	 * @param bool   $allow_self_signed Pin a self-signed certificate by $fingerprint instead of verifying its chain.
+	 * @param string $fingerprint       The certificate's SHA-256 fingerprint, required with $allow_self_signed.
 	 *
 	 * @return array{vars: array<string, string>, version: string, error: string}
 	 */
-	function apcupsd_nut_query(string $hostname, $port, string $ups, string $username = '', string $password = '', bool $tls = false, int $timeout = 5, string $cafile = '', bool $allow_self_signed = false): array {
+	function apcupsd_nut_query(string $hostname, $port, string $ups, string $username = '', string $password = '', bool $tls = false, int $timeout = 5, string $cafile = '', bool $allow_self_signed = false, string $fingerprint = ''): array {
 		$started  = microtime(true);
 		$hostname = trim($hostname);
 		$port     = apcupsd_normalize_positive_int($port, APCUPSD_NUT_DEFAULT_PORT);
@@ -469,7 +522,14 @@ if (!function_exists('apcupsd_nut_query')) {
 		}
 
 		$target  = (strpos($hostname, ':') !== false ? '[' . $hostname . ']' : $hostname) . ':' . $port;
-		$context = stream_context_create(['ssl' => apcupsd_nut_ssl_options($hostname, $cafile, $allow_self_signed)]);
+		$fingerprint = (string) apcupsd_nut_fingerprint($fingerprint);
+
+		// A self-signed certificate that is not pinned would let anyone on the path pose as the server.
+		if ($tls && $allow_self_signed && $fingerprint === '') {
+			return ['vars' => [], 'version' => '', 'error' => __('A self-signed NUT certificate needs its SHA-256 fingerprint.  Enter it on the UPS, or use a CA / certificate file instead.', 'apcupsd')];
+		}
+
+		$context = stream_context_create(['ssl' => apcupsd_nut_ssl_options($hostname, $cafile, $allow_self_signed, $fingerprint)]);
 
 		$stream = @stream_socket_client('tcp://' . $target, $errno, $errstr, $timeout, STREAM_CLIENT_CONNECT, $context);
 

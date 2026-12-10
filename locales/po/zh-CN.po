@@ -610,10 +610,9 @@ msgid "Max battery runtime (TIMEOUT) after which system is shutdown"
 msgstr "系统关闭后的最大电池运行时间 (TIMEOUT)"
 
 #: includes/field_maps.php
-#, fuzzy, no-php-format
-#| msgid "Min battery charge %%% (BCHARGE) required for system shutdown"
+#, no-php-format
 msgid "Min battery charge %% (BCHARGE) required for system shutdown"
-msgstr "系统关闭所需的最低电池电量 %%% (BCHARGE)"
+msgstr "系统关闭所需的最低电池电量 %% (BCHARGE)"
 
 #: includes/field_maps.php
 msgid "Min (observed) input line voltage since apcupsd started"
@@ -664,10 +663,9 @@ msgid "Fault register 3 in hex"
 msgstr "十六进制的故障寄存器 3"
 
 #: includes/field_maps.php
-#, fuzzy, no-php-format
-#| msgid "Battery charge %%% required after power off to restore power"
+#, no-php-format
 msgid "Battery charge %% required after power off to restore power"
-msgstr "断电后%%% r需要为电池充电以恢复供电"
+msgstr "断电后%% 需要为电池充电以恢复供电"
 
 #: includes/field_maps.php
 msgid "Date and time of last self test since apcupsd startup"

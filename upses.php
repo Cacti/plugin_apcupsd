@@ -216,9 +216,17 @@ $fields_ups_edit = [
 	'nut_tls_selfsigned' => [
 		'method'        => 'checkbox',
 		'friendly_name' => __('Allow Self-Signed Certificate', 'apcupsd'),
-		'description'   => __('Accept any certificate without checking it.  The connection is still encrypted, but the NUT server is not authenticated, so a man-in-the-middle could read the NUT credentials.  Prefer the CA / Certificate File above.', 'apcupsd'),
+		'description'   => __('Accept the NUT server\'s self-signed certificate by its fingerprint instead of checking it against a CA.  The host name is not checked, but any other certificate is refused.  The CA / Certificate File above checks both.', 'apcupsd'),
 		'value'         => '|arg1:nut_tls_selfsigned|',
 		'default'       => ''
+	],
+	'nut_tls_fingerprint' => [
+		'method'        => 'textbox',
+		'friendly_name' => __('Certificate SHA-256 Fingerprint', 'apcupsd'),
+		'description'   => __('Required with Allow Self-Signed Certificate.  The SHA-256 fingerprint of the NUT server\'s certificate, as printed by "openssl x509 -noout -fingerprint -sha256 -in upsd.pem".', 'apcupsd'),
+		'value'         => '|arg1:nut_tls_fingerprint|',
+		'size'          => '100',
+		'max_length'    => '128'
 	],
 	'host_snmp_head' => [
 		'method'        => 'spacer',
@@ -286,7 +294,12 @@ switch (get_request_var('action')) {
 	case 'dashboard':
 		// The dashboards moved to the UPS top tab; keep old links working,
 		// carrying Cacti's ajax page-load flags so loadPageNoHeader() still gets
-		// a partial page.
+		// a partial page. A user without the dashboard realm stays on the list.
+		if (!api_user_realm_auth('apcupsd.php')) {
+			header('Location: upses.php');
+			exit;
+		}
+
 		$target = 'apcupsd.php?action=' . get_request_var('action');
 
 		if (get_request_var('action') == 'view') {
@@ -364,6 +377,11 @@ function form_save(): void {
 			$save['nut_tls']            = isset_request_var('nut_tls') ? 'on' : '';
 			$save['nut_cafile']         = trim((string) get_nfilter_request_var('nut_cafile'));
 			$save['nut_tls_selfsigned'] = isset_request_var('nut_tls_selfsigned') ? 'on' : '';
+			$save['nut_tls_fingerprint'] = apcupsd_nut_fingerprint(get_nfilter_request_var('nut_tls_fingerprint'));
+
+			if ($save['nut_tls_fingerprint'] === null || ($save['nut_tls'] == 'on' && $save['nut_tls_selfsigned'] == 'on' && $save['nut_tls_fingerprint'] === '')) {
+				form_input_validate('', 'nut_tls_fingerprint', '^$', false, 3);
+			}
 
 			if ($save['nut_cafile'] !== '' && !apcupsd_nut_valid_cafile($save['nut_cafile'])) {
 				form_input_validate('', 'nut_cafile', '^$', false, 3);
@@ -398,6 +416,37 @@ function form_save(): void {
 		$save['snmp_port']            = form_input_validate(get_nfilter_request_var('snmp_port'), 'snmp_port', '^[0-9]+$', true, 3);
 		$save['snmp_timeout']         = form_input_validate(get_nfilter_request_var('snmp_timeout'), 'snmp_timeout', '', true, 3);
 
+		// The edit form does not send saved secrets back to the browser, so a blank one keeps what is stored.
+		$stored = !empty($save['id']) ? db_fetch_row_prepared('SELECT host_id, type_id, hostname, port, timeout, nut_username, nut_password, snmp_password, snmp_priv_passphrase
+			FROM apcupsd_ups
+			WHERE id = ?',
+			[$save['id']]) : [];
+		$stored = is_array($stored) ? $stored : [];
+
+		$save = apcupsd_keep_stored_secrets($save, $stored);
+
+		// Linking a UPS to a device lets this form rewrite and disable that device, so it needs the
+		// rights to edit it; a UPS already linked is saved, but its device is only updated with them.
+		$device_rights = $save['host_id'] > 0 && apcupsd_user_can_edit_device((int) $save['host_id']);
+
+		if ($save['host_id'] > 0 && (int) $save['host_id'] !== (int) ($stored['host_id'] ?? 0) && !$device_rights) {
+			form_input_validate('', 'host_id', '^$', false, 3);
+			raise_message('apcupsd_host_denied', __('You do not have permission to edit that Cacti Device, so the UPS cannot be linked to it.', 'apcupsd'), MESSAGE_LEVEL_ERROR);
+		}
+
+		// The poller copies a linked UPS's type, host, port and timeout onto its device's availability check
+		if ($save['host_id'] > 0 && !$device_rights) {
+			$locked = apcupsd_device_inputs_changed($save, $stored);
+
+			foreach ($locked as $column) {
+				form_input_validate('', $column === 'hostname' && $save['type_id'] == 2 ? 'snmp_hostname' : $column, '^$', false, 3);
+			}
+
+			if (cacti_sizeof($locked)) {
+				raise_message('apcupsd_host_locked', __('You do not have permission to edit this UPS\'s Cacti Device, so its type, hostname, port and timeout cannot be changed.', 'apcupsd'), MESSAGE_LEVEL_ERROR);
+			}
+		}
+
 		if ($save['host_id'] > 0) {
 			$host = db_fetch_row_prepared('SELECT * FROM host WHERE id = ?', [$save['host_id']]);
 			$host = is_array($host) ? $host : [];
@@ -428,11 +477,15 @@ function form_save(): void {
 			// Keep the linked device's polling in step with the UPS's Enabled flag,
 			// the same way the bulk Enable/Disable actions do, so toggling Enabled on
 			// the edit form resumes or stops Cacti graph polling consistently.
-			if ($save['host_id'] > 0) {
+			if ($save['host_id'] > 0 && !$device_rights) {
+				raise_message('apcupsd_host_unchanged', __('The UPS was saved, but its Cacti Device was not updated because you do not have permission to edit it.', 'apcupsd'), MESSAGE_LEVEL_WARN);
+			}
+
+			if ($device_rights) {
 				apcupsd_apply_device_state([$save['host_id']]);
 			}
 
-			if (cacti_sizeof($host)) {
+			if ($device_rights && cacti_sizeof($host)) {
 				$changed          = false;
 				$name_changed     = false;
 				$location_changed = false;
@@ -639,6 +692,8 @@ function run_graph_automation(array $ups_ids): void {
 
 	$ran     = 0;
 	$skipped = 0;
+	$denied  = 0;
+	$lost    = false;
 
 	try {
 		foreach ($ups_ids as $ups_id) {
@@ -648,7 +703,16 @@ function run_graph_automation(array $ups_ids): void {
 				WHERE ups.id = ?',
 				[(int) $ups_id]);
 
-			if ($host_id > 0) {
+			if ($host_id > 0 && !is_device_allowed($host_id)) {
+				$denied++;
+			} elseif ($host_id > 0) {
+				// The lock expired and was retired, so another process may be creating graphs now
+				if (!apcupsd_graph_lock_renew()) {
+					$lost = true;
+
+					break;
+				}
+
 				automation_update_device($host_id);
 
 				$ran++;
@@ -660,12 +724,18 @@ function run_graph_automation(array $ups_ids): void {
 		apcupsd_graph_unlock();
 	}
 
-	if ($ran === 0) {
+	if ($lost) {
+		raise_message('apcupsd_automation', __('Graph Automation stopped after %d UPS(es) because it ran too long and another graph check may have started.  Please run it again for the rest.', $ran, 'apcupsd'), MESSAGE_LEVEL_WARN);
+	} elseif ($ran === 0 && $skipped > 0) {
 		raise_message('apcupsd_automation', __('None of the selected UPSes has a Cacti Device yet, so Graph Automation was not run.  A device is created on the first successful poll.', 'apcupsd'), MESSAGE_LEVEL_WARN);
 	} elseif ($skipped > 0) {
 		raise_message('apcupsd_automation', __('Graph Automation was run for %d UPS(es).  %d UPS(es) have no Cacti Device yet and were skipped.', $ran, $skipped, 'apcupsd'), MESSAGE_LEVEL_WARN);
-	} else {
+	} elseif ($ran > 0) {
 		raise_message('apcupsd_automation', __('Graph Automation was run for %d UPS(es).', $ran, 'apcupsd'), MESSAGE_LEVEL_INFO);
+	}
+
+	if ($denied > 0) {
+		raise_message('apcupsd_automation_denied', __('%d UPS(es) were skipped because you do not have permission to their Cacti Device.', $denied, 'apcupsd'), MESSAGE_LEVEL_WARN);
 	}
 }
 
@@ -760,6 +830,12 @@ function apcupsd_apply_device_state(array $host_ids): void {
 function form_actions(): void {
 	global $ups_actions;
 
+	// Cacti only checks its CSRF token on POST, so a bulk action must never run from a link.
+	if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+		header('Location: upses.php?header=false');
+		exit;
+	}
+
 	// ================= input validation =================
 	get_filter_request_var('drp_action', FILTER_VALIDATE_REGEXP, ['options' => ['regexp' => '/^([a-zA-Z0-9_]+)$/']]);
 	// ====================================================
@@ -796,9 +872,9 @@ function form_actions(): void {
 					WHERE id IN ($selected_placeholders)",
 					$selected_items);
 
-				apcupsd_apply_device_state(apcupsd_linked_host_ids($selected_items));
+				apcupsd_apply_device_state(apcupsd_editable_host_ids(apcupsd_linked_host_ids($selected_items)));
 			} elseif (get_nfilter_request_var('drp_action') == '6') { // Disable
-				$host_ids = apcupsd_linked_host_ids($selected_items);
+				$host_ids = apcupsd_editable_host_ids(apcupsd_linked_host_ids($selected_items));
 
 				db_execute_prepared("UPDATE apcupsd_ups
 					SET enabled = ''
@@ -962,6 +1038,18 @@ function ups_edit(): void {
 		$header_label = __('UPS [new]', 'apcupsd');
 	}
 
+	// Saved secrets stay on the server; form_save() keeps them when the fields come back blank.
+	if (cacti_sizeof($ups)) {
+		foreach (['nut_password', 'snmp_password', 'snmp_priv_passphrase'] as $secret) {
+			$ups[$secret] = '';
+
+			// Cacti fills an empty field from its default, the global SNMP credentials
+			$fields_ups_edit[$secret]['default'] = '';
+
+			$fields_ups_edit[$secret]['description'] = ($fields_ups_edit[$secret]['description'] ?? '') . ' ' . __('Leave blank to keep the saved value.', 'apcupsd');
+		}
+	}
+
 	if (isset($ups['host_id']) && $ups['host_id'] > 0) {
 		$fields_ups_edit['host_id']['value']  = db_fetch_cell_prepared('SELECT description FROM host WHERE id = ?', [$ups['host_id']]);
 		$fields_ups_edit['location']['value'] = db_fetch_cell_prepared('SELECT location FROM host WHERE id = ?', [$ups['host_id']]);
@@ -1009,6 +1097,7 @@ function ups_edit(): void {
 		var on = $('#type_id').val() == 3 && $('#nut_tls').is(':checked');
 
 		$('#row_nut_cafile, #row_nut_tls_selfsigned').toggle(on);
+		$('#row_nut_tls_fingerprint').toggle(on && $('#nut_tls_selfsigned').is(':checked'));
 	}
 
 	// userChanged is true only when the collector type is changed by hand: the default
@@ -1063,7 +1152,7 @@ function ups_edit(): void {
 			changeType(true);
 		});
 
-		$('#nut_tls').change(function() {
+		$('#nut_tls, #nut_tls_selfsigned').change(function() {
 			syncNutTls();
 		});
 
@@ -1195,7 +1284,7 @@ function upses(): void {
 
 							if (cacti_sizeof($sites)) {
 								foreach ($sites as $key => $value) {
-									print "<option value='" . $key . "'" . (get_request_var('site_id') == $key ? ' selected' : '') . '>' . html_escape($value) . '</option>';
+									print "<option value='" . html_escape($key) . "'" . (get_request_var('site_id') == $key ? ' selected' : '') . '>' . html_escape($value) . '</option>';
 								}
 							}
 							?>
@@ -1211,7 +1300,7 @@ function upses(): void {
 							<?php
 							if (cacti_sizeof($locations)) {
 								foreach ($locations as $key => $value) {
-									print "<option value='" . $key . "'" . (get_request_var('location') == $key ? ' selected' : '') . '>' . html_escape($value) . '</option>';
+									print "<option value='" . html_escape($key) . "'" . (get_request_var('location') == $key ? ' selected' : '') . '>' . html_escape($value) . '</option>';
 								}
 							}
 							?>
@@ -1226,7 +1315,7 @@ function upses(): void {
 							<?php
 							if (cacti_sizeof($item_rows)) {
 								foreach ($item_rows as $key => $value) {
-									print "<option value='" . $key . "'" . (get_request_var('rows') == $key ? ' selected' : '') . '>' . html_escape($value) . '</option>';
+									print "<option value='" . html_escape($key) . "'" . (get_request_var('rows') == $key ? ' selected' : '') . '>' . html_escape($value) . '</option>';
 								}
 							}
 							?>
@@ -1419,7 +1508,7 @@ function upses(): void {
 		]
 	];
 
-	$nav = html_nav_bar('upses.php?filter=' . get_request_var('filter'), MAX_DISPLAY_PAGES, get_request_var('page'), $rows, $total_rows, cacti_sizeof($display_text) + 1, __('UPSes', 'apcupsd'), 'page', 'main');
+	$nav = html_nav_bar('upses.php?filter=' . urlencode((string) get_request_var('filter')), MAX_DISPLAY_PAGES, get_request_var('page'), $rows, $total_rows, cacti_sizeof($display_text) + 1, __('UPSes', 'apcupsd'), 'page', 'main');
 
 	form_start('upses.php', 'chk');
 
@@ -1431,11 +1520,15 @@ function upses(): void {
 
 	$i = 0;
 
+	$can_view_dashboards = api_user_realm_auth('apcupsd.php');
+
 	if (cacti_sizeof($ups_list)) {
 		foreach ($ups_list as $ups) {
 			form_alternate_row('line' . $ups['id'], true);
 
-			form_selectable_cell("<a class='apcupsdDashGlyph' href='apcupsd.php?action=view&id=" . $ups['id'] . "' title='" . __esc('View UPS Dashboard', 'apcupsd') . "'><i class='fas fa-tachometer-alt'></i></a> " . filter_value($ups['name'], get_request_var('filter'), 'upses.php?action=edit&id=' . $ups['id']), $ups['id']);
+			$dash_glyph = $can_view_dashboards ? "<a class='apcupsdDashGlyph' href='apcupsd.php?action=view&id=" . $ups['id'] . "' title='" . __esc('View UPS Dashboard', 'apcupsd') . "'><i class='fas fa-tachometer-alt'></i></a> " : '';
+
+			form_selectable_cell($dash_glyph . filter_value($ups['name'], get_request_var('filter'), 'upses.php?action=edit&id=' . $ups['id']), $ups['id']);
 			form_selectable_cell($ups['id'], $ups['id'], '', 'center');
 			form_selectable_cell($ups['host_id'], $ups['id'], '', 'center');
 			form_selectable_cell(get_colored_device_status(($ups['enabled'] == '' ? true : false), $ups['status']), $ups['id'], '', 'center');
@@ -1505,35 +1598,33 @@ function checkNullandReturn($value) {
  *              directly.
  */
 function get_site_locations(): void {
-	$return  = [];
-	$term    = get_nfilter_request_var('term');
-	$host_id = $_SESSION['cur_device_id'];
+	$return = [];
+	$term   = (string) get_nfilter_request_var('term');
+	$ups_id = (int) ($_SESSION['cur_device_id'] ?? 0);
 
-	$args  = ["%$term%"];
-	$where = '';
+	$sql_where = 'h.location LIKE ' . db_qstr('%' . $term . '%') . " AND h.location != ''";
 
-	if (read_config_option('site_location_filter') && $_SESSION['cur_device_id']) {
-		$site_id = db_fetch_cell_prepared('SELECT site_id
-			FROM host
+	// cur_device_id holds the UPS being edited, so its Site is the UPS's own
+	if (read_config_option('site_location_filter') && $ups_id > 0) {
+		$sql_where .= ' AND h.site_id = ' . (int) db_fetch_cell_prepared('SELECT site_id
+			FROM apcupsd_ups
 			WHERE id = ?',
-			[$host_id]);
-		$args[] = $site_id;
-		$where  = 'AND site_id = ?';
+			[$ups_id]);
 	}
 
-	$locations = db_fetch_assoc_prepared("SELECT DISTINCT location
-		FROM host
-		WHERE location LIKE ?
-		AND location != ''
-		AND location IS NOT NULL
-		$where
-		ORDER BY location",
-		$args);
+	// Only the locations of devices the user may see
+	$total_rows = 0;
+	$locations  = [];
 
-	if (cacti_sizeof($locations)) {
-		foreach ($locations as $l) {
-			$return[] = ['label' => $l['location'], 'value' => $l['location'], 'id' => $l['location']];
-		}
+	foreach (get_allowed_devices($sql_where, 'description', '', $total_rows) as $device) {
+		$locations[(string) $device['location']] = true;
+	}
+
+	$locations = array_keys($locations);
+	sort($locations);
+
+	foreach ($locations as $location) {
+		$return[] = ['label' => $location, 'value' => $location, 'id' => $location];
 	}
 
 	if (!cacti_sizeof($return)) {

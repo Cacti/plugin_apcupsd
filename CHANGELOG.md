@@ -1,50 +1,58 @@
 # ChangeLog
 
-Documentation update (unreleased): Refresh README release/source compatibility,
-installation guidance and source-checked behavior.
+--- 2.0 ---
 
---- 1.4.1 ---
-
-* issue: Leaving the UPS or Fleet Dashboard with Refresh set no longer lets Cacti's page timer load the dashboard over another page (for example while the API or Graphs tab is shown); once the dashboard leaves the screen the timer is put back to Cacti's default
-* feature: Add a UPS top tab holding the Fleet and UPS Dashboards, guarded by a new "View UPS Dashboards" realm that is granted on upgrade to every user and group already allowed to manage UPSes; UPSes are opened from the Fleet Dashboard's UPSes card and managed from Console > Management > UPSes, and old `upses.php?action=view`/`dashboard` links redirect to the tab
-* feature: Add a Site dropdown to the Fleet Dashboard that scopes every card to the UPSes of one Site (or those without a Site) and is remembered per user
-* issue: On Cacti 1.2.32 and later, the graph check and Run Graph Automation coordinate through Cacti's process registry instead of GET_LOCK(), so graph creation stays exclusive on a database cluster where named locks are granted per node; on Cacti 1.2.29 to 1.2.31 the registry is used once the processes table has been converted to InnoDB as the README describes, and otherwise the named lock is kept; a holder releases only the registry row it won, by its id (Cacti/plugin_syslog#502)
-* dev: Sync css/card-widgets.css with the Cacti core Card API stylesheet (Cacti/cacti#9322, Cacti/cacti#9323): add the donut, progress ring, box plot, column chart, multi-line and waffle widgets, a stat change indicator, severity colours for the distribution and mini bars, and a shared series palette
-* dev: Sync css/card-widgets.css with the Cacti core Card API stylesheet (Cacti/cacti#9088, Cacti/cacti#9095): add the card_sparkline() trend line styles
-* dev: Sync js/cards.js with the Cacti core Card API controller (Cacti/cacti#8928): defer a card refresh until an in-flight grow or shrink settles so it no longer reverts the resize, target drops by row start so a taller card no longer captures a drop in a later row and a dragged card alone in its row no longer jumps up a row, and bind the add-card control once so a re-initialised grid receives added cards
-* feature: Check UPS devices for missing graphs once a day, and on demand with `poller_apcupsd.php --graphs`, creating only graphs whose data sources return valid data
-* issue: Re-render the Fleet and UPS Dashboards through `loadPageNoHeader` when the UPS, Timespan or Refresh dropdown changes instead of doing a full page refresh
-* issue: Show the battery charge setting descriptions with one percent sign instead of %%: use %% instead of %%% in the translatable text, mark it as plain text for xgettext
-
-
---- 1.4.0 ---
-
-* dev: Run the CI poller with the shared runner group so RRD files and structured directories pass permission verification
+* security: Require Cacti's device editing realm (Sites/Devices/Data) and permission on the device to link a UPS to a Cacti Device from the UPS form; without them a UPS manager could link any device and overwrite its hostname, description, location, Site and SNMP settings, or disable it. A linked UPS is still saved without them, but its device is not changed and its type, hostname, port and timeout, which the poller copies onto the device, cannot be changed; Enable, Disable and Run Graph Automation skip devices the user may not change
+* security: Escape the Site, Location and Rows filter option values on the UPSes page, so a device location can no longer inject HTML or script
+* security: Pin a self-signed NUT certificate by its SHA-256 fingerprint instead of accepting any certificate; Allow Self-Signed Certificate now requires the new Certificate SHA-256 Fingerprint, and the poller refuses a self-signed connection without one
+* security: Refuse to start TLS when plain-text bytes follow the NUT server's STARTTLS reply, so a man-in-the-middle cannot inject replies that are read as encrypted
+* security: Stop sending the saved NUT password, SNMP v3 password and privacy passphrase back to the browser; the edit form leaves them blank, and a blank field keeps the saved value
+* security: Run the UPSes page bulk actions only on POST, where Cacti checks its CSRF token, URL-encode the filter in the paging links, and offer only the locations of devices the user may see in the Location autocomplete
+* security: Limit the Fleet and UPS Dashboards to the UPSes whose Cacti Device the user's device permissions allow, unless the user may manage UPSes; the fleet totals, RRD readings, UPSes table, Site picker and a UPS opened by id no longer show other UPSes
+* security: Register the "View UPS Dashboards" realm without core's admin flag and grant it to Cacti's administrator account explicitly, so it is no longer also granted to whichever user's request ran the upgrade
+* security: Migrate every database query to Cacti's prepared statement helpers
 * security: Add a version-safe CSP nonce (`plugin_apcupsd_csp_nonce()`) to every inline `<script>`
-* security: Replace all inline javascript handlers with jQuery assigned handlers
-* issue: Provide better logging when UPSes are having communication issues with the Cacti data collector
-* issue: Save the Poller ID chosen on the UPS form it was previously displayed, but never saved
+* security: Replace all inline javascript handlers, including the filter `onChange` handlers, with jQuery assigned handlers
+* issue#82: Run the upgrade only from plugins.php and upses.php, so the first visit to the UPS tab after an upgrade is no longer refused; add the dashboards to the System Administration role, and show the UPSes list's dashboard icon and redirect old `upses.php?action=view`/`dashboard` links only for users with the "View UPS Dashboards" realm
+* issue#83: Carry the `%%` battery charge setting descriptions into the translated catalogs, removing the stray percent signs and the stray "r" the old `%%%` text left in the translations, and test that no catalog has a `%%%` run
+* issue#84: Use Cacti's process registry for the graph creation lock only on a Cacti whose registry is host-aware (1.3.0, or a 1.2.x release with Cacti/cacti#9360) and keep GET_LOCK() otherwise; release the lock on shutdown as well, so a fatal error no longer holds it, and renew it before each UPS with a 10 minute timeout instead of a fixed hour
+* issue#66: Ignore non-finite RRD samples and power estimates in dashboard aggregates
+* issue#10: Fix the Display Version function
+* issue#9: Error: Unknown column 'ups_dipsw' in 'INSERT INTO'
+* issue#8: Unable to edit or delete a UPS
+* issue: Leaving the UPS or Fleet Dashboard with Refresh set no longer lets Cacti's page timer load the dashboard over another page (for example while the API or Graphs tab is shown); once the dashboard leaves the screen the timer is put back to Cacti's default
+* issue: Re-render the Fleet and UPS Dashboards through `loadPageNoHeader` when the UPS, Timespan or Refresh dropdown changes instead of doing a full page refresh
+* issue: Show the battery charge setting descriptions with one percent sign instead of two: use %% instead of %%% in the translatable text, and mark it as plain text for xgettext
+* issue: Fix the Fleet Dashboard 500 error and other `__()` calls given too few values
+* issue: Provide better logging when UPSes are having communication issues with the Cacti data collector, including NUT query failures
+* issue: Save the Poller ID chosen on the UPS form; it was previously displayed, but never saved
 * issue: Store the start time, manufacture date, master update, last on battery and last self test of `apcupsd_ups_stats` as unknown (NULL) when the UPS does not report them
 * issue: If an SNMP device goes down, once it returns to service the UPS status is missed
-* feature: Add a "Run Graph Automation" action to the UPSes list bulk-action dropdown
-* feature: introduce Fleet Dashboard for UPSes
-* feature: Properly refresh pages periodically using Cacti native API's
-* feature: Update the UPS and Fleet dashboard graph timespan in place instead of reloading the whole page
-* feature: Switch from using apcaccess to a native sockets based tcp poller for apcupsd targets
-* feature: Allow Enable and Disable from the UPSes UI
+* issue: Update the last updated time when a UPS is online
+* issue: If there has been no LASTSTEST, errors appear in the Cacti Log
+* issue: Follow Cacti's replication prototype for remote data collectors
+* issue: Fix the Back button and the default value for the UPS location
+* feature: Add a UPS top tab holding the Fleet and UPS Dashboards, guarded by a new "View UPS Dashboards" realm; UPSes are opened from the Fleet Dashboard's UPSes card and managed from Console > Management > UPSes, and old `upses.php?action=view`/`dashboard` links redirect to the tab
+* feature: Introduce the Fleet Dashboard and per-UPS Dashboards built on Cacti's Card API, with gauges, min/avg/max bullet charts from the UPS's RRD files, the UPS's graphs, sortable tables, in-place timespan changes and auto-refresh through Cacti's page timer
+* feature: Add a Site dropdown to the Fleet Dashboard that scopes every card to the UPSes of one Site (or those without a Site) and is remembered per user
+* feature: Add support for monitoring UPSes through Network UPS Tools (NUT), including NUT TLS with self-signed certificates
+* feature: Switch from using apcaccess to a native sockets based TCP client for apcupsd targets
 * feature: Estimate each UPS's power draw as nominal power x load % for UPSes that do not report real wattage
 * feature: Add a per-UPS Timeout (seconds) setting, 5 by default and limited to 1-120
-* feature: Add support for monitoring UPSes through Network UPS Tools (NUT)
-* feature: Support NUT TLS using self-signed certificates
-* issue#66: Ignore non-finite RRD samples and power estimates in dashboard aggregates
-
---- 1.3.1 ---
-
-* issue#10 Fix Display Version function
-* issue#8: Edit/delete UPS issue
-* issue#9: Error: Unknown column 'ups_dipsw' in 'INSERT INTO'
-* issue: If there has been no LASTSTEST, errors appear in the Cacti Log
-* feature#2: Provide Site and Location filters when viewing UPS's
+* feature: Check UPS devices for missing graphs once a day, and on demand with `poller_apcupsd.php --graphs`, creating only graphs whose data sources return valid data and listing them in `--debug` output
+* feature: Add a "Run Graph Automation" action to the UPSes list bulk-action dropdown
+* feature: Allow Enable and Disable from the UPSes UI
+* feature: Add a Cacti Device ID (DID) column to the UPSes list
+* feature#2: Provide Site and Location filters when viewing UPSes
+* feature: Add the missing language catalogs to match Cacti's 42 locales
+* feature: Remove files listed as tombstones in `manifest.json`, and the `tests/` tree, from the plugin directory on upgrade
+* dev: Move the schema and library files into includes/
+* dev: Sync css/card-widgets.css and js/cards.js with the Cacti core Card API (Cacti/cacti#8928, Cacti/cacti#9088, Cacti/cacti#9095, Cacti/cacti#9322, Cacti/cacti#9323)
+* dev: PHPStan level 8 typing pass, and PHPDoc blocks for every function
+* dev: Add Pest unit, security and integration tests, and enforce patch coverage of changed lines in CI
+* dev: Validate the translation template in CI and drop source line numbers from it
+* dev: Test PHP 8.2 through 8.6 in CI, pin the database image, shared test dependencies and third-party actions, and run the CI poller with the shared runner group
+* dev: Normalize line endings to LF, refresh the README release/source compatibility and installation guidance, and move the coding agent instructions to AGENTS.md
 
 --- 1.2 ---
 

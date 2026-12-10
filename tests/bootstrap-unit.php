@@ -321,9 +321,53 @@ if (!function_exists('cacti_sizeof')) {
 	}
 }
 
+/*
+ * Realm checks by file. A file listed in $GLOBALS['__test_realm_auth'] gets
+ * that answer; otherwise $GLOBALS['__test_realm_allowed'] decides, and unset
+ * allows.
+ */
+if (!function_exists('api_user_realm_auth')) {
+	function api_user_realm_auth($filename = '') {
+		if (isset($GLOBALS['__test_realm_auth'][$filename])) {
+			return $GLOBALS['__test_realm_auth'][$filename];
+		}
+
+		return !array_key_exists('__test_realm_allowed', $GLOBALS) || !empty($GLOBALS['__test_realm_allowed']);
+	}
+}
+
+// Device permissions: the ids in $GLOBALS['__test_allowed_devices'], or every device when unset.
+if (!function_exists('is_device_allowed')) {
+	function is_device_allowed($device_id, $user_id = 0) {
+		return !isset($GLOBALS['__test_allowed_devices']) || in_array((int) $device_id, $GLOBALS['__test_allowed_devices'], true);
+	}
+}
+
+// Bulk device permissions over an 'h.id IN (...)' condition, each call recorded in $GLOBALS['__test_allowed_devices_calls'].
+if (!function_exists('get_allowed_devices')) {
+	function get_allowed_devices($sql_where = '', $sql_order = 'description', $sql_limit = '', &$total_rows = 0, $user_id = 0, $device_id = 0) {
+		$GLOBALS['__test_allowed_devices_calls'][] = $sql_where;
+
+		preg_match_all('/\\d+/', $sql_where, $ids);
+
+		$rows = [];
+
+		foreach ($ids[0] as $id) {
+			if (is_device_allowed((int) $id)) {
+				$rows[] = ['id' => $id];
+			}
+		}
+
+		$total_rows = count($rows);
+
+		return $rows;
+	}
+}
+
+// Realms by id: the answer in $GLOBALS['__test_realms'], or allowed when unset.
 if (!function_exists('is_realm_allowed')) {
 	function is_realm_allowed($realm) {
-		return true;
+		return $GLOBALS['__test_realms'][(int) $realm] ?? true;
 	}
 }
 

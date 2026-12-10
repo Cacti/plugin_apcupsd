@@ -82,8 +82,11 @@ function apcupsd_setup_tab_hooks(): void {
 
 /**
  * Registers the realm guarding the apcupsd.php dashboards. When the realm is
- * new, every user and user group already allowed to manage UPSes is granted it
- * too, so nobody loses the dashboards they could open from upses.php before.
+ * new, it is granted to Cacti's administrator account and to every user and
+ * user group already allowed to manage UPSes, so nobody loses the dashboards
+ * they could open from upses.php before. It is registered without core's
+ * admin flag, which would also grant it to whichever user's request happened
+ * to run the upgrade.
  *
  * @return void
  */
@@ -95,7 +98,7 @@ function apcupsd_setup_viewer_realm(): void {
 
 	$existed = (int) db_fetch_cell_prepared($realm_sql, ['apcupsd', 'apcupsd.php']) > 0;
 
-	api_plugin_register_realm('apcupsd', 'apcupsd.php', __('View UPS Dashboards', 'apcupsd'), 1);
+	api_plugin_register_realm('apcupsd', 'apcupsd.php', __('View UPS Dashboards', 'apcupsd'), 0);
 
 	if ($existed) {
 		return;
@@ -108,7 +111,15 @@ function apcupsd_setup_viewer_realm(): void {
 		return;
 	}
 
+	$admin = (int) read_config_option('admin_user');
+
 	// Plugin realms are stored in the auth tables offset by 100.
+	if ($admin > 0) {
+		db_execute_prepared('INSERT IGNORE INTO user_auth_realm (realm_id, user_id)
+			VALUES (?, ?)',
+			[$viewer + 100, $admin]);
+	}
+
 	db_execute_prepared('INSERT IGNORE INTO user_auth_realm (realm_id, user_id)
 		SELECT ?, user_id
 		FROM user_auth_realm
@@ -172,8 +183,9 @@ function plugin_apcupsd_upgrade(): bool {
  * the stored version is only advanced once apcupsd_upgrade_tables()
  * reports success, so a failed reconciliation is logged and retried on a
  * later request rather than being recorded as a completed upgrade. Only
- * runs on plugins.php/upses.php. Called from apcupsd_config_arrays() on
- * every relevant page load.
+ * runs on plugins.php/upses.php: apcupsd.php is guarded by the realm the
+ * upgrade registers, which Cacti has already checked by the time this runs.
+ * Called from apcupsd_config_arrays() on every relevant page load.
  *
  * @return void
  *
@@ -188,7 +200,7 @@ function plugin_apcupsd_upgrade(): bool {
 function apcupsd_check_upgrade(): void {
 	global $config, $database_default;
 
-	$files = ['plugins.php', 'upses.php', 'apcupsd.php'];
+	$files = ['plugins.php', 'upses.php'];
 
 	if (isset($_SERVER['PHP_SELF']) && !in_array(basename($_SERVER['PHP_SELF']), $files, true)) {
 		return;
@@ -357,7 +369,7 @@ function apcupsd_config_arrays(): void {
 
 	if (function_exists('auth_augment_roles')) {
 		auth_augment_roles(__('Normal User'), ['apcupsd.php']);
-		auth_augment_roles(__('System Administration'), ['upses.php']);
+		auth_augment_roles(__('System Administration'), ['upses.php', 'apcupsd.php']);
 	}
 
 	apcupsd_check_upgrade();

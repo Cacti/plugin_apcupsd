@@ -75,7 +75,7 @@ it('gives Normal Users the dashboards and System Administrators UPS management',
 
 	expect($GLOBALS['__test_augmented_roles'])->toBe(array(
 		array('Normal User', array('apcupsd.php')),
-		array('System Administration', array('upses.php')),
+		array('System Administration', array('upses.php', 'apcupsd.php')),
 	));
 });
 

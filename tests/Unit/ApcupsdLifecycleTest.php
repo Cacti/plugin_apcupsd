@@ -76,14 +76,17 @@ it('drops both plugin tables on uninstall', function () {
 	expect($drops)->toHaveCount(2);
 });
 
-it('skips the version check on pages that do not need it', function () {
-	$_SERVER['PHP_SELF'] = '/graphs.php';
+it('skips the version check on pages that do not need it', function (string $page) {
+	$_SERVER['PHP_SELF'] = $page;
 
 	apcupsd_check_upgrade();
 
 	expect($GLOBALS['__test_db_calls'])->toBeEmpty();
 	expect($GLOBALS['__test_enabled_hooks_calls'])->toBeEmpty();
-});
+})->with([
+	'another page'                                => '/graphs.php',
+	'the dashboards, guarded by the realm it adds' => '/plugins/apcupsd/apcupsd.php',
+]);
 
 it('re-enables hooks and updates plugin_config when the version drifts', function () {
 	apcupsd_test_mock_db('db_fetch_cell_prepared', 'plugin_config', '0.0.0');

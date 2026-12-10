@@ -111,3 +111,20 @@ describe('NUT error messages', function () {
 		expect(apcupsd_nut_error('ERR', 'ups1'))->toBe('The NUT server reported an error: ERR');
 	});
 });
+
+describe('translation catalogs', function () {
+	it('have no run of three percent signs, which renders a stray percent sign', function () {
+		$found = [];
+
+		foreach (array_merge(glob(__DIR__ . '/../../locales/po/*.po'), [__DIR__ . '/../../locales/po/cacti.pot']) as $catalog) {
+			foreach (file($catalog) as $number => $line) {
+				// Previous-msgid (#|) comments are Weblate history, not shown text.
+				if (!str_starts_with($line, '#|') && str_contains($line, '%%%')) {
+					$found[] = basename($catalog) . ':' . ($number + 1);
+				}
+			}
+		}
+
+		expect($found)->toBe([]);
+	});
+});

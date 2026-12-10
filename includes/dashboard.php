@@ -78,17 +78,64 @@ if (!function_exists('apcupsd_dashboard_ups_exists')) {
 	 *
 	 * @param int $ups_id The apcupsd_ups id to test.
 	 *
-	 * @return bool True when the UPS exists.
+	 * @return bool True when the UPS exists and the user may see it.
 	 */
 	function apcupsd_dashboard_ups_exists($ups_id): bool {
 		if ((int) $ups_id <= 0) {
 			return false;
 		}
 
+		$allowed = apcupsd_dashboard_allowed_sql();
+
 		return db_fetch_cell_prepared('SELECT COUNT(*)
-			FROM apcupsd_ups
-			WHERE id = ?',
+			FROM apcupsd_ups AS ups
+			WHERE ups.id = ?' . ($allowed !== '' ? ' AND ' . $allowed : ''),
 			[(int) $ups_id]) > 0;
+	}
+}
+
+if (!function_exists('apcupsd_dashboard_allowed_sql')) {
+	/**
+	 * The condition (over the `ups` alias) limiting the dashboards to the UPSes
+	 * the current user may see, or '' when the user sees every UPS. A user who
+	 * may manage UPSes already sees all of them on the UPSes page, so the
+	 * dashboards are not narrowed for them. Anyone else sees only the UPSes whose
+	 * Cacti Device Cacti's device permissions allow; a UPS without a Device yet
+	 * is left out. The UPS devices are checked in one get_allowed_devices()
+	 * call rather than one permission lookup per UPS. The answer is kept for
+	 * the request in
+	 * $GLOBALS['apcupsd_dashboard_allowed_sql'], which unit tests unset.
+	 *
+	 * @return string The condition; built from integers only, safe to embed.
+	 */
+	function apcupsd_dashboard_allowed_sql(): string {
+		if (!isset($GLOBALS['apcupsd_dashboard_allowed_sql'])) {
+			$sql = '';
+
+			if (!api_user_realm_auth('upses.php')) {
+				$allowed = [];
+				$hosts   = db_fetch_assoc('SELECT DISTINCT host_id
+					FROM apcupsd_ups
+					WHERE host_id > 0');
+				$ids     = array_map('intval', array_column(is_array($hosts) ? $hosts : [], 'host_id'));
+
+				if (cacti_sizeof($ids)) {
+					$total = 0;
+
+					foreach (get_allowed_devices('h.id IN (' . implode(', ', $ids) . ')', 'description', '', $total) as $device) {
+						$allowed[] = (int) $device['id'];
+					}
+
+					sort($allowed);
+				}
+
+				$sql = cacti_sizeof($allowed) ? 'ups.host_id IN (' . implode(', ', $allowed) . ')' : '1=0';
+			}
+
+			$GLOBALS['apcupsd_dashboard_allowed_sql'] = $sql;
+		}
+
+		return $GLOBALS['apcupsd_dashboard_allowed_sql'];
 	}
 }
 
@@ -147,12 +194,14 @@ if (!function_exists('apcupsd_dashboard_ups')) {
 		$ups_id = (int) $ups_id;
 
 		if (!array_key_exists($ups_id, $cache)) {
+			$allowed = apcupsd_dashboard_allowed_sql();
+
 			$row = db_fetch_row_prepared('SELECT ups.*, stats.*, host.description AS host_description,
 				host.status AS host_status, host.disabled AS host_disabled
 				FROM apcupsd_ups AS ups
 				LEFT JOIN apcupsd_ups_stats AS stats ON stats.ups_id = ups.id
 				LEFT JOIN host ON host.id = ups.host_id
-				WHERE ups.id = ?',
+				WHERE ups.id = ?' . ($allowed !== '' ? ' AND ' . $allowed : ''),
 				[$ups_id]);
 
 			$cache[$ups_id] = is_array($row) ? $row : [];
@@ -2002,10 +2051,12 @@ if (!function_exists('apcupsd_dashboard')) {
 		print '<label class="ccToolbarLabel" for="apcupsd_dashboard_ups">' . __esc('UPS', 'apcupsd') . '</label>';
 		print '<select id="apcupsd_dashboard_ups" class="apcupsdDashUps">';
 
-		$upses = db_fetch_assoc("SELECT id, name
-			FROM apcupsd_ups
-			WHERE name != ''
-			ORDER BY name");
+		$allowed = apcupsd_dashboard_allowed_sql();
+
+		$upses = db_fetch_assoc("SELECT ups.id, ups.name
+			FROM apcupsd_ups AS ups
+			WHERE ups.name != ''" . ($allowed !== '' ? ' AND ' . $allowed : '') . '
+			ORDER BY ups.name');
 
 		if (cacti_sizeof($upses)) {
 			foreach ($upses as $row) {
@@ -2156,7 +2207,8 @@ if (!function_exists('apcupsd_fleet_resolve_site')) {
 
 if (!function_exists('apcupsd_fleet_scope')) {
 	/**
-	 * The UPS condition (over the `ups` alias) and bound values for a Site scope.
+	 * The UPS condition (over the `ups` alias) and bound values for a Site scope,
+	 * limited to the UPSes the user may see (apcupsd_dashboard_allowed_sql()).
 	 * The "No Site" scope also takes in UPSes whose Site was deleted, matching
 	 * the picker, since deleting a Site does not clear plugin assignments.
 	 *
@@ -2166,14 +2218,20 @@ if (!function_exists('apcupsd_fleet_scope')) {
 	 */
 	function apcupsd_fleet_scope(int $site): array {
 		if ($site < 0) {
-			return ['1=1', []];
+			$scope = ['1=1', []];
+		} elseif ($site === 0) {
+			$scope = ['(ups.site_id = 0 OR NOT EXISTS (SELECT 1 FROM sites AS fs WHERE fs.id = ups.site_id))', []];
+		} else {
+			$scope = ['ups.site_id = ?', [$site]];
 		}
 
-		if ($site === 0) {
-			return ['(ups.site_id = 0 OR NOT EXISTS (SELECT 1 FROM sites AS fs WHERE fs.id = ups.site_id))', []];
+		$allowed = apcupsd_dashboard_allowed_sql();
+
+		if ($allowed !== '') {
+			$scope[0] = ($scope[0] === '1=1' ? '' : $scope[0] . ' AND ') . $allowed;
 		}
 
-		return ['ups.site_id = ?', [$site]];
+		return $scope;
 	}
 }
 
@@ -2186,12 +2244,14 @@ if (!function_exists('apcupsd_fleet_site_options')) {
 	 */
 	function apcupsd_fleet_site_options(): array {
 		$options = [-1 => __('All Sites', 'apcupsd')];
+		$allowed = apcupsd_dashboard_allowed_sql();
 
 		$rows = db_fetch_assoc('SELECT DISTINCT ups.site_id, s.name
 			FROM apcupsd_ups AS ups
 			LEFT JOIN sites AS s
 				ON s.id = ups.site_id
-			ORDER BY s.name');
+			' . ($allowed !== '' ? 'WHERE ' . $allowed . '
+			' : '') . 'ORDER BY s.name');
 
 		$unassigned = false;
 
@@ -2438,7 +2498,8 @@ if (!function_exists('apcupsd_fleet_rrd_stats')) {
 			WHERE ups.enabled = 'on' AND ups.host_id > 0 AND $where",
 			$params);
 
-		$sig = $metric_key . '|' . (int) floor((int) $start / 60) . '|' . (int) floor((int) $end / 60) . '|' . $site . '|' . $scope;
+		// The scope condition carries the user's permitted UPSes, so a permission change starts a fresh entry.
+		$sig = $metric_key . '|' . (int) floor((int) $start / 60) . '|' . (int) floor((int) $end / 60) . '|' . $site . '|' . $scope . '|' . hash('sha256', serialize([$where, $params]));
 
 		if (isset($_SESSION['apcupsd_fleet_rrd_cache'][$sig]['stats'], $_SESSION['apcupsd_fleet_rrd_cache'][$sig]['expires'])
 			&& (int) $_SESSION['apcupsd_fleet_rrd_cache'][$sig]['expires'] > time()) {

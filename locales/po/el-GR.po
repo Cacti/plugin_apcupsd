@@ -610,10 +610,9 @@ msgid "Max battery runtime (TIMEOUT) after which system is shutdown"
 msgstr "Μέγιστος χρόνος λειτουργίας μπαταρίας (TIMEOUT) μετά τον οποίο το σύστημα τερματίζεται"
 
 #: includes/field_maps.php
-#, fuzzy, no-php-format
-#| msgid "Min battery charge %%% (BCHARGE) required for system shutdown"
+#, no-php-format
 msgid "Min battery charge %% (BCHARGE) required for system shutdown"
-msgstr "Απαιτείται ελάχιστη φόρτιση μπαταρίας %%% (BCHARGE) για τον τερματισμό λειτουργίας του συστήματος"
+msgstr "Απαιτείται ελάχιστη φόρτιση μπαταρίας %% (BCHARGE) για τον τερματισμό λειτουργίας του συστήματος"
 
 #: includes/field_maps.php
 msgid "Min (observed) input line voltage since apcupsd started"
@@ -664,10 +663,9 @@ msgid "Fault register 3 in hex"
 msgstr "Καταχωρητής σφαλμάτων 3 σε εξάγωνο"
 
 #: includes/field_maps.php
-#, fuzzy, no-php-format
-#| msgid "Battery charge %%% required after power off to restore power"
+#, no-php-format
 msgid "Battery charge %% required after power off to restore power"
-msgstr "Απαιτείται φόρτιση μπαταρίας %%% rμετά την απενεργοποίηση για επαναφορά της τροφοδοσίας"
+msgstr "Απαιτείται φόρτιση μπαταρίας %% μετά την απενεργοποίηση για επαναφορά της τροφοδοσίας"
 
 #: includes/field_maps.php
 msgid "Date and time of last self test since apcupsd startup"

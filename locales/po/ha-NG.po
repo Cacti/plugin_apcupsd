@@ -581,10 +581,9 @@ msgid "Max battery runtime (TIMEOUT) after which system is shutdown"
 msgstr "Mafi yawan lokacin aikin baturi (TIMEOUT) wanda bayan shi za a kashe tsarin"
 
 #: includes/field_maps.php
-#, fuzzy, no-php-format
-#| msgid "Min battery charge %%% (BCHARGE) required for system shutdown"
+#, no-php-format
 msgid "Min battery charge %% (BCHARGE) required for system shutdown"
-msgstr "Mafi ƙarancin cajin baturi %%% (BCHARGE) da ake buƙata don kashe tsarin"
+msgstr "Mafi ƙarancin cajin baturi %% (BCHARGE) da ake buƙata don kashe tsarin"
 
 #: includes/field_maps.php
 msgid "Min (observed) input line voltage since apcupsd started"
@@ -635,10 +634,9 @@ msgid "Fault register 3 in hex"
 msgstr "Rijistar matsala 3 a cikin hex"
 
 #: includes/field_maps.php
-#, fuzzy, no-php-format
-#| msgid "Battery charge %%% required after power off to restore power"
+#, no-php-format
 msgid "Battery charge %% required after power off to restore power"
-msgstr "Cajin baturi %%% da ake buƙata bayan kashe wuta don dawo da wutar lantarki"
+msgstr "Cajin baturi %% da ake buƙata bayan kashe wuta don dawo da wutar lantarki"
 
 #: includes/field_maps.php
 msgid "Date and time of last self test since apcupsd startup"

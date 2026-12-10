@@ -581,10 +581,9 @@ msgid "Max battery runtime (TIMEOUT) after which system is shutdown"
 msgstr "Waqtiga shaqada bateriga ugu badan (TIMEOUT) oo ka dib nidaamka la daminayo"
 
 #: includes/field_maps.php
-#, fuzzy, no-php-format
-#| msgid "Min battery charge %%% (BCHARGE) required for system shutdown"
+#, no-php-format
 msgid "Min battery charge %% (BCHARGE) required for system shutdown"
-msgstr "Dabka bateriga ugu yar %%% (BCHARGE) ee loo baahan yahay daminta nidaamka"
+msgstr "Dabka bateriga ugu yar %% (BCHARGE) ee loo baahan yahay daminta nidaamka"
 
 #: includes/field_maps.php
 msgid "Min (observed) input line voltage since apcupsd started"
@@ -635,10 +634,9 @@ msgid "Fault register 3 in hex"
 msgstr "Diiwaanka cilladda 3 ee nidaamka hex"
 
 #: includes/field_maps.php
-#, fuzzy, no-php-format
-#| msgid "Battery charge %%% required after power off to restore power"
+#, no-php-format
 msgid "Battery charge %% required after power off to restore power"
-msgstr "Dabka bateriga %%% ee loo baahan yahay daminta ka dib si korontada loo soo celiyo"
+msgstr "Dabka bateriga %% ee loo baahan yahay daminta ka dib si korontada loo soo celiyo"
 
 #: includes/field_maps.php
 msgid "Date and time of last self test since apcupsd startup"

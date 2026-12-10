@@ -385,13 +385,30 @@ describe('NUT TLS trust options', function () {
 		expect($options['verify_peer_name'])->toBeTrue();
 	});
 
-	it('only turns verification off when self-signed certificates are explicitly allowed', function () {
-		$options = apcupsd_nut_ssl_options('nut.example.com', '/etc/nut/upsd.pem', true);
+	it('pins a self-signed certificate by its fingerprint in place of chain verification', function () {
+		$options = apcupsd_nut_ssl_options('nut.example.com', '/etc/nut/upsd.pem', true, str_repeat('ab', 32));
 
 		expect($options['verify_peer'])->toBeFalse();
 		expect($options['verify_peer_name'])->toBeFalse();
 		expect($options['allow_self_signed'])->toBeTrue();
+		expect($options['peer_fingerprint'])->toBe(['sha256' => str_repeat('ab', 32)]);
 		expect($options)->not->toHaveKey('cafile');
+		expect(apcupsd_nut_ssl_options('nut.example.com'))->not->toHaveKey('peer_fingerprint');
+	});
+
+	it('reads a SHA-256 fingerprint as openssl prints it or as bare hex', function () {
+		$hex = str_repeat('0a', 32);
+
+		expect(apcupsd_nut_fingerprint('sha256 Fingerprint=' . strtoupper(implode(':', str_split($hex, 2)))))->toBe($hex);
+		expect(apcupsd_nut_fingerprint(' ' . $hex . ' '))->toBe($hex);
+		expect(apcupsd_nut_fingerprint(''))->toBe('');
+		expect(apcupsd_nut_fingerprint(str_repeat('0a', 20)))->toBeNull();
+		expect(apcupsd_nut_fingerprint(str_repeat('zz', 32)))->toBeNull();
+	});
+
+	it('refuses a self-signed certificate that is not pinned, before connecting', function () {
+		expect(apcupsd_nut_query('127.0.0.1', 1, 'ups', '', '', true, 1, '', true)['error'])->toContain('needs its SHA-256 fingerprint');
+		expect(apcupsd_nut_query('127.0.0.1', 1, 'ups', '', '', true, 1, '', true, 'not a fingerprint')['error'])->toContain('needs its SHA-256 fingerprint');
 	});
 
 	it('refuses an unreadable or unsafe CA file before connecting', function () {
@@ -402,7 +419,7 @@ describe('NUT TLS trust options', function () {
 
 	it('ignores the CA file when TLS is off or self-signed certificates are allowed', function () {
 		expect(apcupsd_nut_query('127.0.0.1', 1, 'ups', '', '', false, 1, '/nonexistent/ca.pem')['error'])->toContain('Unable to connect');
-		expect(apcupsd_nut_query('127.0.0.1', 1, 'ups', '', '', true, 1, '/nonexistent/ca.pem', true)['error'])->toContain('Unable to connect');
+		expect(apcupsd_nut_query('127.0.0.1', 1, 'ups', '', '', true, 1, '/nonexistent/ca.pem', true, str_repeat('ab', 32))['error'])->toContain('Unable to connect');
 	});
 });
 
@@ -450,6 +467,30 @@ describe('NUT socket layer', function () {
 		$result = apcupsd_nut_query_stream($client, 'nut.example.com', 'ups', 'monitor', 'pw', true, 2);
 
 		expect($result['error'])->toContain('TLS negotiation');
+
+		fclose($client);
+		fclose($server);
+	});
+
+	it('refuses to start TLS over plain-text bytes sent after the STARTTLS reply', function () use ($pair) {
+		[$client, $server] = $pair(['OK STARTTLS', 'OK']);
+
+		$result = apcupsd_nut_query_stream($client, 'nut.example.com', 'ups', 'monitor', 'pw', true, 2);
+
+		stream_set_blocking($server, false);
+
+		expect($result['error'])->toContain('TLS negotiation');
+		expect((string) stream_get_contents($server))->toBe("STARTTLS\n");
+
+		fclose($client);
+		fclose($server);
+	});
+
+	it('leaves the stream untouched when bytes are pending, instead of handshaking over them', function () use ($pair) {
+		[$client, $server] = $pair(['injected']);
+
+		expect(apcupsd_nut_starttls($client, microtime(true) + 2, "OK\n"))->toBeFalse();
+		expect(fgets($client))->toBe("injected\n");
 
 		fclose($client);
 		fclose($server);
