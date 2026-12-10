@@ -78,6 +78,15 @@ describe('device rights for the UPS form and bulk actions', function () {
 	});
 });
 
+describe('linked device inputs', function () {
+	$stored = ['type_id' => '1', 'hostname' => 'ups1.example', 'port' => '3551', 'timeout' => '5'];
+
+	it('lists the settings the poller copies onto the device that the form changed', function () use ($stored) {
+		expect(apcupsd_device_inputs_changed(['type_id' => '1', 'hostname' => 'evil.example', 'port' => 161, 'timeout' => 5], $stored))->toBe(['hostname', 'port'])
+			->and(apcupsd_device_inputs_changed(['type_id' => '1', 'hostname' => 'ups1.example', 'port' => 3551, 'timeout' => 5], $stored))->toBe([]);
+	});
+});
+
 describe('stored UPS secrets', function () {
 	$stored = ['nut_password' => 'nutpw', 'snmp_password' => 'authpw', 'snmp_priv_passphrase' => 'privpw'];
 
@@ -113,7 +122,10 @@ describe('UPSes page hardening', function () {
 		expect($page)->toContain("\$device_rights = \$save['host_id'] > 0 && apcupsd_user_can_edit_device((int) \$save['host_id']);")
 			->and($page)->toContain('if ($device_rights && cacti_sizeof($host)) {')
 			->and($page)->toContain('apcupsd_apply_device_state(apcupsd_editable_host_ids(apcupsd_linked_host_ids($selected_items)));')
-			->and($page)->toContain('if ($host_id > 0 && !is_device_allowed($host_id)) {');
+			->and($page)->toContain('if ($host_id > 0 && !is_device_allowed($host_id)) {')
+			->and($page)->toContain('$locked = apcupsd_device_inputs_changed($save, $stored);')
+			->and($page)->toContain("raise_message('apcupsd_automation_denied',")
+			->and($page)->toContain("\$fields_ups_edit[\$secret]['default'] = '';");
 	});
 
 	it('offers only the locations of devices the user may see, and never sends saved secrets to the browser', function () use ($page) {

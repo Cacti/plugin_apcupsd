@@ -226,7 +226,7 @@ $fields_ups_edit = [
 		'description'   => __('Required with Allow Self-Signed Certificate.  The SHA-256 fingerprint of the NUT server\'s certificate, as printed by "openssl x509 -noout -fingerprint -sha256 -in upsd.pem".', 'apcupsd'),
 		'value'         => '|arg1:nut_tls_fingerprint|',
 		'size'          => '100',
-		'max_length'    => '100'
+		'max_length'    => '128'
 	],
 	'host_snmp_head' => [
 		'method'        => 'spacer',
@@ -417,7 +417,7 @@ function form_save(): void {
 		$save['snmp_timeout']         = form_input_validate(get_nfilter_request_var('snmp_timeout'), 'snmp_timeout', '', true, 3);
 
 		// The edit form does not send saved secrets back to the browser, so a blank one keeps what is stored.
-		$stored = !empty($save['id']) ? db_fetch_row_prepared('SELECT host_id, nut_username, nut_password, snmp_password, snmp_priv_passphrase
+		$stored = !empty($save['id']) ? db_fetch_row_prepared('SELECT host_id, type_id, hostname, port, timeout, nut_username, nut_password, snmp_password, snmp_priv_passphrase
 			FROM apcupsd_ups
 			WHERE id = ?',
 			[$save['id']]) : [];
@@ -432,6 +432,19 @@ function form_save(): void {
 		if ($save['host_id'] > 0 && (int) $save['host_id'] !== (int) ($stored['host_id'] ?? 0) && !$device_rights) {
 			form_input_validate('', 'host_id', '^$', false, 3);
 			raise_message('apcupsd_host_denied', __('You do not have permission to edit that Cacti Device, so the UPS cannot be linked to it.', 'apcupsd'), MESSAGE_LEVEL_ERROR);
+		}
+
+		// The poller copies a linked UPS's type, host, port and timeout onto its device's availability check
+		if ($save['host_id'] > 0 && !$device_rights) {
+			$locked = apcupsd_device_inputs_changed($save, $stored);
+
+			foreach ($locked as $column) {
+				form_input_validate('', $column === 'hostname' && $save['type_id'] == 2 ? 'snmp_hostname' : $column, '^$', false, 3);
+			}
+
+			if (cacti_sizeof($locked)) {
+				raise_message('apcupsd_host_locked', __('You do not have permission to edit this UPS\'s Cacti Device, so its type, hostname, port and timeout cannot be changed.', 'apcupsd'), MESSAGE_LEVEL_ERROR);
+			}
 		}
 
 		if ($save['host_id'] > 0) {
@@ -679,6 +692,7 @@ function run_graph_automation(array $ups_ids): void {
 
 	$ran     = 0;
 	$skipped = 0;
+	$denied  = 0;
 	$lost    = false;
 
 	try {
@@ -690,7 +704,7 @@ function run_graph_automation(array $ups_ids): void {
 				[(int) $ups_id]);
 
 			if ($host_id > 0 && !is_device_allowed($host_id)) {
-				$skipped++;
+				$denied++;
 			} elseif ($host_id > 0) {
 				// The lock expired and was retired, so another process may be creating graphs now
 				if (!apcupsd_graph_lock_renew()) {
@@ -712,12 +726,16 @@ function run_graph_automation(array $ups_ids): void {
 
 	if ($lost) {
 		raise_message('apcupsd_automation', __('Graph Automation stopped after %d UPS(es) because it ran too long and another graph check may have started.  Please run it again for the rest.', $ran, 'apcupsd'), MESSAGE_LEVEL_WARN);
-	} elseif ($ran === 0) {
+	} elseif ($ran === 0 && $skipped > 0) {
 		raise_message('apcupsd_automation', __('None of the selected UPSes has a Cacti Device yet, so Graph Automation was not run.  A device is created on the first successful poll.', 'apcupsd'), MESSAGE_LEVEL_WARN);
 	} elseif ($skipped > 0) {
 		raise_message('apcupsd_automation', __('Graph Automation was run for %d UPS(es).  %d UPS(es) have no Cacti Device yet and were skipped.', $ran, $skipped, 'apcupsd'), MESSAGE_LEVEL_WARN);
-	} else {
+	} elseif ($ran > 0) {
 		raise_message('apcupsd_automation', __('Graph Automation was run for %d UPS(es).', $ran, 'apcupsd'), MESSAGE_LEVEL_INFO);
+	}
+
+	if ($denied > 0) {
+		raise_message('apcupsd_automation_denied', __('%d UPS(es) were skipped because you do not have permission to their Cacti Device.', $denied, 'apcupsd'), MESSAGE_LEVEL_WARN);
 	}
 }
 
@@ -1024,6 +1042,9 @@ function ups_edit(): void {
 	if (cacti_sizeof($ups)) {
 		foreach (['nut_password', 'snmp_password', 'snmp_priv_passphrase'] as $secret) {
 			$ups[$secret] = '';
+
+			// Cacti fills an empty field from its default, the global SNMP credentials
+			$fields_ups_edit[$secret]['default'] = '';
 
 			$fields_ups_edit[$secret]['description'] = ($fields_ups_edit[$secret]['description'] ?? '') . ' ' . __('Leave blank to keep the saved value.', 'apcupsd');
 		}

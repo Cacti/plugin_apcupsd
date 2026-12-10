@@ -547,6 +547,28 @@ function apcupsd_keep_stored_secrets(array $save, array $stored): array {
 }
 
 /**
+ * The UPS settings that the poller copies onto a linked device's availability
+ * check (see apcupsd_upgrade_host_availability()) and that the edit form
+ * changes. Without the rights to edit the device they must stay as stored.
+ *
+ * @param array<string, mixed> $save   The values being saved.
+ * @param array<string, mixed> $stored The UPS's stored row.
+ *
+ * @return array<int, string> The changed columns.
+ */
+function apcupsd_device_inputs_changed(array $save, array $stored): array {
+	$changed = [];
+
+	foreach (['type_id', 'hostname', 'port', 'timeout'] as $column) {
+		if ((string) ($save[$column] ?? '') !== (string) ($stored[$column] ?? '')) {
+			$changed[] = $column;
+		}
+	}
+
+	return $changed;
+}
+
+/**
  * Whether the current user may change a Cacti Device through the plugin:
  * linking a UPS to it, copying the UPS's settings onto it, enabling or
  * disabling it, or running its graph automation. That needs the same realm
