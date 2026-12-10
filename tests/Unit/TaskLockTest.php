@@ -312,18 +312,28 @@ describe('process registry helper', function () {
 
 	it('renews only the row it won, by id, and nothing once it is released', function () {
 		task_lock_registry();
+		apcupsd_test_mock_db('db_fetch_cell_prepared', 'FROM processes', '1');
 
-		expect(apcupsd_task_lock('graphs', 0, 0, 600))->toBeTrue();
+		expect(apcupsd_task_lock('graphs', 0, 0, 600))->toBeTrue()
+			->and(apcupsd_task_renew('graphs', 0))->toBeTrue();
 
-		apcupsd_task_renew('graphs', 0);
 		apcupsd_task_unlock('graphs', 0);
-		apcupsd_task_renew('graphs', 0);
+
+		expect(apcupsd_task_renew('graphs', 0))->toBeFalse();
 
 		$renewed = task_lock_db_calls('UPDATE processes');
 
 		expect($renewed)->toHaveCount(1)
 			->and($renewed[0]['sql'])->toContain('SET started = NOW()')
 			->and($renewed[0]['params'])->toBe([77, 'apcupsd', 'graphs', 0]);
+	});
+
+	it('reports a lost task when its entry expired and was retired', function () {
+		task_lock_registry();
+		apcupsd_test_mock_db('db_fetch_cell_prepared', 'FROM processes', '0');
+
+		expect(apcupsd_task_lock('graphs', 0, 0, 600))->toBeTrue()
+			->and(apcupsd_task_renew('graphs', 0))->toBeFalse();
 	});
 
 	it('takes the id of its own winning insert instead of reading the row back', function () {
@@ -383,11 +393,46 @@ describe('graph creation lock on the process registry', function () {
 	it('renews the graphs task before each UPS it checks', function () {
 		task_lock_registry();
 		task_lock_named('1', fn () => [['id' => '5'], ['id' => '6']]);
+		apcupsd_test_mock_db('db_fetch_cell_prepared', 'FROM processes', '1');
 		apcupsd_test_mock_db('db_fetch_assoc_prepared', 'FROM graph_templates AS gt', []);
 
-		expect(task_lock_run_check(true)[1])->toBeNull()
+		expect(task_lock_run_check(true)[0]['devices'])->toBe(2)
 			->and(task_lock_db_calls('UPDATE processes'))->toHaveCount(2)
 			->and(task_lock_released())->toBe([[77, 'apcupsd', 'graphs', 0]]);
+	});
+
+	it('stops creating graphs once the graphs task is lost, also between the templates of one device', function () {
+		task_lock_registry();
+		task_lock_named('1', fn () => [['id' => '5'], ['id' => '6']]);
+		$GLOBALS['__test_renewals'] = 0;
+		// Held for the first device, lost before its first template.
+		apcupsd_test_mock_db('db_fetch_cell_prepared', 'FROM processes', fn () => ++$GLOBALS['__test_renewals'] === 1 ? '1' : '0');
+		apcupsd_test_mock_db('db_fetch_assoc_prepared', 'FROM graph_templates AS gt', [['id' => '9', 'name' => 'UPS Load']]);
+
+		[$result] = task_lock_run_check(true);
+
+		expect($result['devices'])->toBe(1)
+			->and($result['created'])->toBe(0)
+			->and(task_lock_db_calls('UPDATE processes'))->toHaveCount(2)
+			->and($GLOBALS['__test_cacti_log'])->toContain('WARNING: The UPS graph creation lock expired and may be held by another process, so graph creation stopped');
+
+		unset($GLOBALS['__test_renewals']);
+	});
+
+	it('stops before the next UPS once the graphs task is lost', function () {
+		task_lock_registry();
+		task_lock_named('1', fn () => [['id' => '5'], ['id' => '6']]);
+		$GLOBALS['__test_renewals'] = 0;
+		apcupsd_test_mock_db('db_fetch_cell_prepared', 'FROM processes', fn () => ++$GLOBALS['__test_renewals'] === 1 ? '1' : '0');
+		apcupsd_test_mock_db('db_fetch_assoc_prepared', 'FROM graph_templates AS gt', []);
+
+		expect(task_lock_run_check(true)[0]['devices'])->toBe(1);
+
+		unset($GLOBALS['__test_renewals']);
+	});
+
+	it('needs no renewal of a named lock', function () {
+		expect(apcupsd_graph_lock_renew())->toBeTrue();
 	});
 
 	it('skips the poller check after the same wait while another process holds the task', function (bool $forced, int $wait) {

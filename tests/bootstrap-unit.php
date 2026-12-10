@@ -343,6 +343,27 @@ if (!function_exists('is_device_allowed')) {
 	}
 }
 
+// Bulk device permissions over an 'h.id IN (...)' condition, each call recorded in $GLOBALS['__test_allowed_devices_calls'].
+if (!function_exists('get_allowed_devices')) {
+	function get_allowed_devices($sql_where = '', $sql_order = 'description', $sql_limit = '', &$total_rows = 0, $user_id = 0, $device_id = 0) {
+		$GLOBALS['__test_allowed_devices_calls'][] = $sql_where;
+
+		preg_match_all('/\\d+/', $sql_where, $ids);
+
+		$rows = [];
+
+		foreach ($ids[0] as $id) {
+			if (is_device_allowed((int) $id)) {
+				$rows[] = ['id' => $id];
+			}
+		}
+
+		$total_rows = count($rows);
+
+		return $rows;
+	}
+}
+
 // Realms by id: the answer in $GLOBALS['__test_realms'], or allowed when unset.
 if (!function_exists('is_realm_allowed')) {
 	function is_realm_allowed($realm) {

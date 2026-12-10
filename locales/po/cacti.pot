@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Cacti \n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-10 17:06-0500\n"
+"POT-Creation-Date: 2026-12-10 17:13-0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: Cacti Developers <developers@cacti.net>>\n"
 "Language-Team: Cacti Developers <developers@cacti.net>\n"
@@ -1030,6 +1030,11 @@ msgstr ""
 
 #: upses.php
 msgid "A UPS graph check is running right now, so Graph Automation was not run.  Please try again in a few minutes."
+msgstr ""
+
+#: upses.php
+#, php-format
+msgid "Graph Automation stopped after %d UPS(es) because it ran too long and another graph check may have started.  Please run it again for the rest."
 msgstr ""
 
 #: upses.php

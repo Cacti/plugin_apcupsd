@@ -379,25 +379,41 @@ function apcupsd_task_lock_clock(int $usec): float {
 /**
  * Restart the timeout of a task this process holds, so a long run keeps its
  * entry while a holder that died is retired soon after it stopped renewing.
- * Only the row this process won is touched, by its id.
+ * Only the row this process won is touched, by its id. If the entry outlived
+ * its timeout and was retired, another process may hold the task now, so the
+ * caller must stop: the row is gone and false is returned. The row is read
+ * back rather than trusting the affected-row count, which is 0 for a renewal
+ * within the same second.
  *
  * @param string $task   Task name passed to apcupsd_task_lock().
  * @param int    $taskid Task id passed to apcupsd_task_lock().
  *
- * @return void
+ * @return bool Whether this process still holds the task.
  */
-function apcupsd_task_renew(string $task, int $taskid): void {
+function apcupsd_task_renew(string $task, int $taskid): bool {
 	$id = $GLOBALS['apcupsd_task_lock_ids'][$task][$taskid] ?? 0;
 
-	if ($id > 0) {
-		db_execute_prepared('UPDATE processes
-			SET started = NOW(), last_update = NOW()
-			WHERE id = ?
-			AND tasktype = ?
-			AND taskname = ?
-			AND taskid = ?',
-			[$id, 'apcupsd', $task, $taskid]);
+	if ($id <= 0) {
+		return false;
 	}
+
+	$params = [$id, 'apcupsd', $task, $taskid];
+
+	db_execute_prepared('UPDATE processes
+		SET started = NOW(), last_update = NOW()
+		WHERE id = ?
+		AND tasktype = ?
+		AND taskname = ?
+		AND taskid = ?',
+		$params);
+
+	return (int) db_fetch_cell_prepared('SELECT COUNT(*)
+		FROM processes
+		WHERE id = ?
+		AND tasktype = ?
+		AND taskname = ?
+		AND taskid = ?',
+		$params) > 0;
 }
 
 /**
@@ -486,14 +502,24 @@ function apcupsd_graph_unlock(): void {
 
 /**
  * Renews the lock taken by apcupsd_graph_lock(), so a holder working through
- * many UPSes keeps it. A named lock needs no renewal.
+ * many UPSes keeps it. A named lock needs no renewal. Callers stop creating
+ * graphs when this returns false: the entry expired and was retired, so
+ * another process may be creating them now.
  *
- * @return void
+ * @return bool Whether this process still holds the lock.
  */
-function apcupsd_graph_lock_renew(): void {
-	if (!empty($GLOBALS['apcupsd_graph_lock_registered'])) {
-		apcupsd_task_renew('graphs', 0);
+function apcupsd_graph_lock_renew(): bool {
+	if (empty($GLOBALS['apcupsd_graph_lock_registered'])) {
+		return true;
 	}
+
+	if (apcupsd_task_renew('graphs', 0)) {
+		return true;
+	}
+
+	cacti_log('WARNING: The UPS graph creation lock expired and may be held by another process, so graph creation stopped', false, 'APCUPSD');
+
+	return false;
 }
 
 /**
@@ -574,13 +600,17 @@ function apcupsd_graph_check_due($last_run, int $now, int $interval = APCUPSD_GR
  * sources return valid data for this device. Templates whose data the UPS
  * does not report are skipped, so they are tried again on the next check.
  *
+ * The graph lock is renewed before each template, as validating one can take
+ * a while, and the device is abandoned (with 'lost' set) once it is lost.
+ *
  * @param int $host_id The Cacti Device linked to the UPS.
  *
- * @return array{created: int, skipped: int, details: string[]} The number of
- *                                                              graphs created and templates skipped, and a message for each one.
+ * @return array{created: int, skipped: int, details: string[], lost: bool} The
+ *                                                                          number of graphs created and templates skipped, a message for each one,
+ *                                                                          and whether the graph lock was lost.
  */
 function apcupsd_create_missing_graphs(int $host_id): array {
-	$result = ['created' => 0, 'skipped' => 0, 'details' => []];
+	$result = ['created' => 0, 'skipped' => 0, 'details' => [], 'lost' => false];
 
 	if ($host_id <= 0) {
 		return $result;
@@ -604,6 +634,12 @@ function apcupsd_create_missing_graphs(int $host_id): array {
 	}
 
 	foreach ($graph_templates as $graph_template) {
+		if (!apcupsd_graph_lock_renew()) {
+			$result['lost'] = true;
+
+			return $result;
+		}
+
 		$graph_template_id = (int) $graph_template['id'];
 
 		if (!test_data_sources($graph_template_id, $host_id)) {
@@ -682,7 +718,9 @@ function apcupsd_check_ups_graphs(int $poller_id): array {
 	}
 
 	foreach ($host_ids as $row) {
-		apcupsd_graph_lock_renew();
+		if (!apcupsd_graph_lock_renew()) {
+			break;
+		}
 
 		$result = apcupsd_create_missing_graphs((int) $row['id']);
 
@@ -690,6 +728,10 @@ function apcupsd_check_ups_graphs(int $poller_id): array {
 		$totals['created'] += $result['created'];
 		$totals['skipped'] += $result['skipped'];
 		$totals['details'] = array_merge($totals['details'], $result['details']);
+
+		if ($result['lost']) {
+			break;
+		}
 	}
 
 	return $totals;

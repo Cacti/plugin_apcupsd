@@ -131,7 +131,7 @@ describe('apcupsd_create_missing_graphs', function () {
 			"Device[7] Graph[101] created from Graph Template[1] 'UPSD - Load'",
 			"Device[7] Graph Template[2] 'UPSD - Internal Temperature' skipped, its data sources returned no valid data",
 			"Device[7] Graph[103] created from Graph Template[3] 'UPSD - Time Left'",
-		]]);
+		], 'lost' => false]);
 
 		expect(array_column(apcupsd_test_graph_calls('test_data_sources'), 'graph_template_id'))->toBe([1, 2, 3]);
 		expect(array_column(apcupsd_test_graph_calls('create_complete_graph_from_template'), 'graph_template_id'))->toBe([1, 3]);
@@ -147,7 +147,7 @@ describe('apcupsd_create_missing_graphs', function () {
 			return [];
 		});
 
-		expect(apcupsd_create_missing_graphs(7))->toBe(['created' => 0, 'skipped' => 0, 'details' => []]);
+		expect(apcupsd_create_missing_graphs(7))->toBe(['created' => 0, 'skipped' => 0, 'details' => [], 'lost' => false]);
 		expect($captured['sql'])->toContain('INNER JOIN host_graph AS hg');
 		expect($captured['sql'])->toContain('FROM graph_local AS gl');
 		expect($captured['params'])->toBe([7, 7]);
@@ -164,12 +164,12 @@ describe('apcupsd_create_missing_graphs', function () {
 
 		expect(apcupsd_create_missing_graphs(7))->toBe(['created' => 0, 'skipped' => 1, 'details' => [
 			"Device[7] Graph Template[4] 'UPSD - Battery Charge' graph creation failed",
-		]]);
+		], 'lost' => false]);
 		expect(apcupsd_test_graph_calls('push_out_host'))->toBe([]);
 	});
 
 	it('does nothing without a device', function () {
-		expect(apcupsd_create_missing_graphs(0))->toBe(['created' => 0, 'skipped' => 0, 'details' => []]);
+		expect(apcupsd_create_missing_graphs(0))->toBe(['created' => 0, 'skipped' => 0, 'details' => [], 'lost' => false]);
 	});
 
 	it('does not create a graph that was added while the template was being validated', function () {
@@ -181,7 +181,7 @@ describe('apcupsd_create_missing_graphs', function () {
 
 		$GLOBALS['__test_valid_templates'] = [1];
 
-		expect(apcupsd_create_missing_graphs(7))->toBe(['created' => 0, 'skipped' => 0, 'details' => []]);
+		expect(apcupsd_create_missing_graphs(7))->toBe(['created' => 0, 'skipped' => 0, 'details' => [], 'lost' => false]);
 		expect(apcupsd_test_graph_calls('create_complete_graph_from_template'))->toBe([]);
 	});
 });

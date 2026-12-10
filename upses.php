@@ -679,6 +679,7 @@ function run_graph_automation(array $ups_ids): void {
 
 	$ran     = 0;
 	$skipped = 0;
+	$lost    = false;
 
 	try {
 		foreach ($ups_ids as $ups_id) {
@@ -691,7 +692,12 @@ function run_graph_automation(array $ups_ids): void {
 			if ($host_id > 0 && !is_device_allowed($host_id)) {
 				$skipped++;
 			} elseif ($host_id > 0) {
-				apcupsd_graph_lock_renew();
+				// The lock expired and was retired, so another process may be creating graphs now
+				if (!apcupsd_graph_lock_renew()) {
+					$lost = true;
+
+					break;
+				}
 
 				automation_update_device($host_id);
 
@@ -704,7 +710,9 @@ function run_graph_automation(array $ups_ids): void {
 		apcupsd_graph_unlock();
 	}
 
-	if ($ran === 0) {
+	if ($lost) {
+		raise_message('apcupsd_automation', __('Graph Automation stopped after %d UPS(es) because it ran too long and another graph check may have started.  Please run it again for the rest.', $ran, 'apcupsd'), MESSAGE_LEVEL_WARN);
+	} elseif ($ran === 0) {
 		raise_message('apcupsd_automation', __('None of the selected UPSes has a Cacti Device yet, so Graph Automation was not run.  A device is created on the first successful poll.', 'apcupsd'), MESSAGE_LEVEL_WARN);
 	} elseif ($skipped > 0) {
 		raise_message('apcupsd_automation', __('Graph Automation was run for %d UPS(es).  %d UPS(es) have no Cacti Device yet and were skipped.', $ran, $skipped, 'apcupsd'), MESSAGE_LEVEL_WARN);

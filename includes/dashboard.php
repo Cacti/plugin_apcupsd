@@ -101,7 +101,9 @@ if (!function_exists('apcupsd_dashboard_allowed_sql')) {
 	 * may manage UPSes already sees all of them on the UPSes page, so the
 	 * dashboards are not narrowed for them. Anyone else sees only the UPSes whose
 	 * Cacti Device Cacti's device permissions allow; a UPS without a Device yet
-	 * is left out. The answer is kept for the request in
+	 * is left out. The UPS devices are checked in one get_allowed_devices()
+	 * call rather than one permission lookup per UPS. The answer is kept for
+	 * the request in
 	 * $GLOBALS['apcupsd_dashboard_allowed_sql'], which unit tests unset.
 	 *
 	 * @return string The condition; built from integers only, safe to embed.
@@ -115,11 +117,16 @@ if (!function_exists('apcupsd_dashboard_allowed_sql')) {
 				$hosts   = db_fetch_assoc('SELECT DISTINCT host_id
 					FROM apcupsd_ups
 					WHERE host_id > 0');
+				$ids     = array_map('intval', array_column(is_array($hosts) ? $hosts : [], 'host_id'));
 
-				foreach (is_array($hosts) ? $hosts : [] as $host) {
-					if (is_device_allowed((int) $host['host_id'])) {
-						$allowed[] = (int) $host['host_id'];
+				if (cacti_sizeof($ids)) {
+					$total = 0;
+
+					foreach (get_allowed_devices('h.id IN (' . implode(', ', $ids) . ')', 'description', '', $total) as $device) {
+						$allowed[] = (int) $device['id'];
 					}
+
+					sort($allowed);
 				}
 
 				$sql = cacti_sizeof($allowed) ? 'ups.host_id IN (' . implode(', ', $allowed) . ')' : '1=0';
@@ -2491,7 +2498,8 @@ if (!function_exists('apcupsd_fleet_rrd_stats')) {
 			WHERE ups.enabled = 'on' AND ups.host_id > 0 AND $where",
 			$params);
 
-		$sig = $metric_key . '|' . (int) floor((int) $start / 60) . '|' . (int) floor((int) $end / 60) . '|' . $site . '|' . $scope;
+		// The scope condition carries the user's permitted UPSes, so a permission change starts a fresh entry.
+		$sig = $metric_key . '|' . (int) floor((int) $start / 60) . '|' . (int) floor((int) $end / 60) . '|' . $site . '|' . $scope . '|' . hash('sha256', serialize([$where, $params]));
 
 		if (isset($_SESSION['apcupsd_fleet_rrd_cache'][$sig]['stats'], $_SESSION['apcupsd_fleet_rrd_cache'][$sig]['expires'])
 			&& (int) $_SESSION['apcupsd_fleet_rrd_cache'][$sig]['expires'] > time()) {

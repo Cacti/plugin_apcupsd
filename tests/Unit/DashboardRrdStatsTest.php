@@ -368,7 +368,11 @@ describe('dashboard device permissions', function () {
 	});
 
 	it('limits a user who may not manage UPSes to the UPSes of devices they may see', function () {
+		$GLOBALS['__test_allowed_devices_calls'] = [];
+
 		expect(apcupsd_dashboard_allowed_sql())->toBe('ups.host_id IN (5, 8)');
+		// One bulk permission lookup for every UPS device, not one per device.
+		expect($GLOBALS['__test_allowed_devices_calls'])->toBe(['h.id IN (5, 6, 8)']);
 		expect(apcupsd_fleet_scope(-1))->toBe(['ups.host_id IN (5, 8)', []]);
 		expect(apcupsd_fleet_scope(3))->toBe(['ups.site_id = ? AND ups.host_id IN (5, 8)', [3]]);
 	});
