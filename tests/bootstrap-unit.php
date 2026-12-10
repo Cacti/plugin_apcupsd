@@ -321,6 +321,28 @@ if (!function_exists('cacti_sizeof')) {
 	}
 }
 
+/*
+ * Realm checks by file. A file listed in $GLOBALS['__test_realm_auth'] gets
+ * that answer; otherwise $GLOBALS['__test_realm_allowed'] decides, and unset
+ * allows.
+ */
+if (!function_exists('api_user_realm_auth')) {
+	function api_user_realm_auth($filename = '') {
+		if (isset($GLOBALS['__test_realm_auth'][$filename])) {
+			return $GLOBALS['__test_realm_auth'][$filename];
+		}
+
+		return !array_key_exists('__test_realm_allowed', $GLOBALS) || !empty($GLOBALS['__test_realm_allowed']);
+	}
+}
+
+// Device permissions: the ids in $GLOBALS['__test_allowed_devices'], or every device when unset.
+if (!function_exists('is_device_allowed')) {
+	function is_device_allowed($device_id, $user_id = 0) {
+		return !isset($GLOBALS['__test_allowed_devices']) || in_array((int) $device_id, $GLOBALS['__test_allowed_devices'], true);
+	}
+}
+
 if (!function_exists('is_realm_allowed')) {
 	function is_realm_allowed($realm) {
 		return true;

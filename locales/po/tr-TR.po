@@ -610,10 +610,9 @@ msgid "Max battery runtime (TIMEOUT) after which system is shutdown"
 msgstr "Sistemin kapatıldığı maksimum pil çalışma süresi (TIMEOUT)"
 
 #: includes/field_maps.php
-#, fuzzy, no-php-format
-#| msgid "Min battery charge %%% (BCHARGE) required for system shutdown"
+#, no-php-format
 msgid "Min battery charge %% (BCHARGE) required for system shutdown"
-msgstr "Sistemin kapanması için minimum pil şarjı %%% (BCHARGE) gerekiyor"
+msgstr "Sistemin kapanması için minimum pil şarjı %% (BCHARGE) gerekiyor"
 
 #: includes/field_maps.php
 msgid "Min (observed) input line voltage since apcupsd started"
@@ -664,10 +663,9 @@ msgid "Fault register 3 in hex"
 msgstr "Hata kaydı 3 onaltılı"
 
 #: includes/field_maps.php
-#, fuzzy, no-php-format
-#| msgid "Battery charge %%% required after power off to restore power"
+#, no-php-format
 msgid "Battery charge %% required after power off to restore power"
-msgstr "Pilin şarj edilmesi %%% rgüç kapatıldıktan sonra gücün geri gelmesi için gereklidir"
+msgstr "Pilin şarj edilmesi %% güç kapatıldıktan sonra gücün geri gelmesi için gereklidir"
 
 #: includes/field_maps.php
 msgid "Date and time of last self test since apcupsd startup"

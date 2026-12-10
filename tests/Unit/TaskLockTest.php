@@ -57,12 +57,13 @@ function task_lock_next_free(): bool {
 }
 
 /**
- * A cluster-safe registry on Cacti 1.2.32 or later, where a won insert gets
+ * A cluster-safe registry on a host-aware Cacti 1.2.x, where a won insert gets
  * row id 77. Waits run on a fake clock that advances by each pause instead
  * of sleeping.
  */
 function task_lock_registry(array $free = [true], int $expired = 0): void {
-	$GLOBALS['__test_registry'] = [
+	$GLOBALS['apcupsd_task_registry_api'] = 'ensure';
+	$GLOBALS['__test_registry']           = [
 		'ensure'     => true,
 		'free'       => $free,
 		'affected'   => $expired,
@@ -86,12 +87,12 @@ function task_lock_released(): array {
 	return array_column(array_values(array_filter(task_lock_db_calls('DELETE FROM processes'), fn ($call) => !str_contains($call['sql'], 'UNIX_TIMESTAMP'))), 'params');
 }
 
-/** Cacti 1.2.29 to 1.2.31, whose processes table reports $engine and $task_key. */
-function task_lock_old_cacti(string $engine, int $task_key, int $affected = 1): void {
-	task_lock_registry();
+/** Cacti 1.3.0, whose processes table reports $engine and $task_key. */
+function task_lock_cacti_13(string $engine, int $task_key, array $free = [true]): void {
+	task_lock_registry($free);
 
-	$GLOBALS['apcupsd_task_registry_api']   = '';
-	$GLOBALS['__test_registry']['affected'] = $affected;
+	$GLOBALS['apcupsd_task_registry_api']   = 'hostname';
+	$GLOBALS['__test_registry']['ensure']   = false;
 	$GLOBALS['__test_registry']['checks']   = 0;
 
 	apcupsd_test_mock_db('db_fetch_row', 'FROM information_schema.TABLES AS t', function () use ($engine, $task_key) {
@@ -99,15 +100,6 @@ function task_lock_old_cacti(string $engine, int $task_key, int $affected = 1): 
 
 		return ['engine' => $engine, 'task_key' => (string) $task_key];
 	});
-}
-
-/** The pid of a child process that has exited and been reaped. */
-function task_lock_exited_pid(): int {
-	$child = proc_open(['true'], [], $pipes);
-	$pid   = proc_get_status($child)['pid'];
-	proc_close($child);
-
-	return $pid;
 }
 
 function task_lock_db_calls(string $prefix): array {
@@ -164,22 +156,34 @@ describe('process registry helper', function () {
 			->and($GLOBALS['__test_registry']['registered'])->toBe([['apcupsd', 'graphs', 0, getmypid(), 3600]]);
 	});
 
-	it('uses a processes table converted by hand on Cacti 1.2.29 to 1.2.31', function () {
-		task_lock_old_cacti('InnoDB', 3);
+	it('keeps the named lock on Cacti 1.2.x whose registry is not host-aware', function () {
+		task_lock_registry();
+		$GLOBALS['apcupsd_task_registry_api'] = '';
 
-		expect(apcupsd_task_lock('graphs', 0, 0, 3600))->toBeTrue()
+		expect(apcupsd_task_lock('graphs', 0, 0, 3600))->toBeNull()
 			->and($GLOBALS['__test_registry']['registered'])->toBe([]);
-
-		$insert = task_lock_db_calls('INSERT IGNORE INTO processes');
-
-		expect($insert)->toHaveCount(1)
-			->and($insert[0]['params'])->toBe(['apcupsd', 'graphs', 0, getmypid(), 3600]);
 	});
 
+	it('detects a host-aware registry from the functions core offers', function () {
+		task_lock_registry();
+		unset($GLOBALS['apcupsd_task_registry_api']);
+
+		// The suite stubs cacti_process_registry_ensure_table() but not cacti_process_registry_hostname(), as on 1.2.32
+		expect(apcupsd_task_registry_api())->toBe('')
+			->and(apcupsd_task_lock('graphs', 0, 0, 3600))->toBeNull();
+	});
+
+	it('trusts only a registry that records each row\'s host', function (bool $host_aware, bool $ensure, string $api) {
+		expect(apcupsd_task_registry_api_of($host_aware, $ensure))->toBe($api);
+	})->with([
+		'1.3.0'                           => [true, false, 'hostname'],
+		'1.2.x with Cacti/cacti#9360'     => [true, true, 'ensure'],
+		'1.2.32 without Cacti/cacti#9360' => [false, true, ''],
+		'1.2.29 to 1.2.31'                => [false, false, ''],
+	]);
+
 	it('registers through core on Cacti 1.3.0 once its upgrade converted the table', function () {
-		task_lock_old_cacti('InnoDB', 3);
-		$GLOBALS['apcupsd_task_registry_api'] = 'hostname';
-		$GLOBALS['__test_registry']['ensure'] = false;
+		task_lock_cacti_13('InnoDB', 3);
 
 		expect(apcupsd_task_lock('graphs', 0, 0, 3600))->toBeTrue()
 			->and($GLOBALS['__test_registry']['checks'])->toBe(1)
@@ -187,25 +191,17 @@ describe('process registry helper', function () {
 			->and(task_lock_db_calls('INSERT IGNORE INTO processes'))->toBe([]);
 	});
 
-	it('keeps the named lock on Cacti 1.3.0 before its upgrade converted the table', function () {
-		task_lock_old_cacti('MEMORY', 0);
-		$GLOBALS['apcupsd_task_registry_api'] = 'hostname';
-
-		expect(apcupsd_task_lock('graphs', 0, 0, 3600))->toBeNull()
-			->and($GLOBALS['__test_registry']['registered'])->toBe([]);
-	});
-
 	it('reports a lost insert into a converted table as busy', function () {
-		task_lock_old_cacti('InnoDB', 3, 0);
+		task_lock_cacti_13('InnoDB', 3, [false]);
 
 		expect(apcupsd_task_lock('graphs', 0, 0, 3600))->toBeFalse();
 	});
 
-	it('keeps the named lock on Cacti 1.2.29 to 1.2.31 until the table is converted', function (string $engine, int $task_key) {
-		task_lock_old_cacti($engine, $task_key);
+	it('keeps the named lock on Cacti 1.3.0 until its upgrade converted the table', function (string $engine, int $task_key) {
+		task_lock_cacti_13($engine, $task_key);
 
 		expect(apcupsd_task_lock('graphs', 0, 0, 3600))->toBeNull()
-			->and(task_lock_db_calls('INSERT IGNORE INTO processes'))->toBe([]);
+			->and($GLOBALS['__test_registry']['registered'])->toBe([]);
 	})->with([
 		'MEMORY'                   => ['MEMORY', 0],
 		'InnoDB without the key'   => ['InnoDB', 0],
@@ -213,9 +209,10 @@ describe('process registry helper', function () {
 	]);
 
 	it('checks the table once per process', function () {
-		task_lock_old_cacti('InnoDB', 3);
+		task_lock_cacti_13('InnoDB', 3);
 
 		apcupsd_task_lock('graphs', 0, 0, 3600);
+		apcupsd_task_unlock('graphs', 0);
 		apcupsd_task_lock('graphs', 0, 0, 3600);
 
 		expect($GLOBALS['__test_registry']['checks'])->toBe(1);
@@ -279,40 +276,6 @@ describe('process registry helper', function () {
 			->and($GLOBALS['__test_registry']['registered'])->toHaveCount(2);
 	});
 
-	it('keeps an expired entry of a local holder while its process runs', function () {
-		task_lock_registry([false], 1);
-		apcupsd_test_mock_db('db_fetch_row_prepared', 'SELECT id, pid', ['id' => '55', 'pid' => (string) getmypid()]);
-
-		expect(apcupsd_task_lock('graphs', 3, 0, 3600, true))->toBeFalse()
-			->and(task_lock_db_calls('DELETE FROM processes'))->toBe([]);
-	});
-
-	it('retires an expired entry of a local holder by its row once its process has exited', function () {
-		task_lock_registry([false, true], 1);
-		apcupsd_test_mock_db('db_fetch_row_prepared', 'SELECT id, pid', ['id' => '55', 'pid' => (string) task_lock_exited_pid()]);
-
-		expect(apcupsd_task_lock('graphs', 3, 0, 3600, true))->toBeTrue();
-
-		$sweep = task_lock_db_calls('DELETE FROM processes');
-
-		expect($sweep)->toHaveCount(1)
-			->and($sweep[0]['sql'])->toContain('WHERE id = ?')
-			->and($sweep[0]['sql'])->toContain('UNIX_TIMESTAMP(started) + timeout < UNIX_TIMESTAMP()')
-			->and($sweep[0]['params'])->toBe([55, 'apcupsd', 'graphs', 3]);
-	});
-
-	it('does not sweep for a local holder when no entry has expired', function () {
-		task_lock_registry([false], 1);
-
-		expect(apcupsd_task_lock('graphs', 3, 0, 3600, true))->toBeFalse()
-			->and(task_lock_db_calls('DELETE FROM processes'))->toBe([]);
-	});
-
-	it('probes a holder with a bare signal, counting only an exited process as gone', function () {
-		expect(apcupsd_task_pid_signalable(getmypid()))->toBeTrue()
-			->and(apcupsd_task_pid_signalable(task_lock_exited_pid()))->toBeFalse();
-	});
-
 	it('pauses for the time it is given and reads the time as a float', function () {
 		$start = microtime(true);
 		$now   = apcupsd_task_lock_clock(200000);
@@ -333,6 +296,34 @@ describe('process registry helper', function () {
 		expect(task_lock_released())->toBe([[77, 'apcupsd', 'graphs', 0]])
 			->and(task_lock_db_calls('DELETE FROM processes')[0]['sql'])->not->toContain('pid')
 			->and($GLOBALS['apcupsd_task_lock_ids']['graphs'])->toBe([]);
+	});
+
+	it('releases every task it still holds at shutdown, as a fatal error skips the caller\'s finally block', function () {
+		task_lock_registry();
+
+		expect(apcupsd_task_lock('graphs', 0, 0, 3600))->toBeTrue()
+			->and($GLOBALS['apcupsd_task_shutdown_registered'])->toBeTrue();
+
+		apcupsd_task_unlock_all();
+		apcupsd_task_unlock_all();
+
+		expect(task_lock_released())->toBe([[77, 'apcupsd', 'graphs', 0]]);
+	});
+
+	it('renews only the row it won, by id, and nothing once it is released', function () {
+		task_lock_registry();
+
+		expect(apcupsd_task_lock('graphs', 0, 0, 600))->toBeTrue();
+
+		apcupsd_task_renew('graphs', 0);
+		apcupsd_task_unlock('graphs', 0);
+		apcupsd_task_renew('graphs', 0);
+
+		$renewed = task_lock_db_calls('UPDATE processes');
+
+		expect($renewed)->toHaveCount(1)
+			->and($renewed[0]['sql'])->toContain('SET started = NOW()')
+			->and($renewed[0]['params'])->toBe([77, 'apcupsd', 'graphs', 0]);
 	});
 
 	it('takes the id of its own winning insert instead of reading the row back', function () {
@@ -388,6 +379,16 @@ describe('graph creation lock on the process registry', function () {
 			->and(task_lock_released())->toBe([[77, 'apcupsd', 'graphs', 0]])
 			->and($GLOBALS)->not->toHaveKey('apcupsd_graph_lock_registered');
 	})->with(['scheduled' => false, 'forced' => true])->with(['success', 'not due', 'exception']);
+
+	it('renews the graphs task before each UPS it checks', function () {
+		task_lock_registry();
+		task_lock_named('1', fn () => [['id' => '5'], ['id' => '6']]);
+		apcupsd_test_mock_db('db_fetch_assoc_prepared', 'FROM graph_templates AS gt', []);
+
+		expect(task_lock_run_check(true)[1])->toBeNull()
+			->and(task_lock_db_calls('UPDATE processes'))->toHaveCount(2)
+			->and(task_lock_released())->toBe([[77, 'apcupsd', 'graphs', 0]]);
+	});
 
 	it('skips the poller check after the same wait while another process holds the task', function (bool $forced, int $wait) {
 		task_lock_registry([false]);

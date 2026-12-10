@@ -56,13 +56,16 @@ it('registers every hook apcupsd depends on, its realm, and provisions its table
 
 	expect(array_column($GLOBALS['__test_registered_realms'], 'file'))->toBe(array('upses.php', 'apcupsd.php'));
 
+	// Core's admin flag would also grant the realm to whoever's request ran the upgrade.
+	expect($GLOBALS['__test_registered_realms'][1]['enabled'])->toBe(0);
+
 	$sql = implode("\n", array_column($GLOBALS['__test_db_calls'], 'sql'));
 
 	expect($sql)->toContain('apcupsd_ups');
 	expect($sql)->toContain('apcupsd_ups_stats');
 });
 
-it('grants the new dashboard realm to everyone who could manage UPSes', function () {
+it('grants the new dashboard realm to the administrator account and everyone who could manage UPSes', function () {
 	apcupsd_test_reset_db_mocks();
 	apcupsd_test_mock_db('db_fetch_cell_prepared', function ($sql, $params) {
 		return strpos($sql, 'FROM plugin_realms') !== false && $params === array('apcupsd', 'upses.php');
@@ -76,6 +79,7 @@ it('grants the new dashboard realm to everyone who could manage UPSes', function
 		return $calls++ === 0 ? 0 : 9;
 	});
 	$GLOBALS['__test_table_exists']['user_auth_group_realm'] = true;
+	$GLOBALS['__test_config_options']['admin_user']          = '1';
 
 	apcupsd_setup_viewer_realm();
 
@@ -83,12 +87,14 @@ it('grants the new dashboard realm to everyone who could manage UPSes', function
 		return strpos($call['sql'], 'INSERT IGNORE INTO user_auth') !== false;
 	}));
 
-	expect($grants)->toHaveCount(2);
-	expect($grants[0]['sql'])->toContain('user_auth_realm');
-	expect($grants[1]['sql'])->toContain('user_auth_group_realm');
-	expect($grants[0]['params'])->toBe(array(109, 107));
+	expect($grants)->toHaveCount(3);
+	expect($grants[0]['sql'])->toContain('VALUES (?, ?)');
+	expect($grants[0]['params'])->toBe(array(109, 1));
+	expect($grants[1]['sql'])->toContain('user_auth_realm');
+	expect($grants[1]['params'])->toBe(array(109, 107));
+	expect($grants[2]['sql'])->toContain('user_auth_group_realm');
 
-	unset($GLOBALS['__test_table_exists']['user_auth_group_realm']);
+	unset($GLOBALS['__test_table_exists']['user_auth_group_realm'], $GLOBALS['__test_config_options']['admin_user']);
 	apcupsd_test_reset_db_mocks();
 });
 

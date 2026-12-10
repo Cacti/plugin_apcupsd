@@ -286,7 +286,12 @@ switch (get_request_var('action')) {
 	case 'dashboard':
 		// The dashboards moved to the UPS top tab; keep old links working,
 		// carrying Cacti's ajax page-load flags so loadPageNoHeader() still gets
-		// a partial page.
+		// a partial page. A user without the dashboard realm stays on the list.
+		if (!api_user_realm_auth('apcupsd.php')) {
+			header('Location: upses.php');
+			exit;
+		}
+
 		$target = 'apcupsd.php?action=' . get_request_var('action');
 
 		if (get_request_var('action') == 'view') {
@@ -649,6 +654,8 @@ function run_graph_automation(array $ups_ids): void {
 				[(int) $ups_id]);
 
 			if ($host_id > 0) {
+				apcupsd_graph_lock_renew();
+
 				automation_update_device($host_id);
 
 				$ran++;
@@ -1431,11 +1438,15 @@ function upses(): void {
 
 	$i = 0;
 
+	$can_view_dashboards = api_user_realm_auth('apcupsd.php');
+
 	if (cacti_sizeof($ups_list)) {
 		foreach ($ups_list as $ups) {
 			form_alternate_row('line' . $ups['id'], true);
 
-			form_selectable_cell("<a class='apcupsdDashGlyph' href='apcupsd.php?action=view&id=" . $ups['id'] . "' title='" . __esc('View UPS Dashboard', 'apcupsd') . "'><i class='fas fa-tachometer-alt'></i></a> " . filter_value($ups['name'], get_request_var('filter'), 'upses.php?action=edit&id=' . $ups['id']), $ups['id']);
+			$dash_glyph = $can_view_dashboards ? "<a class='apcupsdDashGlyph' href='apcupsd.php?action=view&id=" . $ups['id'] . "' title='" . __esc('View UPS Dashboard', 'apcupsd') . "'><i class='fas fa-tachometer-alt'></i></a> " : '';
+
+			form_selectable_cell($dash_glyph . filter_value($ups['name'], get_request_var('filter'), 'upses.php?action=edit&id=' . $ups['id']), $ups['id']);
 			form_selectable_cell($ups['id'], $ups['id'], '', 'center');
 			form_selectable_cell($ups['host_id'], $ups['id'], '', 'center');
 			form_selectable_cell(get_colored_device_status(($ups['enabled'] == '' ? true : false), $ups['status']), $ups['id'], '', 'center');

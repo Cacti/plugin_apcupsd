@@ -581,10 +581,9 @@ msgid "Max battery runtime (TIMEOUT) after which system is shutdown"
 msgstr "Maks. batterylooptyd (TIMEOUT) waarna stelsel afgeskakel word"
 
 #: includes/field_maps.php
-#, fuzzy, no-php-format
-#| msgid "Min battery charge %%% (BCHARGE) required for system shutdown"
+#, no-php-format
 msgid "Min battery charge %% (BCHARGE) required for system shutdown"
-msgstr "Min. batterylading %%% (BCHARGE) vereis vir stelselafskakeling"
+msgstr "Min. batterylading %% (BCHARGE) vereis vir stelselafskakeling"
 
 #: includes/field_maps.php
 msgid "Min (observed) input line voltage since apcupsd started"
@@ -635,10 +634,9 @@ msgid "Fault register 3 in hex"
 msgstr "Foutregister 3 in heks"
 
 #: includes/field_maps.php
-#, fuzzy, no-php-format
-#| msgid "Battery charge %%% required after power off to restore power"
+#, no-php-format
 msgid "Battery charge %% required after power off to restore power"
-msgstr "Batterylading %%% vereis na kragafskakeling om krag te herstel"
+msgstr "Batterylading %% vereis na kragafskakeling om krag te herstel"
 
 #: includes/field_maps.php
 msgid "Date and time of last self test since apcupsd startup"

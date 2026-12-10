@@ -354,6 +354,61 @@ describe('fleet power range from the load RRDs', function () {
 	});
 });
 
+describe('dashboard device permissions', function () {
+	beforeEach(function () {
+		unset($GLOBALS['apcupsd_dashboard_allowed_sql']);
+		$GLOBALS['__test_realm_auth']      = ['upses.php' => false];
+		$GLOBALS['__test_allowed_devices'] = [5, 8];
+
+		apcupsd_test_mock_db('db_fetch_assoc', 'SELECT DISTINCT host_id', [['host_id' => '5'], ['host_id' => '6'], ['host_id' => '8']]);
+	});
+
+	afterEach(function () {
+		unset($GLOBALS['apcupsd_dashboard_allowed_sql'], $GLOBALS['__test_realm_auth'], $GLOBALS['__test_allowed_devices']);
+	});
+
+	it('limits a user who may not manage UPSes to the UPSes of devices they may see', function () {
+		expect(apcupsd_dashboard_allowed_sql())->toBe('ups.host_id IN (5, 8)');
+		expect(apcupsd_fleet_scope(-1))->toBe(['ups.host_id IN (5, 8)', []]);
+		expect(apcupsd_fleet_scope(3))->toBe(['ups.site_id = ? AND ups.host_id IN (5, 8)', [3]]);
+	});
+
+	it('shows such a user no UPS when they may see none of the devices', function () {
+		$GLOBALS['__test_allowed_devices'] = [];
+
+		expect(apcupsd_dashboard_allowed_sql())->toBe('1=0');
+	});
+
+	it('leaves a user who may manage UPSes fleet-wide, as on the UPSes page', function () {
+		$GLOBALS['__test_realm_auth'] = ['upses.php' => true];
+
+		expect(apcupsd_dashboard_allowed_sql())->toBe('')
+			->and(apcupsd_fleet_scope(-1))->toBe(['1=1', []]);
+	});
+
+	it('does not open a UPS by id, or offer it in a picker, outside the user\'s devices', function () {
+		$seen = [];
+
+		apcupsd_test_mock_db('db_fetch_cell_prepared', 'FROM apcupsd_ups AS ups', function ($sql) use (&$seen) {
+			$seen[] = $sql;
+
+			return 0;
+		});
+		apcupsd_test_mock_db('db_fetch_assoc', 'LEFT JOIN sites AS s', function ($sql) use (&$seen) {
+			$seen[] = $sql;
+
+			return [];
+		});
+
+		expect(apcupsd_dashboard_ups_exists(4))->toBeFalse();
+		apcupsd_fleet_site_options();
+
+		expect($seen)->toHaveCount(2)
+			->and($seen[0])->toContain('AND ups.host_id IN (5, 8)')
+			->and($seen[1])->toContain('WHERE ups.host_id IN (5, 8)');
+	});
+});
+
 describe('fleet Site picker', function () {
 	it('offers All Sites, each Site holding a UPS and No Site for unassigned UPSes', function () {
 		apcupsd_test_mock_db('db_fetch_assoc', 'LEFT JOIN sites AS s', [
