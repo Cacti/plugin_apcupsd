@@ -46,6 +46,8 @@ describe('NUT schema', function () {
 		expect($ups['nut_cafile']['default'])->toBe('');
 		expect($ups['nut_tls_selfsigned']['type'])->toBe('char(2)');
 		expect($ups['nut_tls_selfsigned']['default'])->toBe('');
+		expect($ups['nut_tls_fingerprint']['type'])->toBe('varchar(100)');
+		expect($ups['nut_tls_fingerprint']['default'])->toBe('');
 	});
 
 	it('adds a per-UPS timeout that defaults to five seconds', function () use ($columns) {
@@ -278,7 +280,7 @@ describe('NUT wiring', function () {
 		$page   = $read('upses.php');
 		$poller = $read('poller_apcupsd.php');
 
-		foreach (['nut_cafile', 'nut_tls_selfsigned'] as $field) {
+		foreach (['nut_cafile', 'nut_tls_selfsigned', 'nut_tls_fingerprint'] as $field) {
 			expect($page)->toContain("'{$field}' => [");
 			expect($poller)->toContain("\$ups['{$field}']");
 		}

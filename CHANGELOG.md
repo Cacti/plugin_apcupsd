@@ -2,6 +2,12 @@
 
 --- 2.0 ---
 
+* security: Require Cacti's device editing realm (Sites/Devices/Data) and permission on the device to link a UPS to a Cacti Device from the UPS form; without them a UPS manager could link any device and overwrite its hostname, description, location, Site and SNMP settings, or disable it. A linked UPS is still saved without them, but its device is not changed, and Enable, Disable and Run Graph Automation skip devices the user may not change
+* security: Escape the Site, Location and Rows filter option values on the UPSes page, so a device location can no longer inject HTML or script
+* security: Pin a self-signed NUT certificate by its SHA-256 fingerprint instead of accepting any certificate; Allow Self-Signed Certificate now requires the new Certificate SHA-256 Fingerprint, and the poller refuses a self-signed connection without one
+* security: Refuse to start TLS when plain-text bytes follow the NUT server's STARTTLS reply, so a man-in-the-middle cannot inject replies that are read as encrypted
+* security: Stop sending the saved NUT password, SNMP v3 password and privacy passphrase back to the browser; the edit form leaves them blank, and a blank field keeps the saved value
+* security: Run the UPSes page bulk actions only on POST, where Cacti checks its CSRF token, URL-encode the filter in the paging links, and offer only the locations of devices the user may see in the Location autocomplete
 * security: Limit the Fleet and UPS Dashboards to the UPSes whose Cacti Device the user's device permissions allow, unless the user may manage UPSes; the fleet totals, RRD readings, UPSes table, Site picker and a UPS opened by id no longer show other UPSes
 * security: Register the "View UPS Dashboards" realm without core's admin flag and grant it to Cacti's administrator account explicitly, so it is no longer also granted to whichever user's request ran the upgrade
 * security: Migrate every database query to Cacti's prepared statement helpers

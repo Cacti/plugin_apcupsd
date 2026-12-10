@@ -497,6 +497,57 @@ function apcupsd_graph_lock_renew(): void {
 }
 
 /**
+ * Keep the stored NUT and SNMP secrets of a UPS whose edit form sent them
+ * back blank: the form never shows a saved secret, so blank means "unchanged".
+ * A NUT password is dropped with its username, as anonymous access sends none.
+ *
+ * @param array<string, mixed> $save   The values being saved.
+ * @param array<string, mixed> $stored The UPS's stored row, or [] for a new UPS.
+ *
+ * @return array<string, mixed> $save with the kept secrets filled in.
+ */
+function apcupsd_keep_stored_secrets(array $save, array $stored): array {
+	foreach (['nut_password', 'snmp_password', 'snmp_priv_passphrase'] as $secret) {
+		if (array_key_exists($secret, $save) && (string) $save[$secret] === '' && isset($stored[$secret])) {
+			$save[$secret] = $stored[$secret];
+		}
+	}
+
+	if (array_key_exists('nut_username', $save) && (string) $save['nut_username'] === '') {
+		$save['nut_password'] = '';
+	}
+
+	return $save;
+}
+
+/**
+ * Whether the current user may change a Cacti Device through the plugin:
+ * linking a UPS to it, copying the UPS's settings onto it, enabling or
+ * disabling it, or running its graph automation. That needs the same realm
+ * as editing devices in Cacti (Sites/Devices/Data) and permission on the
+ * device itself.
+ *
+ * @param int $host_id The Cacti Device.
+ *
+ * @return bool
+ */
+function apcupsd_user_can_edit_device(int $host_id): bool {
+	return $host_id > 0 && is_realm_allowed(3) && is_device_allowed($host_id);
+}
+
+/**
+ * The devices among $host_ids the current user may change, see
+ * apcupsd_user_can_edit_device().
+ *
+ * @param array<int|string> $host_ids Cacti Device ids.
+ *
+ * @return array<int>
+ */
+function apcupsd_editable_host_ids(array $host_ids): array {
+	return array_values(array_filter(array_map('intval', $host_ids), 'apcupsd_user_can_edit_device'));
+}
+
+/**
  * Whether the periodic check for missing UPS graphs is due, given when it
  * last ran. A missing, non-numeric or future timestamp counts as due so a
  * fresh install or a clock change cannot postpone the check indefinitely.

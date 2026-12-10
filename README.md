@@ -179,7 +179,9 @@ type:
   monitored, so leave these blank unless your `upsd.users` is set up to require
   authentication.  A user with no actions is enough, as the plugin only reads
   data.  The password is stored in the Cacti database the same way SNMP
-  community strings and passwords are.
+  community strings and passwords are.  The edit form never shows a saved
+  NUT password, SNMP v3 password or privacy passphrase: leave the field blank
+  to keep it, or type a new one to replace it.
 
 * **Use TLS (STARTTLS)**: encrypts the connection before any credentials are
   sent (the `openssl` PHP extension is required).  The server certificate and
@@ -193,10 +195,14 @@ type:
     server is still authenticated against that file, and the Hostname must
     match a name in the certificate.
 
-  * **Allow Self-Signed Certificate**: accepts any certificate without
-    checking it.  The connection is encrypted but the server's identity is not
-    verified, so a man-in-the-middle could still read the NUT credentials.  Use
-    it only on a network you trust, and prefer the certificate file.
+  * **Allow Self-Signed Certificate** with **Certificate SHA-256
+    Fingerprint**: pins the server's certificate instead of checking it against
+    a CA.  The host name is not checked, but any certificate whose fingerprint
+    differs is refused.  Print the fingerprint on the NUT server with
+    `openssl x509 -noout -fingerprint -sha256 -in upsd.pem` and paste the
+    result.  The fingerprint is required: a self-signed certificate is not
+    accepted without one, and it must be updated when the certificate is
+    renewed.
 
 * **Timeout (seconds)**: how long the poller waits for the NUT server, from 1
   to 120 seconds (5 by default).  It bounds the connection attempt and each

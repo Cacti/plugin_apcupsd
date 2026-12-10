@@ -343,9 +343,10 @@ if (!function_exists('is_device_allowed')) {
 	}
 }
 
+// Realms by id: the answer in $GLOBALS['__test_realms'], or allowed when unset.
 if (!function_exists('is_realm_allowed')) {
 	function is_realm_allowed($realm) {
-		return true;
+		return $GLOBALS['__test_realms'][(int) $realm] ?? true;
 	}
 }
 

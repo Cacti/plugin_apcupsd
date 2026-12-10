@@ -606,7 +606,8 @@ function collect_nut_ups_data($ups): bool {
 		$ups['nut_tls'] == 'on',
 		apcupsd_normalize_timeout($ups['timeout'] ?? null),
 		(string) ($ups['nut_cafile'] ?? ''),
-		($ups['nut_tls_selfsigned'] ?? '') == 'on'
+		($ups['nut_tls_selfsigned'] ?? '') == 'on',
+		(string) ($ups['nut_tls_fingerprint'] ?? '')
 	);
 
 	if ($result['error'] === '' && !cacti_sizeof($result['vars'])) {
