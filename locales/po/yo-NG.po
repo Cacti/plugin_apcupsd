@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Cacti apcupsd\n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-06 16:27-0500\n"
+"POT-Creation-Date: 2026-12-10 17:26-0500\n"
 "PO-Revision-Date: 2026-11-28 02:14+0000\n"
 "Last-Translator: Cacti Developers <developers@cacti.net>\n"
 "Language-Team: Yoruba <developers@cacti.net>\n"
@@ -780,6 +780,10 @@ msgid "The NUT CA / certificate file cannot be read."
 msgstr "Fáìlì CA / ìwé-ẹ̀rí NUT kò ṣeé kà."
 
 #: includes/nut.php
+msgid "A self-signed NUT certificate needs its SHA-256 fingerprint.  Enter it on the UPS, or use a CA / certificate file instead."
+msgstr ""
+
+#: includes/nut.php
 #, php-format
 msgid "Unable to connect to the NUT server %s: %s"
 msgstr "Kò ṣeé ṣe láti sopọ̀ mọ́ sáfà NUT %s: %s"
@@ -995,8 +999,16 @@ msgid "Allow Self-Signed Certificate"
 msgstr "Gba Ìwé-ẹ̀rí Tí A Fọwọ́ Sí Fúnra Rẹ̀ Láyè"
 
 #: upses.php
-msgid "Accept any certificate without checking it.  The connection is still encrypted, but the NUT server is not authenticated, so a man-in-the-middle could read the NUT credentials.  Prefer the CA / Certificate File above."
-msgstr "Gba ìwé-ẹ̀rí èyíkéyìí láì ṣàyẹ̀wò rẹ̀. Ìsopọ̀ náà ṣì wà ní ìpamọ́, ṣùgbọ́n a kò fìdí sáfà NUT múlẹ̀, nítorí náà ẹnìkejì ní àárín lè ka àwọn ìwé-ẹ̀rí ìwọlé NUT. Yàn fáìlì CA / Ìwé-ẹ̀rí lókè dípò."
+msgid "Accept the NUT server's self-signed certificate by its fingerprint instead of checking it against a CA.  The host name is not checked, but any other certificate is refused.  The CA / Certificate File above checks both."
+msgstr ""
+
+#: upses.php
+msgid "Certificate SHA-256 Fingerprint"
+msgstr ""
+
+#: upses.php
+msgid "Required with Allow Self-Signed Certificate.  The SHA-256 fingerprint of the NUT server's certificate, as printed by \"openssl x509 -noout -fingerprint -sha256 -in upsd.pem\"."
+msgstr ""
 
 #: upses.php
 msgid "SNMP Options"
@@ -1007,8 +1019,20 @@ msgid "The hostname where the snmp agent is located."
 msgstr "Orúkọ olùgbàlejò ibi tí aṣojú snmp wà."
 
 #: upses.php
+msgid "You do not have permission to edit that Cacti Device, so the UPS cannot be linked to it."
+msgstr ""
+
+#: upses.php
+msgid "You do not have permission to edit this UPS's Cacti Device, so its type, hostname, port and timeout cannot be changed."
+msgstr ""
+
+#: upses.php
 msgid "The Poller ID cannot be changed while the UPS is linked to a Cacti Device.  Change the poller on the device instead."
 msgstr "A kò lè yí ID Olùṣèwádìí padà nígbà tí UPS bá so mọ́ Ẹ̀rọ Cacti kan. Yí olùṣèwádìí padà lórí ẹ̀rọ náà dípò."
+
+#: upses.php
+msgid "The UPS was saved, but its Cacti Device was not updated because you do not have permission to edit it."
+msgstr ""
 
 #: upses.php
 msgid "Template UPS was not found! Unable to duplicate."
@@ -1016,6 +1040,11 @@ msgstr "A kò rí UPS Àdàkọ! Kò ṣeé ṣe láti ṣe ẹ̀dà."
 
 #: upses.php
 msgid "A UPS graph check is running right now, so Graph Automation was not run.  Please try again in a few minutes."
+msgstr ""
+
+#: upses.php
+#, php-format
+msgid "Graph Automation stopped after %d UPS(es) because it ran too long and another graph check may have started.  Please run it again for the rest."
 msgstr ""
 
 #: upses.php
@@ -1031,6 +1060,11 @@ msgstr "A ti ṣiṣẹ́ Ìṣàdáṣe Gíráàfù fún UPS %d. UPS %d kò tí
 #, php-format
 msgid "Graph Automation was run for %d UPS(es)."
 msgstr "A ti ṣiṣẹ́ Ìṣàdáṣe Gíráàfù fún UPS %d."
+
+#: upses.php
+#, php-format
+msgid "%d UPS(es) were skipped because you do not have permission to their Cacti Device."
+msgstr ""
 
 #: upses.php
 msgid "(no Cacti Device yet)"
@@ -1111,6 +1145,10 @@ msgstr "UPS [ṣàtúnṣe: %s]"
 #: upses.php
 msgid "UPS [new]"
 msgstr "UPS [tuntun]"
+
+#: upses.php
+msgid "Leave blank to keep the saved value."
+msgstr ""
 
 #: upses.php
 msgid "The APCUPSD Device Template has not been imported.  Device automation will not happen until it is imported!"
@@ -1243,3 +1281,6 @@ msgstr "Kò sí UPS tí a rí"
 #: upses.php
 msgid "Not Avail"
 msgstr "Kò sí lọ́wọ́"
+
+#~ msgid "Accept any certificate without checking it.  The connection is still encrypted, but the NUT server is not authenticated, so a man-in-the-middle could read the NUT credentials.  Prefer the CA / Certificate File above."
+#~ msgstr "Gba ìwé-ẹ̀rí èyíkéyìí láì ṣàyẹ̀wò rẹ̀. Ìsopọ̀ náà ṣì wà ní ìpamọ́, ṣùgbọ́n a kò fìdí sáfà NUT múlẹ̀, nítorí náà ẹnìkejì ní àárín lè ka àwọn ìwé-ẹ̀rí ìwọlé NUT. Yàn fáìlì CA / Ìwé-ẹ̀rí lókè dípò."
