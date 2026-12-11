@@ -19,22 +19,39 @@
 
 .apcupsdDashboard { color: #8fb6e8; }
 
-.apcupsdDashPill--up {
+/* Card chrome: apcupsd.css tints the cards from currentColor; use the Emerald surfaces instead.
+   The toolbar is a sibling of the grid, so it is bound here as well. */
+.ccToolbar,
+#apcupsd_dashboard.ccGrid,
+#apcupsd_dashboard_dialog {
+	--cc-card: var(--dp-panel, #0e1c14);
+	--cc-text: var(--dp-text, #b8c9be);
+	--cc-border: var(--dp-border, #1d3324);
+	--cc-header-bg: var(--dp-header, #050b07);
+	--cc-header-fg: var(--em-ink, #eef7f0);
+}
+
+/* UPS status pills (ccPill--up/warn/down from apcupsd_dashboard_status_pill()) */
+#apcupsd_dashboard .ccPill--up,
+#apcupsd_dashboard_dialog .ccPill--up {
 	background-color: rgba(111, 224, 95, 0.15);
 	color: #8fe878;
 }
 
-.apcupsdDashPill--warn {
+#apcupsd_dashboard .ccPill--warn,
+#apcupsd_dashboard_dialog .ccPill--warn {
 	background-color: rgba(255, 143, 30, 0.15);
 	color: #ffab52;
 }
 
-.apcupsdDashPill--down {
+#apcupsd_dashboard .ccPill--down,
+#apcupsd_dashboard_dialog .ccPill--down {
 	background-color: rgba(255, 64, 64, 0.15);
 	color: #ff6b6b;
 }
 
-.apcupsdDashPill--unknown {
+#apcupsd_dashboard .ccPill--none,
+#apcupsd_dashboard_dialog .ccPill--none {
 	background-color: rgba(161, 161, 161, 0.12);
 	color: #b8b8b8;
 }
