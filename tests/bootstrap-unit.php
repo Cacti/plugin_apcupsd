@@ -281,6 +281,7 @@ if (!function_exists('read_config_option')) {
 
 if (!function_exists('set_config_option')) {
 	function set_config_option($name, $value) {
+		$GLOBALS['__test_set_config_calls'][] = array($name, $value);
 	}
 }
 
@@ -452,6 +453,10 @@ if (!defined('POLLER_VERBOSITY_MEDIUM')) {
 
 if (!defined('POLLER_VERBOSITY_DEBUG')) {
 	define('POLLER_VERBOSITY_DEBUG', 5);
+}
+
+if (!defined('FILTER_VALIDATE_IS_NUMERIC_LIST')) {
+	define('FILTER_VALIDATE_IS_NUMERIC_LIST', 100001);
 }
 
 if (!defined('MESSAGE_LEVEL_ERROR')) {

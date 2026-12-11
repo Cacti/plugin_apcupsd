@@ -48,8 +48,9 @@ APCUPSD daemon or by NUT.
   SNMP, and NUT (via the native NUT network protocol)
 
 * Fleet and per-UPS dashboards, with sortable tables, under their own UPS
-  top tab.  The Fleet Dashboard has a Site dropdown that scopes every card to
-  the UPSes of one Site (or those without a Site), and its UPSes card opens
+  top tab.  The Fleet Dashboard has a multi-select Site filter that scopes
+  every card to the UPSes of the chosen Sites (and/or those without a Site;
+  nothing selected shows every Site), and its UPSes card opens
   each UPS's dashboard.  Viewing the dashboards needs the `View UPS Dashboards`
   permission; adding and editing UPSes stays under Console > Management >
   UPSes with the `Manage UPS's` permission.  A user who may manage UPSes sees
@@ -58,6 +59,47 @@ APCUPSD daemon or by NUT.
   no Device yet.  When the permission is first added, it is given to Cacti's
   administrator account and to every user and user group who could manage
   UPSes.
+
+* Fleet Dashboard cards as Intropage panels (see below)
+
+## Intropage integration
+
+When the Intropage plugin is installed, apcupsd registers each Fleet Dashboard
+card as an Intropage panel through Intropage's panel registration API, so they
+can be granted to users and added to Intropage dashboards like Intropage's own
+panels.  Without Intropage nothing is registered and the plugin works as
+before.
+
+| Panel id | Title | Width |
+| --- | --- | --- |
+| `apcupsd_fleet_overview` | Fleet Overview | half |
+| `apcupsd_fleet_status` | Status Distribution | half |
+| `apcupsd_fleet_readings` | Fleet Readings | half |
+| `apcupsd_fleet_power` | Fleet Power | half |
+| `apcupsd_fleet_gauges` | Fleet Gauges | half |
+| `apcupsd_fleet_upses` | UPSes | full, double height |
+
+* The panels are registered on install, re-synced on every poller run (a
+  hash-checked no-op when nothing changed) and withdrawn on uninstall.
+
+* Every panel is a per-user panel (`PANEL_USER`) refreshed every 5 minutes.
+  It needs the `View UPS Dashboards` permission and, like the dashboards, shows
+  every UPS to a user who may manage UPSes and otherwise only the UPSes whose
+  Cacti Device the user's device permissions allow.  The panel alarm follows
+  the card: red when a UPS is on battery or a reading is critical, yellow for
+  other non-online states or warning readings, green when all is well, and grey
+  when there is nothing to show.
+
+* A panel whose HTML would exceed 60000 bytes (a very large UPSes table) shows
+  a link to the Fleet Dashboard instead.
+
+* Each panel declares a `site` request variable (type `string` until Intropage
+  adds a numeric list type).  When Intropage passes `$panel['vars']['site']`
+  (an array of ints or a comma-separated string), the panel is scoped to those
+  Sites: `-1` or empty is All Sites, `0` is No Site (UPSes without a Site or
+  whose Site was deleted), a positive value is a Site id, and values combine
+  (for example `3,7,0`).  The Fleet Dashboard's own Site filter uses the same
+  `site` contract and remembers the selection per user.
 
 ## Cacti compatibility
 

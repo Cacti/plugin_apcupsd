@@ -35,6 +35,8 @@
 * feature: Add a UPS top tab holding the Fleet and UPS Dashboards, guarded by a new "View UPS Dashboards" realm; UPSes are opened from the Fleet Dashboard's UPSes card and managed from Console > Management > UPSes, and old `upses.php?action=view`/`dashboard` links redirect to the tab
 * feature: Introduce the Fleet Dashboard and per-UPS Dashboards built on Cacti's Card API, with gauges, min/avg/max bullet charts from the UPS's RRD files, the UPS's graphs, sortable tables, in-place timespan changes and auto-refresh through Cacti's page timer
 * feature: Add a Site dropdown to the Fleet Dashboard that scopes every card to the UPSes of one Site (or those without a Site) and is remembered per user
+* feature: Register the Fleet Dashboard cards as Intropage panels when Intropage is installed: registered on install, re-synced by the poller and withdrawn on uninstall, scoped to each user's UPSes and to the Sites Intropage passes in the panel's `site` variable
+* feature: Make the Fleet Dashboard's Site filter a multi-select, so the cards can cover several Sites and No Site at once; nothing selected shows every Site, and a saved single Site still works
 * feature: Add support for monitoring UPSes through Network UPS Tools (NUT), including NUT TLS with self-signed certificates
 * feature: Switch from using apcaccess to a native sockets based TCP client for apcupsd targets
 * feature: Estimate each UPS's power draw as nominal power x load % for UPSes that do not report real wattage

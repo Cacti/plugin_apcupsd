@@ -45,7 +45,7 @@ describe('dashboard auto-refresh', function () {
 	it('arms the timer from both the Fleet and the per-UPS dashboard', function () use ($read) {
 		$source = $read('includes/dashboard.php');
 
-		expect($source)->toContain("\$refresh_page    = \$config['url_path'] . 'plugins/apcupsd/apcupsd.php?action=dashboard&site=' . \$site . '&header=false';");
+		expect($source)->toContain("\$refresh_page    = \$config['url_path'] . 'plugins/apcupsd/apcupsd.php?action=dashboard&site=' . \$site_param . '&header=false';");
 		expect($source)->toContain("\$refresh_page    = \$config['url_path'] . 'plugins/apcupsd/apcupsd.php?action=view&id=' . \$ups_id . '&header=false';");
 	});
 
@@ -70,7 +70,7 @@ describe('dashboard auto-refresh', function () {
 		expect($js)->not->toContain('window.location');
 		expect($js)->toContain("loadPageNoHeader(url + sep + 'header=false', false, true);");
 		expect($js)->toContain("apcupsdDashLoad('apcupsd.php?action=view&id=' + encodeURIComponent(this.value));");
-		expect($js)->toContain("apcupsdDashLoad('apcupsd.php?action=dashboard&site=' + encodeURIComponent(this.value));");
+		expect($js)->toContain("apcupsdDashLoad('apcupsd.php?action=dashboard&site=' + encodeURIComponent(param));");
 		expect($js)->toContain("apcupsdDashLoad(reload + sep + 'predefined_timespan=' + encodeURIComponent(this.value));");
 	});
 

@@ -337,7 +337,7 @@ describe('fleet power range from the load RRDs', function () {
 		}, [['host_id' => 11, 'ups_nominal_power' => 1000.0, 'ups_load_percent' => 12.0]]);
 
 		expect(apcupsd_fleet_power_stats(-10800, 0, 4))->toBe(['min' => 80.0, 'avg' => 120.0, 'max' => 200.0]);
-		expect($seen[0][0])->toContain('ups.site_id = ?');
+		expect($seen[0][0])->toContain('ups.site_id IN (?)');
 		expect($seen[0][1])->toBe([4]);
 
 		apcupsd_fleet_power_stats(-10800, 0);
@@ -349,7 +349,7 @@ describe('fleet power range from the load RRDs', function () {
 		$source = (string) file_get_contents(__DIR__ . '/../../includes/dashboard.php');
 
 		expect(substr_count($source, 'apcupsd_fleet_estimable_sql()'))->toBeGreaterThan(2);
-		expect($source)->toContain('$range = apcupsd_fleet_power_stats(get_current_graph_start(), get_current_graph_end(), $site);');
+		expect($source)->toContain('$range = apcupsd_fleet_power_stats(get_current_graph_start(), get_current_graph_end(), $sites);');
 		expect($source)->toContain('apcupsd_dashboard_gauge($est_watts, $range[\'min\'], $range[\'max\'], $est_capacity');
 	});
 });
@@ -374,7 +374,7 @@ describe('dashboard device permissions', function () {
 		// One bulk permission lookup for every UPS device, not one per device.
 		expect($GLOBALS['__test_allowed_devices_calls'])->toBe(['h.id IN (5, 6, 8)']);
 		expect(apcupsd_fleet_scope(-1))->toBe(['ups.host_id IN (5, 8)', []]);
-		expect(apcupsd_fleet_scope(3))->toBe(['ups.site_id = ? AND ups.host_id IN (5, 8)', [3]]);
+		expect(apcupsd_fleet_scope(3))->toBe(['ups.site_id IN (?) AND ups.host_id IN (5, 8)', [3]]);
 	});
 
 	it('shows such a user no UPS when they may see none of the devices', function () {
@@ -414,7 +414,7 @@ describe('dashboard device permissions', function () {
 });
 
 describe('fleet Site picker', function () {
-	it('offers All Sites, each Site holding a UPS and No Site for unassigned UPSes', function () {
+	it('offers All Sites, each Site holding a UPS and No Site', function () {
 		apcupsd_test_mock_db('db_fetch_assoc', 'LEFT JOIN sites AS s', [
 			['site_id' => 0, 'name' => null],
 			['site_id' => 3, 'name' => 'Datacenter'],
@@ -424,15 +424,15 @@ describe('fleet Site picker', function () {
 		expect(apcupsd_fleet_site_options())->toBe([-1 => 'All Sites', 3 => 'Datacenter', 5 => 'Branch', 0 => 'No Site']);
 	});
 
-	it('leaves out No Site when every UPS has a Site', function () {
+	it('offers No Site even when every UPS has a Site', function () {
 		apcupsd_test_mock_db('db_fetch_assoc', 'LEFT JOIN sites AS s', [['site_id' => 3, 'name' => 'Datacenter']]);
 
-		expect(apcupsd_fleet_site_options())->toBe([-1 => 'All Sites', 3 => 'Datacenter']);
+		expect(apcupsd_fleet_site_options())->toBe([-1 => 'All Sites', 3 => 'Datacenter', 0 => 'No Site']);
 	});
 
 	it('scopes No Site to unassigned UPSes and UPSes whose Site was deleted', function () {
 		expect(apcupsd_fleet_scope(-1))->toBe(['1=1', []]);
-		expect(apcupsd_fleet_scope(3))->toBe(['ups.site_id = ?', [3]]);
+		expect(apcupsd_fleet_scope(3))->toBe(['ups.site_id IN (?)', [3]]);
 
 		[$where, $params] = apcupsd_fleet_scope(0);
 
@@ -447,17 +447,17 @@ describe('fleet Site picker', function () {
 
 		apcupsd_test_mock_db('db_fetch_assoc', 'LEFT JOIN sites AS s', [['site_id' => 3, 'name' => 'Datacenter']]);
 
-		expect(apcupsd_fleet_resolve_site())->toBe(3);
-		expect($GLOBALS['__user_settings']['apcupsd_fleet_site'])->toBe(3);
+		expect(apcupsd_fleet_resolve_site())->toBe([3]);
+		expect($GLOBALS['__user_settings']['apcupsd_fleet_site'])->toBe('3');
 
-		// No UPS is left without a Site, so No Site is not offered: the saved Site wins.
-		$GLOBALS['__test_request'] = ['site' => '0'];
-		expect(apcupsd_fleet_resolve_site())->toBe(3);
+		// No UPS the user may see is at Site 9, so it is not offered: the saved Site wins.
+		$GLOBALS['__test_request'] = ['site' => '9'];
+		expect(apcupsd_fleet_resolve_site())->toBe([3]);
 
 		// The last UPS left the remembered Site: fall back to All Sites.
 		$GLOBALS['__test_request'] = [];
 		apcupsd_test_mock_db('db_fetch_assoc', 'LEFT JOIN sites AS s', [['site_id' => 5, 'name' => 'Branch']]);
-		expect(apcupsd_fleet_resolve_site())->toBe(-1);
+		expect(apcupsd_fleet_resolve_site())->toBe([]);
 
 		$GLOBALS['__test_request']  = [];
 		$GLOBALS['__user_settings'] = [];

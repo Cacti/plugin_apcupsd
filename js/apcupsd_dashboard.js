@@ -395,14 +395,33 @@ function initApcupsdDashboard() {
 			});
 		}
 
-		// The Fleet's Site picker re-renders the dashboard scoped to the chosen Site.
-		var site = document.getElementById('apcupsd_dashboard_site');
-		if (site) {
-			$(site).off('change.apcupsd').on('change.apcupsd', function() {
-				if (this.value !== '') {
-					apcupsdDashLoad('apcupsd.php?action=dashboard&site=' + encodeURIComponent(this.value));
+		// The Fleet's multi-select Site filter re-renders the dashboard scoped to the
+		// chosen Sites, sent as a comma-separated list; nothing selected is All Sites (-1).
+		var site = document.getElementById('site');
+		if (site && site.classList.contains('apcupsdSiteFilter')) {
+			var applySites = function() {
+				var values = $(site).val() || [];
+				var param = values.length ? values.join(',') : '-1';
+
+				if (param !== String(cfg.scope)) {
+					apcupsdDashLoad('apcupsd.php?action=dashboard&site=' + encodeURIComponent(param));
 				}
-			});
+			};
+
+			if ($.fn.multiselect) {
+				$(site).multiselect({
+					noneSelectedText: site.dataset.noneSelected || 'All Sites',
+					selectedText: site.dataset.selectedText || '# Selected',
+					checkAllText: site.dataset.checkAll || 'All',
+					uncheckAllText: site.dataset.uncheckAll || 'None',
+					selectedList: 2,
+					header: true,
+					height: 'auto',
+					close: applySites
+				});
+			} else {
+				$(site).off('change.apcupsd').on('change.apcupsd', applySites);
+			}
 		}
 
 		// Changing the timespan re-renders the dashboard so Cacti's session timespan

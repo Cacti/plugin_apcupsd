@@ -95,14 +95,13 @@ describe('Fleet Dashboard page', function () {
 		apcupsd_fleet_dashboard();
 		$html = (string) ob_get_clean();
 
-		expect($html)->toContain('<select id="apcupsd_dashboard_site" class="apcupsdDashSite">');
-		expect($html)->toContain('<option value="-1">All Sites</option>');
-		expect($html)->toContain('<option value="3" selected>Datacenter</option>');
-		expect($html)->toContain('<option value="0">No Site</option>');
+		expect($html)->toContain('<select id="site" class="apcupsdSiteFilter" multiple="multiple" data-none-selected="All Sites"');
+		expect($html)->not->toContain('<option value="-1">');
+		expect($html)->toContain('<option value="0">No Site</option><option value="3" selected>Datacenter</option>');
 		expect($html)->toContain('data-scope-param="site" data-scope="3"');
 		expect($html)->toContain('data-reload="apcupsd.php?action=dashboard&amp;site=3"');
 		expect($html)->toContain('data-card="upses"');
 		expect($html)->toContain('href=\'apcupsd.php?action=dashboard\'');
-		expect($GLOBALS['__user_settings']['apcupsd_fleet_site'])->toBe(3);
+		expect($GLOBALS['__user_settings']['apcupsd_fleet_site'])->toBe('3');
 	});
 });
