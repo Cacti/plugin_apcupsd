@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Cacti apcupsd\n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-06 16:27-0500\n"
+"POT-Creation-Date: 2026-12-10 17:26-0500\n"
 "PO-Revision-Date: 2026-12-07 03:18+0000\n"
 "Last-Translator: Ekaterine papava <papava.e@gtu.ge>\n"
 "Language-Team: Georgian <https://translate.cacti.net/projects/cacti/apcupsd/ka/>\n"
@@ -781,6 +781,10 @@ msgid "The NUT CA / certificate file cannot be read."
 msgstr "NUT CA / სერტიფიკატის ფაილის წაკითხვა შეუძლებელია."
 
 #: includes/nut.php
+msgid "A self-signed NUT certificate needs its SHA-256 fingerprint.  Enter it on the UPS, or use a CA / certificate file instead."
+msgstr ""
+
+#: includes/nut.php
 #, php-format
 msgid "Unable to connect to the NUT server %s: %s"
 msgstr "NUT სერვერთან %s დაკავშირება ვერ მოხერხდა: %s"
@@ -996,8 +1000,16 @@ msgid "Allow Self-Signed Certificate"
 msgstr "თვითხელმოწერილი სერტიფიკატის დაშვება"
 
 #: upses.php
-msgid "Accept any certificate without checking it.  The connection is still encrypted, but the NUT server is not authenticated, so a man-in-the-middle could read the NUT credentials.  Prefer the CA / Certificate File above."
-msgstr "ნებისმიერი სერტიფიკატის მიღება შემოწმების გარეშე. კავშირი კვლავ დაშიფრულია, მაგრამ NUT სერვერი არ არის ავთენტიფიცირებული, ამიტომ შუამავალს შეუძლია წაიკითხოს NUT მონაცემები. უპირატესობა მიანიჭეთ ზემოთ მოცემულ CA / სერტიფიკატის ფაილს."
+msgid "Accept the NUT server's self-signed certificate by its fingerprint instead of checking it against a CA.  The host name is not checked, but any other certificate is refused.  The CA / Certificate File above checks both."
+msgstr ""
+
+#: upses.php
+msgid "Certificate SHA-256 Fingerprint"
+msgstr ""
+
+#: upses.php
+msgid "Required with Allow Self-Signed Certificate.  The SHA-256 fingerprint of the NUT server's certificate, as printed by \"openssl x509 -noout -fingerprint -sha256 -in upsd.pem\"."
+msgstr ""
 
 #: upses.php
 msgid "SNMP Options"
@@ -1008,8 +1020,20 @@ msgid "The hostname where the snmp agent is located."
 msgstr "ჰოსტის სახელი, სადაც SNMP აგენტი მდებარეობს."
 
 #: upses.php
+msgid "You do not have permission to edit that Cacti Device, so the UPS cannot be linked to it."
+msgstr ""
+
+#: upses.php
+msgid "You do not have permission to edit this UPS's Cacti Device, so its type, hostname, port and timeout cannot be changed."
+msgstr ""
+
+#: upses.php
 msgid "The Poller ID cannot be changed while the UPS is linked to a Cacti Device.  Change the poller on the device instead."
 msgstr "გამომკითხველის ID-ის შეცვლა შეუძლებელია, სანამ UPS დაკავშირებულია Cacti მოწყობილობასთან. ამის ნაცვლად შეცვალეთ გამომკითხველი თავად მოწყობილობაზე."
+
+#: upses.php
+msgid "The UPS was saved, but its Cacti Device was not updated because you do not have permission to edit it."
+msgstr ""
 
 #: upses.php
 msgid "Template UPS was not found! Unable to duplicate."
@@ -1018,6 +1042,11 @@ msgstr "UPS-ის შაბლონი ვერ მოიძებნა! დ
 #: upses.php
 msgid "A UPS graph check is running right now, so Graph Automation was not run.  Please try again in a few minutes."
 msgstr "UPS-ის გრაფიკის შემოწმება ამ წამს მიმდინარეობს, ასე რომ გრაფიკის ავტომატიზაცია არ გაშვებულა.   სცადეთ თავიდან რამდენიმე წუთში."
+
+#: upses.php
+#, php-format
+msgid "Graph Automation stopped after %d UPS(es) because it ran too long and another graph check may have started.  Please run it again for the rest."
+msgstr ""
 
 #: upses.php
 msgid "None of the selected UPSes has a Cacti Device yet, so Graph Automation was not run.  A device is created on the first successful poll."
@@ -1032,6 +1061,11 @@ msgstr "გრაფიკების ავტომატიზაცია �
 #, php-format
 msgid "Graph Automation was run for %d UPS(es)."
 msgstr "გრაფიკების ავტომატიზაცია გაეშვა %d UPS-ისთვის."
+
+#: upses.php
+#, php-format
+msgid "%d UPS(es) were skipped because you do not have permission to their Cacti Device."
+msgstr ""
 
 #: upses.php
 msgid "(no Cacti Device yet)"
@@ -1123,6 +1157,10 @@ msgstr "UPS [რედაქტირება: %s]"
 #: upses.php
 msgid "UPS [new]"
 msgstr "UPS [ახალი]"
+
+#: upses.php
+msgid "Leave blank to keep the saved value."
+msgstr ""
 
 #: upses.php
 msgid "The APCUPSD Device Template has not been imported.  Device automation will not happen until it is imported!"
@@ -1255,3 +1293,6 @@ msgstr "UPS-ები ვერ მოიძებნა"
 #: upses.php
 msgid "Not Avail"
 msgstr "მიუწვდომელია"
+
+#~ msgid "Accept any certificate without checking it.  The connection is still encrypted, but the NUT server is not authenticated, so a man-in-the-middle could read the NUT credentials.  Prefer the CA / Certificate File above."
+#~ msgstr "ნებისმიერი სერტიფიკატის მიღება შემოწმების გარეშე. კავშირი კვლავ დაშიფრულია, მაგრამ NUT სერვერი არ არის ავთენტიფიცირებული, ამიტომ შუამავალს შეუძლია წაიკითხოს NUT მონაცემები. უპირატესობა მიანიჭეთ ზემოთ მოცემულ CA / სერტიფიკატის ფაილს."
