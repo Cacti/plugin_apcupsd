@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Cacti apcupsd\n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-06 16:27-0500\n"
+"POT-Creation-Date: 2026-12-10 17:26-0500\n"
 "PO-Revision-Date: 2026-11-28 02:14+0000\n"
 "Last-Translator: Cacti Developers <developers@cacti.net>\n"
 "Language-Team: Malagasy <developers@cacti.net>\n"
@@ -780,6 +780,10 @@ msgid "The NUT CA / certificate file cannot be read."
 msgstr "Tsy azo vakiana ny rakitra CA / fanamarinana NUT."
 
 #: includes/nut.php
+msgid "A self-signed NUT certificate needs its SHA-256 fingerprint.  Enter it on the UPS, or use a CA / certificate file instead."
+msgstr ""
+
+#: includes/nut.php
 #, php-format
 msgid "Unable to connect to the NUT server %s: %s"
 msgstr "Tsy afaka mifandray amin'ny mpizara NUT %s: %s"
@@ -995,8 +999,16 @@ msgid "Allow Self-Signed Certificate"
 msgstr "Ekeo ny fanamarinana nosoniavin'ny tenany ihany"
 
 #: upses.php
-msgid "Accept any certificate without checking it.  The connection is still encrypted, but the NUT server is not authenticated, so a man-in-the-middle could read the NUT credentials.  Prefer the CA / Certificate File above."
-msgstr "Ekeo daholo izay fanamarinana rehetra nefa tsy manamarina azy. Mbola voafehy sy miafina ny fifandraisana, saingy tsy voamarina ny mpizara NUT, ka mety ho vitan'ny mpisakana eny antenatenany ny mamaky ny fahazoan-dalana NUT. Tsara kokoa ny mampiasa ny rakitra CA / Fanamarinana etsy ambony."
+msgid "Accept the NUT server's self-signed certificate by its fingerprint instead of checking it against a CA.  The host name is not checked, but any other certificate is refused.  The CA / Certificate File above checks both."
+msgstr ""
+
+#: upses.php
+msgid "Certificate SHA-256 Fingerprint"
+msgstr ""
+
+#: upses.php
+msgid "Required with Allow Self-Signed Certificate.  The SHA-256 fingerprint of the NUT server's certificate, as printed by \"openssl x509 -noout -fingerprint -sha256 -in upsd.pem\"."
+msgstr ""
 
 #: upses.php
 msgid "SNMP Options"
@@ -1007,8 +1019,20 @@ msgid "The hostname where the snmp agent is located."
 msgstr "Ny anaran'ny mpampiantrano misy ny mpandraharaha SNMP."
 
 #: upses.php
+msgid "You do not have permission to edit that Cacti Device, so the UPS cannot be linked to it."
+msgstr ""
+
+#: upses.php
+msgid "You do not have permission to edit this UPS's Cacti Device, so its type, hostname, port and timeout cannot be changed."
+msgstr ""
+
+#: upses.php
 msgid "The Poller ID cannot be changed while the UPS is linked to a Cacti Device.  Change the poller on the device instead."
 msgstr "Tsy azo ovana ny ID-n'ny Poller raha mbola mifandray amin'ny fitaovana Cacti ny UPS. Ovao ao amin'ny fitaovana kosa ny poller."
+
+#: upses.php
+msgid "The UPS was saved, but its Cacti Device was not updated because you do not have permission to edit it."
+msgstr ""
 
 #: upses.php
 msgid "Template UPS was not found! Unable to duplicate."
@@ -1016,6 +1040,11 @@ msgstr "Tsy hita ny môdely UPS! Tsy afaka manao dika mitovy."
 
 #: upses.php
 msgid "A UPS graph check is running right now, so Graph Automation was not run.  Please try again in a few minutes."
+msgstr ""
+
+#: upses.php
+#, php-format
+msgid "Graph Automation stopped after %d UPS(es) because it ran too long and another graph check may have started.  Please run it again for the rest."
 msgstr ""
 
 #: upses.php
@@ -1031,6 +1060,11 @@ msgstr "Nandeha ny fanamboarana kisary ho azy ho an'ny UPS %d. UPS %d no mbola t
 #, php-format
 msgid "Graph Automation was run for %d UPS(es)."
 msgstr "Nandeha ny fanamboarana kisary ho azy ho an'ny UPS %d."
+
+#: upses.php
+#, php-format
+msgid "%d UPS(es) were skipped because you do not have permission to their Cacti Device."
+msgstr ""
 
 #: upses.php
 msgid "(no Cacti Device yet)"
@@ -1122,6 +1156,10 @@ msgstr "UPS [fanovana: %s]"
 #: upses.php
 msgid "UPS [new]"
 msgstr "UPS [vaovao]"
+
+#: upses.php
+msgid "Leave blank to keep the saved value."
+msgstr ""
 
 #: upses.php
 msgid "The APCUPSD Device Template has not been imported.  Device automation will not happen until it is imported!"
@@ -1254,3 +1292,6 @@ msgstr "Tsy nahitana UPS"
 #: upses.php
 msgid "Not Avail"
 msgstr "Tsy misy"
+
+#~ msgid "Accept any certificate without checking it.  The connection is still encrypted, but the NUT server is not authenticated, so a man-in-the-middle could read the NUT credentials.  Prefer the CA / Certificate File above."
+#~ msgstr "Ekeo daholo izay fanamarinana rehetra nefa tsy manamarina azy. Mbola voafehy sy miafina ny fifandraisana, saingy tsy voamarina ny mpizara NUT, ka mety ho vitan'ny mpisakana eny antenatenany ny mamaky ny fahazoan-dalana NUT. Tsara kokoa ny mampiasa ny rakitra CA / Fanamarinana etsy ambony."
