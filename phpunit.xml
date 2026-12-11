@@ -32,6 +32,7 @@
             <file>includes/field_maps.php</file>
             <file>includes/functions.php</file>
             <file>includes/helpers.php</file>
+            <file>includes/intropage.php</file>
             <file>includes/nut.php</file>
             <file>includes/nis.php</file>
         </include>

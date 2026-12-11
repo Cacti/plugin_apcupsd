@@ -42,7 +42,8 @@ function plugin_apcupsd_csp_nonce(): string {
  * Installs the APCUPSD plugin: registers its Cacti hooks (config_arrays,
  * config_settings, poller_bottom, draw_navigation_text, replicate_out and the
  * top tab hooks), registers its upses.php management realm and its
- * apcupsd.php dashboard realm, and creates its database tables. Invoked by
+ * apcupsd.php dashboard realm, creates its database tables and registers
+ * its Fleet Dashboard cards as Intropage panels. Invoked by
  * Cacti's plugin architecture when an administrator installs this plugin from
  * Console > Plugin Management.
  *
@@ -66,6 +67,10 @@ function plugin_apcupsd_install(): void {
 	apcupsd_setup_viewer_realm();
 
 	apcupsd_setup_table();
+
+	include_once(__DIR__ . '/includes/intropage.php');
+
+	apcupsd_intropage_sync(true);
 }
 
 /**
@@ -136,8 +141,8 @@ function apcupsd_setup_viewer_realm(): void {
 }
 
 /**
- * Uninstalls the APCUPSD plugin, dropping its apcupsd_ups and
- * apcupsd_ups_stats tables. Invoked by Cacti's plugin architecture when
+ * Uninstalls the APCUPSD plugin, withdrawing its Intropage panels and
+ * dropping its apcupsd_ups and apcupsd_ups_stats tables. Invoked by Cacti's plugin architecture when
  * an administrator uninstalls this plugin from Console > Plugin
  * Management.
  *
@@ -147,6 +152,9 @@ function plugin_apcupsd_uninstall(): bool {
 	global $config;
 
 	require_once($config['base_path'] . '/plugins/apcupsd/includes/database.php');
+	include_once(__DIR__ . '/includes/intropage.php');
+
+	apcupsd_intropage_unregister();
 
 	apcupsd_drop_tables();
 
@@ -263,7 +271,8 @@ function apcupsd_check_upgrade(): void {
 }
 
 /**
- * Hook implementation for Cacti's 'poller_bottom' filter. Launches
+ * Hook implementation for Cacti's 'poller_bottom' filter. Re-syncs the
+ * Intropage panel registrations (a no-op when unchanged) and launches
  * poller_apcupsd.php as a background process to poll all configured
  * UPS devices. Called by Cacti's poller via
  * api_plugin_hook('poller_bottom', ...) at the end of each polling cycle.
@@ -277,6 +286,9 @@ function apcupsd_poller_bottom(): void {
 	global $config;
 
 	include_once($config['base_path'] . '/lib/poller.php');
+	include_once(__DIR__ . '/includes/intropage.php');
+
+	apcupsd_intropage_sync();
 
 	exec_background(read_config_option('path_php_binary'), ' -q ' . $config['base_path'] . '/plugins/apcupsd/poller_apcupsd.php');
 }

@@ -281,6 +281,7 @@ if (!function_exists('read_config_option')) {
 
 if (!function_exists('set_config_option')) {
 	function set_config_option($name, $value) {
+		$GLOBALS['__test_set_config_calls'][] = array($name, $value);
 	}
 }
 
@@ -364,9 +365,23 @@ if (!function_exists('get_allowed_devices')) {
 	}
 }
 
-// Realms by id: the answer in $GLOBALS['__test_realms'], or allowed when unset.
+// RRD fetches: the series in $GLOBALS['__rrd_data'][local_data_id][cf], each call recorded in $GLOBALS['__rrd_calls'].
+if (!function_exists('rrdtool_function_fetch')) {
+	function rrdtool_function_fetch($local_data_id, $start, $end, $resolution = 0, $show_unknown = false, $rrd_file = '', $cf = 'AVERAGE') {
+		$GLOBALS['__rrd_calls'][] = [(int) $local_data_id, $cf];
+
+		return $GLOBALS['__rrd_data'][(int) $local_data_id][$cf] ?? [];
+	}
+}
+
+// Realms by id: for a user checked by id the answer in $GLOBALS['__test_user_realms'][user],
+// otherwise the answer in $GLOBALS['__test_realms'], or allowed when unset.
 if (!function_exists('is_realm_allowed')) {
-	function is_realm_allowed($realm) {
+	function is_realm_allowed($realm, $check_user = false) {
+		if ($check_user !== false && isset($GLOBALS['__test_user_realms'][(int) $check_user][(int) $realm])) {
+			return $GLOBALS['__test_user_realms'][(int) $check_user][(int) $realm];
+		}
+
 		return $GLOBALS['__test_realms'][(int) $realm] ?? true;
 	}
 }
@@ -411,7 +426,7 @@ if (!function_exists('get_nfilter_request_var')) {
 }
 
 if (!function_exists('get_filter_request_var')) {
-	function get_filter_request_var($name) {
+	function get_filter_request_var($name, $filter = FILTER_VALIDATE_INT, $options = array()) {
 		return '';
 	}
 }
@@ -452,6 +467,10 @@ if (!defined('POLLER_VERBOSITY_MEDIUM')) {
 
 if (!defined('POLLER_VERBOSITY_DEBUG')) {
 	define('POLLER_VERBOSITY_DEBUG', 5);
+}
+
+if (!defined('FILTER_VALIDATE_IS_NUMERIC_LIST')) {
+	define('FILTER_VALIDATE_IS_NUMERIC_LIST', 100001);
 }
 
 if (!defined('MESSAGE_LEVEL_ERROR')) {

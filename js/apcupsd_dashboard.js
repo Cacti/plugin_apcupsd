@@ -395,14 +395,109 @@ function initApcupsdDashboard() {
 			});
 		}
 
-		// The Fleet's Site picker re-renders the dashboard scoped to the chosen Site.
-		var site = document.getElementById('apcupsd_dashboard_site');
-		if (site) {
-			$(site).off('change.apcupsd').on('change.apcupsd', function() {
-				if (this.value !== '') {
-					apcupsdDashLoad('apcupsd.php?action=dashboard&site=' + encodeURIComponent(this.value));
+		// The Fleet's multi-select Site filter re-renders the dashboard scoped to the
+		// chosen Sites, sent as a comma-separated list. "All Sites" (-1) excludes every
+		// other option and an empty selection falls back to it. Cacti's own select2
+		// "N Selected" widget (select2-multi-count, set up by applySkin()) is used when
+		// the core ships it, jquery.multiselect otherwise.
+		var site = document.getElementById('site');
+		if (site && site.classList.contains('apcupsdSiteFilter')) {
+			var $site = $(site);
+
+			var applySites = function() {
+				var param = apcupsdSiteParam($site.val() || []);
+
+				if (param !== String(cfg.scope)) {
+					apcupsdDashLoad('apcupsd.php?action=dashboard&site=' + encodeURIComponent(param));
 				}
-			});
+			};
+
+			// Apply the All Sites rule to the <option>s after the user toggled one.
+			var enforceSites = function(value, checked) {
+				var keep = apcupsdSiteSelection($site.val() || [], String(value), checked);
+
+				$site.find('option').each(function() {
+					this.selected = keep.indexOf(this.value) !== -1;
+				});
+			};
+
+			$site.off('.apcupsdSite');
+
+			if (site.classList.contains('select2-multi-count')) {
+				var atOpen = null;
+
+				// Toggle through select2's own events so its open dropdown redraws too.
+				var relay = function(type, option) {
+					var instance = $site.data('select2');
+
+					if (instance) {
+						instance.trigger(type, {data: {id: option.value, text: option.text, element: option}});
+					} else {
+						option.selected = type === 'select';
+						$site.trigger('change');
+					}
+				};
+
+				var redraw = function() {
+					var instance = $site.data('select2');
+
+					if (instance && instance.results && instance.results.setClasses) {
+						instance.results.setClasses();
+					}
+				};
+
+				$site.on('select2:open.apcupsdSite', function() {
+					atOpen = apcupsdSiteParam($site.val() || []);
+				}).on('select2:select.apcupsdSite', function(event) {
+					var keep = apcupsdSiteSelection($site.val() || [], String(event.params.data.id), true);
+
+					$site.find('option:selected').each(function() {
+						if (keep.indexOf(this.value) === -1) {
+							relay('unselect', this);
+						}
+					});
+
+					redraw();
+				}).on('select2:unselect.apcupsdSite', function() {
+					if (!$site.find('option:selected').length) {
+						relay('select', $site.find('option[value="-1"]')[0]);
+					}
+
+					redraw();
+				}).on('select2:close.apcupsdSite', function() {
+					// Reload once, after select2's own close teardown, and only on a change.
+					if (apcupsdSiteParam($site.val() || []) !== atOpen) {
+						setTimeout(applySites, 0);
+					}
+				});
+			} else if ($.fn.multiselect) {
+				$site.multiselect({
+					noneSelectedText: site.dataset.noneSelected || 'All Sites',
+					selectedText: site.dataset.selectedText || '# Selected',
+					selectedList: 2,
+					header: false,
+					height: 'auto',
+					click: function(event, ui) {
+						// The widget updates the clicked <option> after this callback.
+						setTimeout(function() {
+							enforceSites(ui.value, ui.checked);
+							$site.multiselect('refresh');
+						}, 0);
+					},
+					close: applySites
+				});
+			} else {
+				var previous = $site.val() || [];
+
+				$site.on('change.apcupsdSite', function() {
+					var current = $site.val() || [];
+					var added   = current.filter(function(value) { return previous.indexOf(value) === -1; });
+
+					enforceSites(added.length ? added[0] : '', added.length > 0);
+					previous = $site.val() || [];
+					applySites();
+				});
+			}
 		}
 
 		// Changing the timespan re-renders the dashboard so Cacti's session timespan
@@ -462,7 +557,41 @@ function initApcupsdDashboard() {
 	});
 }
 
-/* Lets the Node regression test (tests/js/page_timer_guard.cjs) load the guard. */
+/* The Site filter's selection after the user toggled one option: All Sites (-1)
+ * clears every other option, any other option clears All Sites, and nothing
+ * selected falls back to All Sites. */
+function apcupsdSiteSelection(values, value, checked) {
+	var keep = values.map(String);
+
+	if (checked && value === '-1') {
+		keep = ['-1'];
+	} else if (checked) {
+		keep = keep.filter(function(v) { return v !== '-1'; });
+
+		if (keep.indexOf(value) === -1) {
+			keep.push(value);
+		}
+	}
+
+	return keep.length ? keep : ['-1'];
+}
+
+/* The site request value for a selection: the Site ids in numeric order (as the
+ * server normalizes them, so an unchanged selection compares equal) joined by
+ * commas, or -1. */
+function apcupsdSiteParam(values) {
+	var ids = values.map(String).filter(function(v) { return v !== '' && v !== '-1'; });
+
+	ids.sort(function(a, b) { return Number(a) - Number(b); });
+
+	return ids.length ? ids.join(',') : '-1';
+}
+
+/* Lets the Node regression tests (tests/js/*.cjs) load the helpers. */
 if (typeof module !== 'undefined' && module.exports) {
-	module.exports = {apcupsdDashGuardPageTimer: apcupsdDashGuardPageTimer};
+	module.exports = {
+		apcupsdDashGuardPageTimer: apcupsdDashGuardPageTimer,
+		apcupsdSiteSelection: apcupsdSiteSelection,
+		apcupsdSiteParam: apcupsdSiteParam
+	};
 }
