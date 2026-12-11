@@ -119,6 +119,13 @@ Graph Templates to the Device Template, but only syncing adds them to UPS
 devices that already exist, which the daily graph check below needs before it
 can create their graphs.
 
+The package carries its own `scripts/ss_upsd.php`, so its graphs work on Cacti
+1.2.29 and later without a Cacti upgrade.  Cacti releases after 1.2.32 ship the
+same script, and also fix the Power Status graph's `On Battery` legend, whose
+first letter RRDtool releases before 1.10 hide behind the legend's colour box.
+On Cacti 1.3 (develop), which ships its own copy of the script, untick
+`scripts/ss_upsd.php` in the Import Package preview to keep Cacti's copy.
+
 The dashboards read each reading's min, average and max from the RRD files of
 the UPS's Cacti Device, so the device needs its graphs.  They are created when
 the device is first added, but if a device has none (for example the Device
