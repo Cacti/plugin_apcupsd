@@ -90,6 +90,10 @@ before.
   other non-online states or warning readings, green when all is well, and grey
   when there is nothing to show.
 
+* Intropage loads only the shared Card API stylesheets, so each panel links
+  `css/intropage.css`, which holds only the apcupsd-scoped rules the card
+  bodies use (`css/apcupsd.css` also styles core classes and is not linked).
+
 * A panel whose HTML would exceed 60000 bytes (a very large UPSes table) shows
   a link to the Fleet Dashboard instead.
 

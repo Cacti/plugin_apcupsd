@@ -127,16 +127,14 @@ if (!function_exists('apcupsd_intropage_sync')) {
 	 * @return void
 	 */
 	function apcupsd_intropage_sync(bool $force = false): void {
-		if (!function_exists('intropage_register_panel')) {
-			return;
-		}
-
 		$panels  = apcupsd_intropage_panels();
 		$info    = function_exists('plugin_apcupsd_version') ? plugin_apcupsd_version() : [];
 		$hash    = sha1((string) json_encode($panels) . ($info['version'] ?? ''));
 		$current = function_exists('intropage_get_panel_registrations') ? intropage_get_panel_registrations('apcupsd') : [];
 
-		if (!$force && read_config_option('apcupsd_intropage_sync', true) === $hash && cacti_sizeof($current) === cacti_sizeof($panels)) {
+		$unchanged = !$force && read_config_option('apcupsd_intropage_sync', true) === $hash && cacti_sizeof($current) === cacti_sizeof($panels);
+
+		if ($unchanged || !function_exists('intropage_register_panel')) {
 			return;
 		}
 
@@ -348,6 +346,25 @@ if (!function_exists('apcupsd_intropage_fit')) {
 	}
 }
 
+if (!function_exists('apcupsd_intropage_css_link')) {
+	/**
+	 * The stylesheet link prefixed to the panel HTML. Intropage loads only the
+	 * shared Card API stylesheets, so the panels link css/intropage.css, which
+	 * holds just the apcupsd-scoped rules the card bodies use.
+	 *
+	 * @return string The link tag, cache-busted with the plugin version.
+	 *
+	 * @global array $config Cacti global configuration array.
+	 */
+	function apcupsd_intropage_css_link(): string {
+		global $config;
+
+		$info = function_exists('plugin_apcupsd_version') ? plugin_apcupsd_version() : [];
+
+		return "<link rel='stylesheet' href='" . html_escape($config['url_path'] . 'plugins/apcupsd/css/intropage.css?v=' . ($info['version'] ?? '')) . "'>";
+	}
+}
+
 if (!function_exists('apcupsd_intropage_load')) {
 	/**
 	 * Load the Fleet Dashboard renderer and what it depends on.
@@ -357,10 +374,7 @@ if (!function_exists('apcupsd_intropage_load')) {
 	function apcupsd_intropage_load(): void {
 		global $config;
 
-		if (!function_exists('rrdtool_function_fetch')) {
-			include_once($config['base_path'] . '/lib/rrd.php');
-		}
-
+		include_once($config['base_path'] . '/lib/rrd.php');
 		require_once(__DIR__ . '/functions.php');
 		require_once(__DIR__ . '/dashboard.php');
 	}
@@ -419,8 +433,7 @@ if (!function_exists('apcupsd_intropage_update')) {
 
 			// The cards link relative to apcupsd.php, while Intropage shows them elsewhere.
 			$body = str_replace('href="apcupsd.php', 'href="' . html_escape($config['url_path'] . 'plugins/apcupsd/apcupsd.php'), $body);
-			$html = '<link type="text/css" rel="stylesheet" href="' . html_escape($config['url_path'] . 'plugins/apcupsd/css/apcupsd.css') . '">'
-				. '<div class="apcupsdIntropage">' . $body . '</div>';
+			$html = apcupsd_intropage_css_link() . '<div class="apcupsdIntropage">' . $body . '</div>';
 
 			$panel['data']  = apcupsd_intropage_fit($html, (int) ($stats['total'] ?? 0));
 			$panel['alarm'] = apcupsd_intropage_alarm($state);

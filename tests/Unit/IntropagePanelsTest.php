@@ -63,6 +63,53 @@ if (!function_exists('save_panel_result')) {
 	}
 }
 
+// Stand in for lib/timespan_settings.php, so the fleet readings need no session.
+if (!function_exists('initialize_timespan')) {
+	function initialize_timespan(&$timespan) {
+		return true;
+	}
+}
+
+if (!function_exists('get_current_graph_start')) {
+	function get_current_graph_start() {
+		return time() - 86400;
+	}
+}
+
+if (!function_exists('get_current_graph_end')) {
+	function get_current_graph_end() {
+		return time();
+	}
+}
+
+/**
+ * Point Cacti's base path at a throwaway tree whose lib/rrd.php and
+ * lib/poller.php are stubs, since the real ones cannot load beside the test
+ * stubs. Returns the previous base path.
+ *
+ * @return string
+ */
+function apcupsd_test_intropage_root(): string {
+	$root = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'apcupsd-intropage';
+
+	foreach (['lib', 'plugins/apcupsd'] as $dir) {
+		if (!is_dir($root . '/' . $dir)) {
+			mkdir($root . '/' . $dir, 0777, true);
+		}
+	}
+
+	copy(__DIR__ . '/../../INFO', $root . '/plugins/apcupsd/INFO');
+
+	file_put_contents($root . '/lib/rrd.php', "<?php\n");
+	file_put_contents($root . '/lib/poller.php', "<?php\nif (!function_exists('exec_background')) {\n\tfunction exec_background(\$command, \$args = '') {\n\t\t\$GLOBALS['__test_exec_background'][] = [\$command, \$args];\n\t}\n}\n");
+
+	$previous = $GLOBALS['config']['base_path'];
+
+	$GLOBALS['config']['base_path'] = $root;
+
+	return $previous;
+}
+
 require_once __DIR__ . '/../../setup.php';
 require_once __DIR__ . '/../../includes/functions.php';
 require_once __DIR__ . '/../../includes/dashboard.php';
@@ -179,6 +226,19 @@ describe('panel sync', function () {
 		expect(implode("\n", $GLOBALS['__test_cacti_log']))->toContain('apcupsd_fleet_power: The name is too long.');
 	});
 
+	it('re-syncs from the poller before launching the UPS poller', function () {
+		$base_path = apcupsd_test_intropage_root();
+
+		$GLOBALS['__test_exec_background'] = [];
+
+		apcupsd_poller_bottom();
+
+		$GLOBALS['config']['base_path'] = $base_path;
+
+		expect($GLOBALS['__test_intropage']['registered'])->toHaveCount(count(apcupsd_intropage_panels()));
+		expect($GLOBALS['__test_exec_background'][0][1])->toContain('/plugins/apcupsd/poller_apcupsd.php');
+	});
+
 	it('withdraws every panel and forgets the hash on uninstall', function () {
 		apcupsd_intropage_unregister();
 
@@ -210,9 +270,42 @@ describe('panel alarms', function () {
 		expect(apcupsd_intropage_worst_state(['down', 'up']))->toBe('down');
 		expect(apcupsd_intropage_worst_state(['', '']))->toBe('');
 	});
+
+	it('derives each card\'s severity from the fleet aggregates', function () {
+		$GLOBALS['apcupsd_dashboard_allowed_sql'] = '';
+
+		$state = function (string $key, int $site, array $row): string {
+			apcupsd_test_reset_db_mocks();
+			apcupsd_test_mock_db('db_fetch_row_prepared', 'COUNT(*) AS total', $row);
+
+			return apcupsd_intropage_card_state($key, [$site]);
+		};
+
+		expect($state('status', 9301, ['total' => 0]))->toBe('');
+		expect($state('status', 9302, ['total' => 2, 'enabled' => 2, 'online' => 1, 'onbatt' => 0]))->toBe('recovering');
+		expect($state('upses', 9303, ['total' => 1, 'enabled' => 0, 'online' => 0, 'onbatt' => 0]))->toBe('');
+		expect($state('power', 9304, ['total' => 1, 'estCount' => 0]))->toBe('');
+		expect($state('power', 9305, ['total' => 1, 'estCount' => 1, 'estWatts' => 950, 'estCapacity' => 1000]))->toBe('down');
+		expect($state('gauges', 9306, ['total' => 1, 'enabled' => 0]))->toBe('');
+		// Without RRD history the readings fall back to the latest-polled averages.
+		expect($state('readings', 9307, ['total' => 1, 'enabled' => 1, 'avgLoad' => 50, 'avgCharge' => 50, 'avgTime' => 30]))->toBe('recovering');
+	});
 });
 
 describe('panel size', function () {
+	it('links the scoped panel stylesheet from the Cacti URL path with a version cache-buster', function () {
+		$url_path = $GLOBALS['config']['url_path'];
+
+		$GLOBALS['config']['url_path'] = '/monitor/';
+
+		$link = apcupsd_intropage_css_link();
+
+		$GLOBALS['config']['url_path'] = $url_path;
+
+		expect($link)->toBe("<link rel='stylesheet' href='/monitor/plugins/apcupsd/css/intropage.css?v=" . plugin_apcupsd_version()['version'] . "'>");
+		expect(is_file(__DIR__ . '/../../css/intropage.css'))->toBeTrue();
+	});
+
 	it('keeps HTML within the limit and replaces larger HTML with a notice', function () {
 		expect(apcupsd_intropage_fit('<p>ok</p>', 3))->toBe('<p>ok</p>');
 
@@ -226,9 +319,52 @@ describe('panel size', function () {
 
 describe('panel update', function () {
 	beforeEach(function () {
+		$this->base_path = apcupsd_test_intropage_root();
+
 		apcupsd_test_mock_db('db_fetch_cell_prepared', 'FROM plugin_realms', function ($sql, $params) {
 			return $params[1] === 'apcupsd.php' ? 2 : 1;
 		});
+	});
+
+	afterEach(function () {
+		$GLOBALS['config']['base_path'] = $this->base_path;
+	});
+
+	it('shows a notice for an unknown panel and denies a user when the realm is missing', function () {
+		apcupsd_intropage_update(['id' => 14, 'panel_id' => 'apcupsd_fleet_retired'], 7);
+
+		apcupsd_test_reset_db_mocks();
+		apcupsd_test_mock_db('db_fetch_cell_prepared', 'FROM plugin_realms', 0);
+
+		apcupsd_intropage_update(['id' => 15, 'panel_id' => 'apcupsd_fleet_status'], 7);
+
+		[$unknown, $denied] = $GLOBALS['__test_intropage']['saved'];
+
+		expect($unknown['panel']['data'])->toContain('Unknown panel.');
+		expect($unknown['panel']['alarm'])->toBe('grey');
+		expect($denied['panel']['data'])->toContain('You do not have permission to view the UPS Dashboards.');
+	});
+
+	it('renders fleet-wide for the poller user and restores the caller\'s scope', function () {
+		$GLOBALS['apcupsd_dashboard_allowed_sql'] = '1=0';
+		$seen                                     = [];
+
+		apcupsd_test_mock_db('db_fetch_row_prepared', function ($sql, $params) use (&$seen) {
+			if (strpos($sql, 'COUNT(*) AS total') === false) {
+				return false;
+			}
+
+			$seen[] = $sql;
+
+			return true;
+		}, ['total' => 1, 'enabled' => 1, 'disabled' => 0, 'online' => 1, 'onbatt' => 0]);
+
+		apcupsd_intropage_update(['id' => 16, 'panel_id' => 'apcupsd_fleet_status', 'vars' => ['site' => '9401']], 0);
+
+		expect($seen[0])->not->toContain('1=0');
+		expect($GLOBALS['__test_intropage']['saved'][0]['user_id'])->toBe(0);
+		expect($GLOBALS['__test_intropage']['saved'][0]['panel']['alarm'])->toBe('green');
+		expect($GLOBALS['apcupsd_dashboard_allowed_sql'])->toBe('1=0');
 	});
 
 	it('shows a user without the dashboard realm a notice', function () {
@@ -268,6 +404,8 @@ describe('panel update', function () {
 		expect($saved['panel']['alarm'])->toBe('red');
 		expect($saved['panel']['data'])->toContain('apcupsdFleetTiles');
 		expect($saved['panel']['data'])->not->toContain('ccCardHeader');
+		expect(substr_count($saved['panel']['data'], '<link'))->toBe(1);
+		expect($saved['panel']['data'])->toStartWith(apcupsd_intropage_css_link());
 		expect($GLOBALS)->not->toHaveKey('apcupsd_dashboard_allowed_sql');
 	});
 
@@ -289,6 +427,7 @@ describe('panel update', function () {
 
 		expect(strlen($saved['panel']['data']))->toBeLessThan(60000);
 		expect($saved['panel']['data'])->toContain('There are too many UPSes (400) to list here.');
+		expect(substr_count($saved['panel']['data'], '<link'))->toBeLessThanOrEqual(1);
 		expect($saved['panel']['alarm'])->toBe('green');
 	});
 });

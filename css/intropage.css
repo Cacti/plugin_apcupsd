@@ -1,0 +1,174 @@
+/*
+ +-------------------------------------------------------------------------+
+ | Copyright (C) 2004-2026 The Cacti Group                                 |
+ |                                                                         |
+ | This program is free software; you can redistribute it and/or           |
+ | modify it under the terms of the GNU General Public License             |
+ | as published by the Free Software Foundation; either version 2          |
+ | of the License, or (at your option) any later version.                  |
+ +-------------------------------------------------------------------------+
+ | Cacti: The Complete RRDtool-based Graphing Solution                     |
+ +-------------------------------------------------------------------------+
+*/
+
+/*
+ * Styles for the Fleet Dashboard cards shown as Intropage panels. Intropage
+ * loads only the shared Card API stylesheets, and css/apcupsd.css also styles
+ * core classes (.ccToolbar), so the panels link this file instead: a copy of
+ * the apcupsd.css rules the panel bodies use, every selector scoped to an
+ * apcupsd class so nothing leaks into the Intropage page. The per-theme files
+ * only tune .apcupsdDashboard and .apcupsdDashPill, which the panels do not
+ * use, so no theme overrides are needed. Keep in step with css/apcupsd.css.
+ */
+
+.apcupsdFleetTiles {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+	gap: 8px;
+}
+
+.apcupsdFleetTile {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 2px;
+	padding: 8px 6px;
+	border-radius: 7px;
+	border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+	background: color-mix(in srgb, currentColor 4%, transparent);
+}
+
+.apcupsdFleetTileValue {
+	font-size: 22px;
+	font-weight: 700;
+	line-height: 1;
+	font-variant-numeric: tabular-nums;
+}
+
+.apcupsdFleetTileLabel {
+	font-size: 11px;
+	text-align: center;
+	color: color-mix(in srgb, currentColor 70%, transparent);
+}
+
+.apcupsdFleetTile--up { border-color: color-mix(in srgb, #3c9a5f 55%, transparent); }
+
+.apcupsdFleetTile--rec { border-color: color-mix(in srgb, #d9830f 55%, transparent); }
+
+.apcupsdFleetTile--down { border-color: color-mix(in srgb, #cc0000 55%, transparent); }
+
+.apcupsdFleetTile--up .apcupsdFleetTileValue { color: #3c9a5f; }
+
+.apcupsdFleetTile--rec .apcupsdFleetTileValue { color: #d9830f; }
+
+.apcupsdFleetTile--down .apcupsdFleetTileValue { color: #cc0000; }
+
+.apcupsdStackBar {
+	display: flex;
+	height: 20px;
+	border-radius: 6px;
+	overflow: hidden;
+	background: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+.apcupsdStackSeg { height: 100%; }
+
+.apcupsdStackSeg--up { background: #3c9a5f; }
+
+.apcupsdStackSeg--down { background: #cc0000; }
+
+.apcupsdStackSeg--rec { background: #d9830f; }
+
+.apcupsdStackSeg--dis { background: color-mix(in srgb, currentColor 35%, transparent); }
+
+.apcupsdStackLegend {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px;
+	margin-top: 8px;
+	font-size: 11px;
+}
+
+.apcupsdStackLegend span {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+}
+
+.apcupsdStackChip {
+	width: 10px;
+	height: 10px;
+	border-radius: 2px;
+	display: inline-block;
+}
+
+.apcupsdGaugeGrid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+	gap: 10px;
+	align-items: start;
+}
+
+.apcupsdGaugeCell {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+}
+
+.apcupsdGaugeCellLabel {
+	font-size: 12px;
+	font-weight: 600;
+	text-align: center;
+}
+
+.apcupsdDashNote {
+	margin: 8px 0 0;
+	text-align: center;
+	font-size: 11px;
+	color: color-mix(in srgb, currentColor 65%, transparent);
+}
+
+.apcupsdDashTable {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: 12px;
+}
+
+.apcupsdDashTable th,
+.apcupsdDashTable td {
+	padding: 6px 8px;
+	text-align: left;
+	vertical-align: middle;
+	overflow-wrap: anywhere;
+}
+
+.apcupsdDashTable tbody tr + tr > th,
+.apcupsdDashTable tbody tr + tr > td {
+	border-top: 1px solid color-mix(in srgb, currentColor 9%, transparent);
+}
+
+.apcupsdDashTable td.apcupsdDashNum,
+.apcupsdDashTable th.apcupsdDashNum {
+	text-align: right;
+	white-space: nowrap;
+}
+
+.apcupsdDashTable td.apcupsdDashCenter,
+.apcupsdDashTable th.apcupsdDashCenter {
+	text-align: center;
+}
+
+.apcupsdDashTotalRow > td {
+	border-top: 2px solid color-mix(in srgb, currentColor 22%, transparent);
+	font-weight: 600;
+}
+
+.apcupsdDashGlyph {
+	color: #3c9a5f;
+	text-decoration: none;
+}
+
+.apcupsdDashGlyph:hover,
+.apcupsdDashGlyph:focus-visible {
+	color: #2e7d32;
+}
