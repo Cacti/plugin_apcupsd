@@ -49,8 +49,11 @@ APCUPSD daemon or by NUT.
 
 * Fleet and per-UPS dashboards, with sortable tables, under their own UPS
   top tab.  The Fleet Dashboard has a multi-select Site filter that scopes
-  every card to the UPSes of the chosen Sites (and/or those without a Site;
-  nothing selected shows every Site), and its UPSes card opens
+  every card to the UPSes of the chosen Sites and/or those without a Site.
+  Its first option, All Sites, clears the others when picked, is cleared when
+  another option is picked, and comes back when nothing is left selected.  It
+  uses Cacti's own select2 "N Selected" widget where Cacti ships select2 and
+  jquery.multiselect on older releases.  Its UPSes card opens
   each UPS's dashboard.  Viewing the dashboards needs the `View UPS Dashboards`
   permission; adding and editing UPSes stays under Console > Management >
   UPSes with the `Manage UPS's` permission.  A user who may manage UPSes sees

@@ -95,13 +95,28 @@ describe('Fleet Dashboard page', function () {
 		apcupsd_fleet_dashboard();
 		$html = (string) ob_get_clean();
 
-		expect($html)->toContain('<select id="site" class="apcupsdSiteFilter" multiple="multiple" data-none-selected="All Sites"');
-		expect($html)->not->toContain('<option value="-1">');
-		expect($html)->toContain('<option value="0">No Site</option><option value="3" selected>Datacenter</option>');
+		expect($html)->toContain('<select id="site" class="apcupsdSiteFilter multiselect" multiple="multiple" data-none-selected="All Sites" data-selected-text="# Selected">');
+		expect($html)->toContain('<option value="-1">All Sites</option><option value="0">No Site</option><option value="3" selected>Datacenter</option></select>');
 		expect($html)->toContain('data-scope-param="site" data-scope="3"');
 		expect($html)->toContain('data-reload="apcupsd.php?action=dashboard&amp;site=3"');
 		expect($html)->toContain('data-card="upses"');
 		expect($html)->toContain('href=\'apcupsd.php?action=dashboard\'');
 		expect($GLOBALS['__user_settings']['apcupsd_fleet_site'])->toBe('3');
+	});
+
+	it('uses core\'s select2 "N Selected" widget when Cacti ships select2, with All Sites selected for every Site', function () {
+		$select2 = $GLOBALS['config']['base_path'] . '/include/js/select2.js';
+
+		file_put_contents($select2, '');
+
+		$html = apcupsd_fleet_site_filter([]);
+
+		unlink($select2);
+
+		expect($html)->toBe('<label class="ccToolbarLabel" for="site">Site</label>'
+			. '<select id="site" class="apcupsdSiteFilter select2-multi-count" multiple="multiple" data-select-all-text="All Sites" data-select-count-text="Selected" data-select-all-value="-1" data-select-zero-value="0" data-select-zero-text="No Site">'
+			. '<option value="-1" selected>All Sites</option><option value="0">No Site</option><option value="3">Datacenter</option></select>');
+		expect(apcupsd_fleet_site_filter([0, 3]))->toContain('class="apcupsdSiteFilter multiselect"')
+			->toContain('<option value="-1">All Sites</option><option value="0" selected>No Site</option><option value="3" selected>Datacenter</option>');
 	});
 });

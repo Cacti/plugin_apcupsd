@@ -2367,6 +2367,52 @@ if (!function_exists('apcupsd_fleet_site_options')) {
 	}
 }
 
+if (!function_exists('apcupsd_fleet_site_filter')) {
+	/**
+	 * The Fleet Dashboard's multi-select Site filter: All Sites (-1) first, then
+	 * No Site and the Sites holding a UPS the user may see. All Sites is selected
+	 * for an empty scope. On a Cacti that ships select2 the select uses core's
+	 * "N Selected" widget (select2-multi-count, set up by applySkin()); older
+	 * releases get jquery.multiselect from js/apcupsd_dashboard.js.
+	 *
+	 * @param int[] $sites The resolved Site ids, empty for All Sites.
+	 *
+	 * @return string The label and select HTML.
+	 *
+	 * @global array $config Cacti global configuration array.
+	 */
+	function apcupsd_fleet_site_filter(array $sites): string {
+		global $config;
+
+		$options = apcupsd_fleet_site_options();
+		$options = [-1 => $options[-1], 0 => $options[0]] + $options;
+
+		if (file_exists($config['base_path'] . '/include/js/select2.js')) {
+			$widget = 'select2-multi-count';
+			$data   = ' data-select-all-text="' . __esc('All Sites', 'apcupsd') . '"'
+				. ' data-select-count-text="' . __esc('Selected', 'apcupsd') . '"'
+				. ' data-select-all-value="-1"'
+				. ' data-select-zero-value="0"'
+				. ' data-select-zero-text="' . __esc('No Site', 'apcupsd') . '"';
+		} else {
+			$widget = 'multiselect';
+			$data   = ' data-none-selected="' . __esc('All Sites', 'apcupsd') . '"'
+				. ' data-selected-text="' . __esc('# Selected', 'apcupsd') . '"';
+		}
+
+		$html = '<label class="ccToolbarLabel" for="site">' . __esc('Site', 'apcupsd') . '</label>'
+			. '<select id="site" class="apcupsdSiteFilter ' . $widget . '" multiple="multiple"' . $data . '>';
+
+		foreach ($options as $value => $label) {
+			$selected = $value === -1 ? !cacti_sizeof($sites) : in_array((int) $value, $sites, true);
+
+			$html .= '<option value="' . (int) $value . '"' . ($selected ? ' selected' : '') . '>' . html_escape($label) . '</option>';
+		}
+
+		return $html . '</select>';
+	}
+}
+
 if (!function_exists('apcupsd_fleet_estimable_sql')) {
 	/**
 	 * The SQL condition (over the `ups` and `stats` aliases) for the UPSes whose
@@ -3243,24 +3289,7 @@ if (!function_exists('apcupsd_fleet_dashboard')) {
 
 		print '<div class="ccToolbar">';
 
-		// Nothing selected means All Sites; js/apcupsd_dashboard.js turns the select
-		// into a jquery.multiselect widget when Cacti provides one.
-		$site_options = apcupsd_fleet_site_options();
-		unset($site_options[-1]);
-		$site_options = [0 => $site_options[0]] + $site_options;
-
-		print '<label class="ccToolbarLabel" for="site">' . __esc('Site', 'apcupsd') . '</label>';
-		print '<select id="site" class="apcupsdSiteFilter" multiple="multiple"'
-			. ' data-none-selected="' . __esc('All Sites', 'apcupsd') . '"'
-			. ' data-selected-text="' . __esc('# Selected', 'apcupsd') . '"'
-			. ' data-check-all="' . __esc('All', 'apcupsd') . '"'
-			. ' data-uncheck-all="' . __esc('None', 'apcupsd') . '">';
-
-		foreach ($site_options as $value => $label) {
-			print '<option value="' . (int) $value . '"' . (in_array((int) $value, $sites, true) ? ' selected' : '') . '>' . html_escape($label) . '</option>';
-		}
-
-		print '</select>';
+		print apcupsd_fleet_site_filter($sites);
 
 		print '<label class="ccToolbarLabel" for="apcupsd_dashboard_timespan">' . __esc('Timespan', 'apcupsd') . '</label>';
 		print '<select id="apcupsd_dashboard_timespan" class="apcupsdDashTimespan">';
