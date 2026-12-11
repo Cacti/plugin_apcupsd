@@ -97,8 +97,9 @@ before.
 * A panel whose HTML would exceed 60000 bytes (a very large UPSes table) shows
   a link to the Fleet Dashboard instead.
 
-* Each panel declares a `site` request variable (type `string` until Intropage
-  adds a numeric list type).  When Intropage passes `$panel['vars']['site']`
+* Each panel declares a `site` request variable, of type `numeric_list` when
+  the installed Intropage supports it, otherwise `string` (upgrading Intropage
+  re-registers the panels with the new type).  When Intropage passes `$panel['vars']['site']`
   (an array of ints or a comma-separated string), the panel is scoped to those
   Sites: `-1` or empty is All Sites, `0` is No Site (UPSes without a Site or
   whose Site was deleted), a positive value is a Site id, and values combine

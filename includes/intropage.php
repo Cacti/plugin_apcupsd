@@ -42,6 +42,21 @@ if (!function_exists('apcupsd_intropage_cards')) {
 	}
 }
 
+if (!function_exists('apcupsd_intropage_site_var_type')) {
+	/**
+	 * The type of the panels' `site` request variable: `numeric_list` when the
+	 * installed Intropage supports it, otherwise `string`, since older Intropage
+	 * releases reject the whole registration for an unknown type. The type is
+	 * part of the definitions, so upgrading Intropage changes the sync hash and
+	 * re-registers the panels.
+	 *
+	 * @return string
+	 */
+	function apcupsd_intropage_site_var_type(): string {
+		return (function_exists('intropage_registration_request_var_types') && isset(intropage_registration_request_var_types()['numeric_list'])) ? 'numeric_list' : 'string';
+	}
+}
+
 if (!function_exists('apcupsd_intropage_panels')) {
 	/**
 	 * The Intropage panel definitions, one per Fleet Dashboard card. The widths
@@ -105,7 +120,7 @@ if (!function_exists('apcupsd_intropage_panels')) {
 				'include_file' => 'plugins/apcupsd/includes/intropage.php',
 				'enabled'      => true,
 				'request_vars' => [
-					['name' => 'site', 'type' => 'string', 'required' => false, 'default' => '-1'],
+					['name' => 'site', 'type' => apcupsd_intropage_site_var_type(), 'required' => false, 'default' => '-1'],
 				],
 			];
 		}

@@ -35,6 +35,18 @@ if (!function_exists('intropage_register_panel')) {
 	}
 }
 
+if (!function_exists('intropage_registration_request_var_types')) {
+	function intropage_registration_request_var_types(): array {
+		$types = ['integer' => '', 'numeric' => '', 'boolean' => '', 'alphanumeric' => '', 'string' => ''];
+
+		if (!empty($GLOBALS['__test_intropage_numeric_list'])) {
+			$types['numeric_list'] = '';
+		}
+
+		return $types;
+	}
+}
+
 if (!function_exists('intropage_get_panel_registrations')) {
 	function intropage_get_panel_registrations(string $plugin = ''): array {
 		return $GLOBALS['__test_intropage']['current'] ?? [];
@@ -174,7 +186,7 @@ describe('panel definitions', function () {
 			expect(strlen($panel['width']))->toBeLessThanOrEqual(20);
 			expect(function_exists($panel['update_func']))->toBeTrue();
 			expect($panel['include_file'])->toBe('plugins/apcupsd/includes/intropage.php');
-			expect($panel['request_vars'])->toBe([['name' => 'site', 'type' => 'string', 'required' => false, 'default' => '-1']]);
+			expect($panel['request_vars'])->toBe([['name' => 'site', 'type' => apcupsd_intropage_site_var_type(), 'required' => false, 'default' => '-1']]);
 		}
 
 		$by_id = array_column($panels, null, 'panel_id');
@@ -182,6 +194,27 @@ describe('panel definitions', function () {
 		expect($by_id['apcupsd_fleet_overview']['width'])->toBe('half-panel');
 		expect($by_id['apcupsd_fleet_upses']['width'])->toBe('full-panel');
 		expect($by_id['apcupsd_fleet_upses']['height'])->toBe('double');
+	});
+});
+
+describe('site request variable type', function () {
+	afterEach(function () {
+		unset($GLOBALS['__test_intropage_numeric_list']);
+	});
+
+	it('declares site as a string for an Intropage without numeric_list', function () {
+		expect(apcupsd_intropage_site_var_type())->toBe('string');
+		expect(apcupsd_intropage_panels()[0]['request_vars'][0]['type'])->toBe('string');
+	});
+
+	it('declares site as a numeric_list once Intropage supports it, changing the sync hash', function () {
+		$before = sha1(json_encode(apcupsd_intropage_panels()));
+
+		$GLOBALS['__test_intropage_numeric_list'] = true;
+
+		expect(apcupsd_intropage_site_var_type())->toBe('numeric_list');
+		expect(apcupsd_intropage_panels()[0]['request_vars'][0])->toBe(['name' => 'site', 'type' => 'numeric_list', 'required' => false, 'default' => '-1']);
+		expect(sha1(json_encode(apcupsd_intropage_panels())))->not->toBe($before);
 	});
 });
 
@@ -343,6 +376,29 @@ describe('panel update', function () {
 		expect($unknown['panel']['data'])->toContain('Unknown panel.');
 		expect($unknown['panel']['alarm'])->toBe('grey');
 		expect($denied['panel']['data'])->toContain('You do not have permission to view the UPS Dashboards.');
+	});
+
+	it('accepts the site variable as a numeric_list array or a comma-separated string', function () {
+		$GLOBALS['__test_realms'] = [102 => true, 101 => true];
+		$seen                     = [];
+
+		apcupsd_test_mock_db('db_fetch_row_prepared', function ($sql, $params) use (&$seen) {
+			if (strpos($sql, 'COUNT(*) AS total') === false) {
+				return false;
+			}
+
+			$seen[] = [$sql, $params];
+
+			return true;
+		}, ['total' => 1, 'enabled' => 1, 'disabled' => 0, 'online' => 1, 'onbatt' => 0]);
+
+		apcupsd_intropage_update(['id' => 17, 'panel_id' => 'apcupsd_fleet_status', 'vars' => ['site' => [9502, 0, 9501]]], 7);
+		apcupsd_intropage_update(['id' => 18, 'panel_id' => 'apcupsd_fleet_status', 'vars' => ['site' => '9504,0,9503']], 7);
+
+		expect($seen[0][0])->toContain('(ups.site_id IN (?, ?) OR (ups.site_id = 0');
+		expect($seen[0][1])->toBe([9501, 9502]);
+		expect($seen[1][0])->toContain('(ups.site_id IN (?, ?) OR (ups.site_id = 0');
+		expect($seen[1][1])->toBe([9503, 9504]);
 	});
 
 	it('renders fleet-wide for the poller user and restores the caller\'s scope', function () {
