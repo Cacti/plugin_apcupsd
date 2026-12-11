@@ -99,8 +99,25 @@ unless `NISPORT` says otherwise) and the Cacti poller must be able to reach it:
   expose it to networks you trust.
 
 After you have installed the plugin, install the Device Package in the 
-templates folder from Console > Import/Export > Import Package.  This 
-Device Template will be used for showing available graphs.
+templates folder (`templates/UPS_UPSD_Device.xml.gz`) from Console > 
+Import/Export > Import Package.  This Device Template, `UPS - UPSD Device`, 
+will be used for showing available graphs.
+
+The package's graph templates cover battery charge, battery voltage, time
+left, load in percent and in estimated watts (load percent times the UPS's
+nominal power), line and output voltages, line frequency, internal
+temperature, ambient temperature and humidity, time on battery and power
+status (on-battery periods are marked on the graph), and battery times.  The
+`- Thresholds` variants of the battery charge, time left, battery voltage and
+voltage graphs also draw the UPS's shutdown charge and time settings or its
+nominal voltages as dashed lines.
+
+If you are upgrading from an earlier Device Package, import the new one and
+then select the `UPS - UPSD Device` Device Template under Console > Templates >
+Device and run its `Sync Devices` action.  Importing the package adds the new
+Graph Templates to the Device Template, but only syncing adds them to UPS
+devices that already exist, which the daily graph check below needs before it
+can create their graphs.
 
 The dashboards read each reading's min, average and max from the RRD files of
 the UPS's Cacti Device, so the device needs its graphs.  They are created when
