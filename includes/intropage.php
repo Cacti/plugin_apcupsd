@@ -108,7 +108,7 @@ if (!function_exists('apcupsd_intropage_panels')) {
 				'class'        => 'apcupsd',
 				'level'        => defined('PANEL_USER') ? PANEL_USER : 1,
 				'width'        => $key === 'upses' ? 'half-panel' : 'quarter-panel',
-				'height'       => $key === 'upses' ? 'double' : 'normal',
+				'height'       => 'normal',
 				'refresh'      => 300,
 				'trefresh'     => 0,
 				'update_func'  => 'apcupsd_intropage_update',
@@ -375,6 +375,21 @@ if (!function_exists('apcupsd_intropage_css_link')) {
 	}
 }
 
+if (!function_exists('apcupsd_intropage_lines')) {
+	/**
+	 * The row budget of a panel, sized like Intropage's own panels: the user's
+	 * "Number of lines" setting, doubled or tripled for taller panels.
+	 *
+	 * @param array $panel   The Intropage panel row.
+	 * @param int   $user_id The user the panel renders for.
+	 *
+	 * @return int The number of rows the panel body may take.
+	 */
+	function apcupsd_intropage_lines(array $panel, int $user_id): int {
+		return function_exists('get_panel_lines_count') ? (int) get_panel_lines_count((string) ($panel['height'] ?? 'normal'), (int) $user_id) : 5;
+	}
+}
+
 if (!function_exists('apcupsd_intropage_load')) {
 	/**
 	 * Load the Fleet Dashboard renderer and what it depends on.
@@ -430,7 +445,7 @@ if (!function_exists('apcupsd_intropage_update')) {
 				: '';
 
 			try {
-				$body  = apcupsd_fleet_card_body($key, $sites);
+				$body  = apcupsd_fleet_card_body($key, $sites, apcupsd_intropage_lines($panel, $user_id));
 				$state = apcupsd_intropage_card_state($key, $sites);
 				$stats = apcupsd_fleet_stats($sites);
 			} finally {

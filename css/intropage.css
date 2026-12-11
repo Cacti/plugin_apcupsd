@@ -172,3 +172,19 @@
 .apcupsdDashGlyph:focus-visible {
 	color: #2e7d32;
 }
+
+.apcupsdFleetMore {
+	margin: 6px 0 0;
+	font-size: 11px;
+	text-align: right;
+}
+
+.apcupsdFleetMore a {
+	color: color-mix(in srgb, currentColor 65%, transparent);
+	text-decoration: none;
+}
+
+.apcupsdFleetMore a:hover,
+.apcupsdFleetMore a:focus-visible {
+	text-decoration: underline;
+}

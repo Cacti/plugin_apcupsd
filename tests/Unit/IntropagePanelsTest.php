@@ -122,6 +122,23 @@ function apcupsd_test_intropage_root(): string {
 	return $previous;
 }
 
+/**
+ * Declare Intropage's get_panel_lines_count() once the "without Intropage"
+ * case has been checked: the user's "Number of lines" (default 5), x2 for
+ * double and x3 for triple.
+ *
+ * @return void
+ */
+function apcupsd_test_define_panel_lines(): void {
+	if (!function_exists('get_panel_lines_count')) {
+		function get_panel_lines_count(string $height, int $user_id): int {
+			$lines = $GLOBALS['__test_panel_lines'][$user_id] ?? 5;
+
+			return $height === 'double' ? $lines * 2 : ($height === 'triple' ? $lines * 3 : $lines);
+		}
+	}
+}
+
 require_once __DIR__ . '/../../setup.php';
 require_once __DIR__ . '/../../includes/functions.php';
 require_once __DIR__ . '/../../includes/dashboard.php';
@@ -196,7 +213,7 @@ describe('panel definitions', function () {
 		}
 
 		expect($by_id['apcupsd_fleet_upses']['width'])->toBe('half-panel');
-		expect($by_id['apcupsd_fleet_upses']['height'])->toBe('double');
+		expect(array_unique(array_column($panels, 'height')))->toBe(['normal']);
 	});
 });
 
@@ -353,8 +370,92 @@ describe('panel size', function () {
 	});
 });
 
+describe('panel row budget', function () {
+	it('falls back to five rows without Intropage\'s line count', function () {
+		expect(function_exists('get_panel_lines_count'))->toBeFalse();
+		expect(apcupsd_intropage_lines(['height' => 'triple'], 7))->toBe(5);
+	});
+
+	it('sizes the budget like Intropage\'s panels for each height', function () {
+		apcupsd_test_define_panel_lines();
+
+		$GLOBALS['__test_panel_lines'] = [8 => 4];
+
+		expect(apcupsd_intropage_lines([], 7))->toBe(5);
+		expect(apcupsd_intropage_lines(['height' => 'normal'], 7))->toBe(5);
+		expect(apcupsd_intropage_lines(['height' => 'double'], 7))->toBe(10);
+		expect(apcupsd_intropage_lines(['height' => 'triple'], 8))->toBe(12);
+
+		unset($GLOBALS['__test_panel_lines']);
+	});
+
+	it('fits items to the budget, keeping a row for the +N more line', function () {
+		expect(apcupsd_fleet_fit(6, 2, 1, 0))->toBe(6);
+		expect(apcupsd_fleet_fit(6, 2, 1, 5))->toBe(6);
+		expect(apcupsd_fleet_fit(6, 2, 1, 2))->toBe(2);
+		expect(apcupsd_fleet_fit(3, 2, 3, 5))->toBe(2);
+		expect(apcupsd_fleet_fit(12, 1, 1, 5, 1))->toBe(3);
+		expect(apcupsd_fleet_fit(12, 1, 1, 2, 1))->toBe(1);
+		expect(apcupsd_fleet_more(0))->toBe('');
+	});
+
+	it('cuts the UPSes table to a normal panel, dropping the total row first, while the dashboard keeps every row', function () {
+		$GLOBALS['apcupsd_dashboard_allowed_sql'] = '';
+
+		$rows = [];
+
+		for ($i = 1; $i <= 12; $i++) {
+			$rows[] = ['id' => $i, 'name' => 'UPS ' . $i, 'host_id' => $i, 'enabled' => 'on', 'last_updated' => '', 'ups_status' => 'ONLINE', 'ups_load_percent' => 20, 'ups_battery_charge' => 100, 'ups_timeleft' => 30, 'ups_nominal_power' => 1000];
+		}
+
+		apcupsd_test_mock_db('db_fetch_assoc_prepared', 'ORDER BY ups.name', $rows);
+		apcupsd_test_mock_db('db_fetch_row_prepared', 'COUNT(*) AS total', ['total' => 12, 'enabled' => 12, 'online' => 12, 'onbatt' => 0, 'estCount' => 12, 'estWatts' => 2400, 'estCapacity' => 12000]);
+
+		$panel = apcupsd_fleet_card_body('upses', [9601], 5);
+
+		// Header + three UPSes + "+9 more" = five rows.
+		expect(substr_count($panel, '<tr'))->toBe(4);
+		expect($panel)->not->toContain('apcupsdDashTotalRow');
+		expect($panel)->toContain('<p class="apcupsdFleetMore"><a href="apcupsd.php?action=dashboard">+9 more</a></p>');
+
+		$dashboard = apcupsd_fleet_card_body('upses', [9601]);
+
+		expect(substr_count($dashboard, '<tr'))->toBe(14);
+		expect($dashboard)->toContain('apcupsdDashTotalRow');
+		expect($dashboard)->not->toContain('apcupsdFleetMore');
+
+		// A budget the UPSes fit without the total row drops just the total row.
+		$rows = array_slice($rows, 0, 4);
+		apcupsd_test_mock_db('db_fetch_assoc_prepared', 'ORDER BY ups.name', $rows);
+
+		$panel = apcupsd_fleet_card_body('upses', [9602], 5);
+
+		expect(substr_count($panel, '<tr'))->toBe(5);
+		expect($panel)->not->toContain('apcupsdDashTotalRow');
+		expect($panel)->not->toContain('apcupsdFleetMore');
+	});
+
+	it('cuts tiles, bullets and gauges and drops captions under a small budget', function () {
+		$GLOBALS['apcupsd_dashboard_allowed_sql'] = '';
+
+		apcupsd_test_mock_db('db_fetch_row_prepared', 'COUNT(*) AS total', ['total' => 3, 'enabled' => 3, 'disabled' => 0, 'online' => 2, 'onbatt' => 1, 'avgLoad' => 40, 'avgCharge' => 90, 'avgTime' => 30, 'estCount' => 3, 'estWatts' => 600, 'estCapacity' => 3000]);
+
+		expect(apcupsd_fleet_card_body('overview', [9701], 2))->toContain('+4 more');
+		expect(apcupsd_fleet_card_body('overview', [9701], 5))->not->toContain('apcupsdFleetMore');
+		expect(apcupsd_fleet_card_body('readings', [9702], 2))->toContain('+2 more');
+		expect(apcupsd_fleet_card_body('gauges', [9703], 5))->toContain('+1 more');
+		expect(substr_count(apcupsd_fleet_card_body('gauges', [9703], 5), 'apcupsdGaugeCell"'))->toBe(2);
+		expect(apcupsd_fleet_card_body('status', [9704], 2))->not->toContain('apcupsdStackLegend');
+		expect(apcupsd_fleet_card_body('status', [9704], 5))->toContain('apcupsdStackLegend');
+		expect(apcupsd_fleet_card_body('power', [9705], 4))->not->toContain('apcupsdDashNote');
+		expect(apcupsd_fleet_card_body('power', [9705]))->toContain('apcupsdDashNote');
+	});
+});
+
 describe('panel update', function () {
 	beforeEach(function () {
+		apcupsd_test_define_panel_lines();
+
 		$this->base_path = apcupsd_test_intropage_root();
 
 		apcupsd_test_mock_db('db_fetch_cell_prepared', 'FROM plugin_realms', function ($sql, $params) {
@@ -480,7 +581,12 @@ describe('panel update', function () {
 		apcupsd_test_mock_db('db_fetch_assoc_prepared', 'ORDER BY ups.name', $rows);
 		apcupsd_test_mock_db('db_fetch_row_prepared', 'COUNT(*) AS total', ['total' => 400, 'enabled' => 400, 'disabled' => 0, 'online' => 400, 'onbatt' => 0]);
 
-		apcupsd_intropage_update(['id' => 13, 'panel_id' => 'apcupsd_fleet_upses', 'vars' => ['site' => '9201']], 8);
+		// A tall enough panel would list every UPS, which is too large to store.
+		$GLOBALS['__test_panel_lines'] = [8 => 200];
+
+		apcupsd_intropage_update(['id' => 13, 'panel_id' => 'apcupsd_fleet_upses', 'height' => 'triple', 'vars' => ['site' => '9201']], 8);
+
+		unset($GLOBALS['__test_panel_lines']);
 
 		$saved = $GLOBALS['__test_intropage']['saved'][0];
 

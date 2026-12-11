@@ -2703,16 +2703,65 @@ if (!function_exists('apcupsd_fleet_readings')) {
 	}
 }
 
+if (!function_exists('apcupsd_fleet_fit')) {
+	/**
+	 * How many items of a card body fit a row budget. Items are laid out
+	 * $per_row to a row, each row costing $row_cost rows of the budget after
+	 * $fixed rows of chrome (such as a table header). When they do not all fit,
+	 * one row is kept back for the "+N more" line and at least one row of items
+	 * is shown.
+	 *
+	 * @param int $count    The number of items.
+	 * @param int $per_row  Items per row.
+	 * @param int $row_cost Budget rows one row of items takes.
+	 * @param int $limit    The row budget, 0 for no limit.
+	 * @param int $fixed    Budget rows taken by everything else.
+	 *
+	 * @return int The number of items to show.
+	 */
+	function apcupsd_fleet_fit(int $count, int $per_row, int $row_cost, int $limit, int $fixed = 0): int {
+		if ($limit <= 0 || $fixed + (int) ceil($count / $per_row) * $row_cost <= $limit) {
+			return $count;
+		}
+
+		return min($count, max(1, intdiv($limit - $fixed - 1, $row_cost)) * $per_row);
+	}
+}
+
+if (!function_exists('apcupsd_fleet_more')) {
+	/**
+	 * The muted "+N more" line closing a card body cut to a row budget, linking
+	 * to the Fleet Dashboard.
+	 *
+	 * @param int $hidden The number of items left out.
+	 *
+	 * @return string The line HTML, '' when nothing was left out.
+	 */
+	function apcupsd_fleet_more(int $hidden): string {
+		if ($hidden <= 0) {
+			return '';
+		}
+
+		return '<p class="apcupsdFleetMore"><a href="apcupsd.php?action=dashboard">' . __esc('+%s more', number_format_i18n($hidden, 0), 'apcupsd') . '</a></p>';
+	}
+}
+
 if (!function_exists('apcupsd_fleet_card_body')) {
 	/**
-	 * Render the inner body HTML of a single Fleet Dashboard card.
+	 * Render the inner body HTML of a single Fleet Dashboard card. With a row
+	 * budget (Intropage panels) the body is cut to fit it: a table, list or bar
+	 * row counts as one row, tiles two to a row, gauges two to a row at three
+	 * rows each, and captions (the status legend, the power note) are dropped
+	 * first; items left out are summed up in one "+N more" line. The Fleet
+	 * Dashboard itself renders without a budget.
 	 *
 	 * @param string $key   The card identifier.
 	 * @param mixed  $sites The Site scope (see apcupsd_fleet_normalize_sites()).
+	 * @param int    $limit The row budget, 0 for no limit.
 	 *
 	 * @return string The card body HTML (empty for an unknown key).
 	 */
-	function apcupsd_fleet_card_body(string $key, $sites = []): string {
+	function apcupsd_fleet_card_body(string $key, $sites = [], int $limit = 0): string {
 		$stats = apcupsd_fleet_stats($sites);
 
 		$total    = (int) ($stats['total'] ?? 0);
@@ -2736,18 +2785,22 @@ if (!function_exists('apcupsd_fleet_card_body')) {
 					break;
 				}
 
-				print '<div class="apcupsdFleetTiles">';
-				print apcupsd_fleet_tile(number_format_i18n($total, 0), __('Total', 'apcupsd'));
-				print apcupsd_fleet_tile(number_format_i18n($online, 0), __('Online', 'apcupsd'), $online > 0 ? 'up' : '');
-				print apcupsd_fleet_tile(number_format_i18n($onbatt, 0), __('On Battery', 'apcupsd'), $onbatt > 0 ? 'down' : '');
-				print apcupsd_fleet_tile(number_format_i18n($other, 0), __('Other', 'apcupsd'), $other > 0 ? 'rec' : '');
-				print apcupsd_fleet_tile(number_format_i18n($disabled, 0), __('Disabled', 'apcupsd'));
+				$tiles = [
+					apcupsd_fleet_tile(number_format_i18n($total, 0), __('Total', 'apcupsd')),
+					apcupsd_fleet_tile(number_format_i18n($online, 0), __('Online', 'apcupsd'), $online > 0 ? 'up' : ''),
+					apcupsd_fleet_tile(number_format_i18n($onbatt, 0), __('On Battery', 'apcupsd'), $onbatt > 0 ? 'down' : ''),
+					apcupsd_fleet_tile(number_format_i18n($other, 0), __('Other', 'apcupsd'), $other > 0 ? 'rec' : ''),
+					apcupsd_fleet_tile(number_format_i18n($disabled, 0), __('Disabled', 'apcupsd')),
+				];
 
 				if ($est_count > 0) {
-					print apcupsd_fleet_tile(apcupsd_dashboard_format_value($est_watts, ' W'), __('Est. Power', 'apcupsd'));
+					$tiles[] = apcupsd_fleet_tile(apcupsd_dashboard_format_value($est_watts, ' W'), __('Est. Power', 'apcupsd'));
 				}
 
-				print '</div>';
+				$shown = apcupsd_fleet_fit(count($tiles), 2, 1, $limit);
+
+				print '<div class="apcupsdFleetTiles">' . implode('', array_slice($tiles, 0, $shown)) . '</div>';
+				print apcupsd_fleet_more(count($tiles) - $shown);
 
 				break;
 			case 'status':
@@ -2776,13 +2829,17 @@ if (!function_exists('apcupsd_fleet_card_body')) {
 				}
 
 				print '</div>';
-				print '<div class="apcupsdStackLegend">';
 
-				foreach ($segments as $segment) {
-					print '<span><span class="apcupsdStackChip apcupsdStackSeg--' . $segment['class'] . '"></span>' . html_escape($segment['label'] . ' (' . $segment['count'] . ')') . '</span>';
+				// The legend wraps to about two rows; the bar's tooltips still carry the counts.
+				if ($limit <= 0 || $limit >= 3) {
+					print '<div class="apcupsdStackLegend">';
+
+					foreach ($segments as $segment) {
+						print '<span><span class="apcupsdStackChip apcupsdStackSeg--' . $segment['class'] . '"></span>' . html_escape($segment['label'] . ' (' . $segment['count'] . ')') . '</span>';
+					}
+
+					print '</div>';
 				}
-
-				print '</div>';
 
 				break;
 			case 'readings':
@@ -2797,12 +2854,19 @@ if (!function_exists('apcupsd_fleet_card_body')) {
 				$charge   = $readings['charge'];
 				$time     = $readings['time'];
 
-				print apcupsd_dashboard_bullet(__('Load', 'apcupsd'), null, $load['min'], $load['avg'], $load['max'], 100.0, '%', apcupsd_dashboard_metric_severity('load_percent', $load['avg']));
-				print apcupsd_dashboard_bullet(__('Battery Charge', 'apcupsd'), null, $charge['min'], $charge['avg'], $charge['max'], 100.0, '%', apcupsd_dashboard_metric_severity('battery_charge', $charge['avg']));
-
 				$max_time   = $time['max'];
 				$time_scale = max(30.0, $max_time !== null ? $max_time * 1.1 : 30.0);
-				print apcupsd_dashboard_bullet(__('Time Left', 'apcupsd'), null, $time['min'], $time['avg'], $max_time, $time_scale, ' min', apcupsd_dashboard_metric_severity('timeleft', $time['avg']));
+
+				$bullets = [
+					apcupsd_dashboard_bullet(__('Load', 'apcupsd'), null, $load['min'], $load['avg'], $load['max'], 100.0, '%', apcupsd_dashboard_metric_severity('load_percent', $load['avg'])),
+					apcupsd_dashboard_bullet(__('Battery Charge', 'apcupsd'), null, $charge['min'], $charge['avg'], $charge['max'], 100.0, '%', apcupsd_dashboard_metric_severity('battery_charge', $charge['avg'])),
+					apcupsd_dashboard_bullet(__('Time Left', 'apcupsd'), null, $time['min'], $time['avg'], $max_time, $time_scale, ' min', apcupsd_dashboard_metric_severity('timeleft', $time['avg'])),
+				];
+
+				$shown = apcupsd_fleet_fit(count($bullets), 1, 1, $limit);
+
+				print implode('', array_slice($bullets, 0, $shown));
+				print apcupsd_fleet_more(count($bullets) - $shown);
 
 				break;
 			case 'power':
@@ -2827,8 +2891,11 @@ if (!function_exists('apcupsd_fleet_card_body')) {
 					. apcupsd_dashboard_gauge($est_watts, $range['min'], $range['max'], $est_capacity, apcupsd_dashboard_metric_severity('load_percent', $est_load), apcupsd_dashboard_format_value($est_watts, ' W'), $sub !== '' ? $sub : $rated)
 					. '</div></div>';
 
-				print '<p class="apcupsdDashNote">' . html_escape($sub !== '' ? $rated . '. ' : '') . __esc('Estimated as nominal power x load %, from the latest poll.', 'apcupsd') . ' '
-					. html_escape(__('Counted %s of %s enabled UPSes.', number_format_i18n($est_count, 0), number_format_i18n($enabled, 0), 'apcupsd')) . '</p>';
+				// The gauge takes three rows and the note about two.
+				if ($limit <= 0 || $limit >= 5) {
+					print '<p class="apcupsdDashNote">' . html_escape($sub !== '' ? $rated . '. ' : '') . __esc('Estimated as nominal power x load %, from the latest poll.', 'apcupsd') . ' '
+						. html_escape(__('Counted %s of %s enabled UPSes.', number_format_i18n($est_count, 0), number_format_i18n($enabled, 0), 'apcupsd')) . '</p>';
+				}
 
 				break;
 			case 'gauges':
@@ -2846,9 +2913,11 @@ if (!function_exists('apcupsd_fleet_card_body')) {
 					['metric' => 'timeleft',       'label' => __('Time Left', 'apcupsd'),      'reading' => $readings['time'],   'unit' => ' min', 'scale' => max(30.0, $readings['time']['max'] !== null ? $readings['time']['max'] * 1.1 : 30.0)],
 				];
 
+				$shown = apcupsd_fleet_fit(count($gauges), 2, 3, $limit);
+
 				print '<div class="apcupsdGaugeGrid">';
 
-				foreach ($gauges as $gauge) {
+				foreach (array_slice($gauges, 0, $shown) as $gauge) {
 					$reading = $gauge['reading'];
 					$center  = apcupsd_dashboard_format_value($reading['avg'], $gauge['unit']);
 
@@ -2863,6 +2932,7 @@ if (!function_exists('apcupsd_fleet_card_body')) {
 				}
 
 				print '</div>';
+				print apcupsd_fleet_more(count($gauges) - $shown);
 
 				break;
 			case 'upses':
@@ -2907,8 +2977,13 @@ if (!function_exists('apcupsd_fleet_card_body')) {
 					. $th(__('Last Updated', 'apcupsd'), false, 'right')
 					. '</tr></thead><tbody>';
 
-				if (cacti_sizeof($upses)) {
-					foreach ($upses as $ups) {
+				// Under a row budget the header takes a row and the total row goes before any UPS does.
+				$count      = cacti_sizeof($upses);
+				$shown      = apcupsd_fleet_fit($count, 1, 1, $limit, 1);
+				$show_total = $est_count > 0 && ($limit <= 0 || 2 + $shown + ($shown < $count ? 1 : 0) <= $limit);
+
+				if ($count) {
+					foreach (array_slice($upses, 0, $shown) as $ups) {
 						$id   = (int) $ups['id'];
 						$view = 'apcupsd.php?action=view&id=' . $id;
 						$load   = isset($ups['ups_load_percent']) && is_numeric($ups['ups_load_percent']) ? number_format_i18n((float) $ups['ups_load_percent'], 0) . '%' : __('N/A', 'apcupsd');
@@ -2936,7 +3011,7 @@ if (!function_exists('apcupsd_fleet_card_body')) {
 
 				print '</tbody>';
 
-				if ($est_count > 0) {
+				if ($show_total) {
 					print '<tfoot><tr class="apcupsdDashTotalRow">'
 						. '<td></td>'
 						. '<td colspan="5">' . __esc('Fleet Total', 'apcupsd') . '</td>'
@@ -2946,6 +3021,7 @@ if (!function_exists('apcupsd_fleet_card_body')) {
 				}
 
 				print '</table>';
+				print apcupsd_fleet_more($count - $shown);
 
 				break;
 		}

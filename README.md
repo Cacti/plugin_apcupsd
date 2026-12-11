@@ -77,7 +77,7 @@ before.
 | `apcupsd_fleet_readings` | Fleet Readings | one column (quarter-panel) |
 | `apcupsd_fleet_power` | Fleet Power | one column (quarter-panel) |
 | `apcupsd_fleet_gauges` | Fleet Gauges | one column (quarter-panel) |
-| `apcupsd_fleet_upses` | UPSes | two columns (half-panel), double height |
+| `apcupsd_fleet_upses` | UPSes | two columns (half-panel) |
 
 * The panels are registered on install, re-synced on every poller run (a
   hash-checked no-op when nothing changed) and withdrawn on uninstall.
@@ -93,6 +93,14 @@ before.
 * Intropage loads only the shared Card API stylesheets, so each panel links
   `css/intropage.css`, which holds only the apcupsd-scoped rules the card
   bodies use (`css/apcupsd.css` also styles core classes and is not linked).
+
+* Every panel registers at Intropage's normal height and fits its body to the
+  same row budget as Intropage's own panels: the user's `Number of lines`
+  setting (5 by default), doubled or tripled when the panel is made taller.
+  Table and bar rows count one row each, tiles two to a row and gauges two to
+  a row at three rows each; captions and the UPSes total row are dropped first,
+  and whatever is left out is summed up in one `+N more` link to the Fleet
+  Dashboard.
 
 * A panel whose HTML would exceed 60000 bytes (a very large UPSes table) shows
   a link to the Fleet Dashboard instead.
