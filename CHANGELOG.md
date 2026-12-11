@@ -32,6 +32,7 @@
 * issue: If there has been no LASTSTEST, errors appear in the Cacti Log
 * issue: Follow Cacti's replication prototype for remote data collectors
 * issue: Fix the Back button and the default value for the UPS location
+* feature: Replace the separate 1.2.x and develop Device Packages with one signed `templates/UPS_UPSD_Device.xml.gz` (Device Template `UPS - UPSD Device`) that adds Load (Watts), Environment, Power Status, and Battery Charge, Time Left, Battery Voltage and Voltages Thresholds Graph Templates, and ships the matching `scripts/ss_upsd.php`; run the Device Template's Sync Devices action after importing it so existing UPS devices get the new graphs
 * feature: Add a UPS top tab holding the Fleet and UPS Dashboards, guarded by a new "View UPS Dashboards" realm; UPSes are opened from the Fleet Dashboard's UPSes card and managed from Console > Management > UPSes, and old `upses.php?action=view`/`dashboard` links redirect to the tab
 * feature: Introduce the Fleet Dashboard and per-UPS Dashboards built on Cacti's Card API, with gauges, min/avg/max bullet charts from the UPS's RRD files, the UPS's graphs, sortable tables, in-place timespan changes and auto-refresh through Cacti's page timer
 * feature: Add a Site dropdown to the Fleet Dashboard that scopes every card to the UPSes of one Site (or those without a Site) and is remembered per user

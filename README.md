@@ -99,8 +99,32 @@ unless `NISPORT` says otherwise) and the Cacti poller must be able to reach it:
   expose it to networks you trust.
 
 After you have installed the plugin, install the Device Package in the 
-templates folder from Console > Import/Export > Import Package.  This 
-Device Template will be used for showing available graphs.
+templates folder (`templates/UPS_UPSD_Device.xml.gz`) from Console > 
+Import/Export > Import Package.  This Device Template, `UPS - UPSD Device`, 
+will be used for showing available graphs.
+
+The package's graph templates cover battery charge, battery voltage, time
+left, load in percent and in estimated watts (load percent times the UPS's
+nominal power), line and output voltages, line frequency, internal
+temperature, ambient temperature and humidity, time on battery and power
+status (on-battery periods are marked on the graph), and battery times.  The
+`- Thresholds` variants of the battery charge, time left, battery voltage and
+voltage graphs also draw the UPS's shutdown charge and time settings or its
+nominal voltages as dashed lines.
+
+If you are upgrading from an earlier Device Package, import the new one and
+then select the `UPS - UPSD Device` Device Template under Console > Templates >
+Device and run its `Sync Devices` action.  Importing the package adds the new
+Graph Templates to the Device Template, but only syncing adds them to UPS
+devices that already exist, which the daily graph check below needs before it
+can create their graphs.
+
+The package carries its own `scripts/ss_upsd.php`, so its graphs work on Cacti
+1.2.29 and later without a Cacti upgrade.  Cacti releases after 1.2.32 ship the
+same script, and also fix the Power Status graph's `On Battery` legend, whose
+first letter RRDtool releases before 1.10 hide behind the legend's colour box.
+On Cacti 1.3 (develop), which ships its own copy of the script, untick
+`scripts/ss_upsd.php` in the Import Package preview to keep Cacti's copy.
 
 The dashboards read each reading's min, average and max from the RRD files of
 the UPS's Cacti Device, so the device needs its graphs.  They are created when
