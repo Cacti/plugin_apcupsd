@@ -410,17 +410,19 @@ if (!function_exists('apcupsd_intropage_update')) {
 	 * Intropage update function shared by every apcupsd panel: renders the body
 	 * of the panel's Fleet Dashboard card for a user, limited to the UPSes the
 	 * user may see and to the Sites in $panel['vars']['site'] when Intropage
-	 * passes them, and saves it with the card's alarm. A user without the
-	 * "View UPS Dashboards" realm gets a short notice instead.
+	 * passes them, with the card's alarm. A user without the "View UPS
+	 * Dashboards" realm gets a short notice instead. The unfiltered result is
+	 * saved as the panel's shared result; a Site-filtered render is only
+	 * returned, so a filtered view never overwrites the stored result.
 	 *
 	 * @param array $panel   The Intropage panel row merged with its definition.
 	 * @param int   $user_id The user the panel renders for, 0 for the poller's fleet-wide run.
 	 *
-	 * @return void
+	 * @return array The panel with its rendered 'data' and 'alarm'.
 	 *
 	 * @global array $config Cacti global configuration array.
 	 */
-	function apcupsd_intropage_update(array $panel, int $user_id): void {
+	function apcupsd_intropage_update(array $panel, int $user_id): array {
 		global $config;
 
 		$cards = apcupsd_intropage_cards();
@@ -464,6 +466,10 @@ if (!function_exists('apcupsd_intropage_update')) {
 			$panel['alarm'] = apcupsd_intropage_alarm($state);
 		}
 
-		save_panel_result($panel, $user_id);
+		if (!cacti_sizeof(apcupsd_fleet_normalize_sites($panel['vars']['site'] ?? '-1'))) {
+			save_panel_result($panel, $user_id);
+		}
+
+		return $panel;
 	}
 }

@@ -576,9 +576,13 @@ function apcupsdSiteSelection(values, value, checked) {
 	return keep.length ? keep : ['-1'];
 }
 
-/* The site request value for a selection: the Site ids joined by commas, or -1. */
+/* The site request value for a selection: the Site ids in numeric order (as the
+ * server normalizes them, so an unchanged selection compares equal) joined by
+ * commas, or -1. */
 function apcupsdSiteParam(values) {
 	var ids = values.map(String).filter(function(v) { return v !== '' && v !== '-1'; });
+
+	ids.sort(function(a, b) { return Number(a) - Number(b); });
 
 	return ids.length ? ids.join(',') : '-1';
 }

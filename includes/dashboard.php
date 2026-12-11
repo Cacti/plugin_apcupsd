@@ -2984,14 +2984,25 @@ if (!function_exists('apcupsd_fleet_card_body')) {
 			case 'upses':
 				[$scope, $params] = apcupsd_fleet_scope($sites);
 
+				// Under a row budget the header takes a row and the total row goes before any
+				// UPS does; the UPS count comes from the scoped aggregate, so only the UPSes
+				// shown are fetched.
+				$count = $total;
+				$shown = apcupsd_fleet_fit($count, 1, 1, $limit, 1);
+
 				$upses = db_fetch_assoc_prepared("SELECT ups.id, ups.name, ups.host_id, ups.enabled, ups.last_updated,
 					stats.ups_status, stats.ups_load_percent, stats.ups_battery_charge, stats.ups_timeleft, stats.ups_nominal_power
 					FROM apcupsd_ups AS ups
 					LEFT JOIN apcupsd_ups_stats AS stats
 						ON stats.ups_id = ups.id
 					WHERE $scope
-					ORDER BY ups.name",
+					ORDER BY ups.name" . ($limit > 0 ? ' LIMIT ' . (int) max(1, $shown) : ''),
 					$params);
+
+				if ($limit <= 0) {
+					$count = cacti_sizeof($upses);
+					$shown = $count;
+				}
 
 				// Sortable headers follow the HMIB dashboards: js/apcupsd_dashboard.js sorts
 				// the rows client-side, numeric columns (data-sort="num") by the cell's
@@ -3023,12 +3034,9 @@ if (!function_exists('apcupsd_fleet_card_body')) {
 					. $th(__('Last Updated', 'apcupsd'), false, 'right')
 					. '</tr></thead><tbody>';
 
-				// Under a row budget the header takes a row and the total row goes before any UPS does.
-				$count      = cacti_sizeof($upses);
-				$shown      = apcupsd_fleet_fit($count, 1, 1, $limit, 1);
 				$show_total = $est_count > 0 && ($limit <= 0 || 2 + $shown + ($shown < $count ? 1 : 0) <= $limit);
 
-				if ($count) {
+				if (cacti_sizeof($upses)) {
 					foreach (array_slice($upses, 0, $shown) as $ups) {
 						$id   = (int) $ups['id'];
 						$view = 'apcupsd.php?action=view&id=' . $id;

@@ -21,12 +21,6 @@ if (!function_exists('number_format_i18n')) {
 	}
 }
 
-if (!function_exists('rrdtool_function_fetch')) {
-	function rrdtool_function_fetch($local_data_id, $start, $end, $resolution = 0, $show_unknown = false, $rrd_file = '', $cf = 'AVERAGE') {
-		return [];
-	}
-}
-
 if (!function_exists('intropage_register_panel')) {
 	function intropage_register_panel(array $panel) {
 		$GLOBALS['__test_intropage']['registered'][] = $panel['panel_id'];
@@ -411,7 +405,22 @@ describe('panel row budget', function () {
 		apcupsd_test_mock_db('db_fetch_assoc_prepared', 'ORDER BY ups.name', $rows);
 		apcupsd_test_mock_db('db_fetch_row_prepared', 'COUNT(*) AS total', ['total' => 12, 'enabled' => 12, 'online' => 12, 'onbatt' => 0, 'estCount' => 12, 'estWatts' => 2400, 'estCapacity' => 12000]);
 
+		$seen = [];
+
+		apcupsd_test_mock_db('db_fetch_assoc_prepared', function ($sql) use (&$seen) {
+			if (strpos($sql, 'ORDER BY ups.name') === false) {
+				return false;
+			}
+
+			$seen[] = $sql;
+
+			return true;
+		}, $rows);
+
 		$panel = apcupsd_fleet_card_body('upses', [9601], 5);
+
+		// Only the UPSes shown are fetched.
+		expect($seen[0])->toEndWith('ORDER BY ups.name LIMIT 3');
 
 		// Header + three UPSes + "+9 more" = five rows.
 		expect(substr_count($panel, '<tr'))->toBe(4);
@@ -420,6 +429,8 @@ describe('panel row budget', function () {
 
 		$dashboard = apcupsd_fleet_card_body('upses', [9601]);
 
+		expect($seen[1])->toEndWith('ORDER BY ups.name');
+
 		expect(substr_count($dashboard, '<tr'))->toBe(14);
 		expect($dashboard)->toContain('apcupsdDashTotalRow');
 		expect($dashboard)->not->toContain('apcupsdFleetMore');
@@ -427,6 +438,7 @@ describe('panel row budget', function () {
 		// A budget the UPSes fit without the total row drops just the total row.
 		$rows = array_slice($rows, 0, 4);
 		apcupsd_test_mock_db('db_fetch_assoc_prepared', 'ORDER BY ups.name', $rows);
+		apcupsd_test_mock_db('db_fetch_row_prepared', 'COUNT(*) AS total', ['total' => 4, 'enabled' => 4, 'online' => 4, 'onbatt' => 0, 'estCount' => 4, 'estWatts' => 800, 'estCapacity' => 4000]);
 
 		$panel = apcupsd_fleet_card_body('upses', [9602], 5);
 
@@ -519,11 +531,10 @@ describe('panel update', function () {
 			return true;
 		}, ['total' => 1, 'enabled' => 1, 'disabled' => 0, 'online' => 1, 'onbatt' => 0]);
 
-		apcupsd_intropage_update(['id' => 16, 'panel_id' => 'apcupsd_fleet_status', 'vars' => ['site' => '9401']], 0);
+		$result = apcupsd_intropage_update(['id' => 16, 'panel_id' => 'apcupsd_fleet_status', 'vars' => ['site' => '9401']], 0);
 
 		expect($seen[0])->not->toContain('1=0');
-		expect($GLOBALS['__test_intropage']['saved'][0]['user_id'])->toBe(0);
-		expect($GLOBALS['__test_intropage']['saved'][0]['panel']['alarm'])->toBe('green');
+		expect($result['alarm'])->toBe('green');
 		expect($GLOBALS['apcupsd_dashboard_allowed_sql'])->toBe('1=0');
 	});
 
@@ -542,6 +553,25 @@ describe('panel update', function () {
 		expect($saved['panel']['data'])->toContain('You do not have permission to view the UPS Dashboards.');
 	});
 
+	it('saves an unfiltered render but only returns a Site-filtered one', function () {
+		$GLOBALS['__test_realms']          = [102 => true, 101 => false];
+		$GLOBALS['__test_allowed_devices'] = [77];
+
+		apcupsd_test_mock_db('db_fetch_assoc', 'SELECT DISTINCT host_id', [['host_id' => '77']]);
+		apcupsd_test_mock_db('db_fetch_row_prepared', 'COUNT(*) AS total', ['total' => 1, 'enabled' => 1, 'disabled' => 0, 'online' => 1, 'onbatt' => 0]);
+
+		$unfiltered = apcupsd_intropage_update(['id' => 19, 'panel_id' => 'apcupsd_fleet_status'], 7);
+
+		expect($GLOBALS['__test_intropage']['saved'])->toHaveCount(1);
+		expect($GLOBALS['__test_intropage']['saved'][0])->toBe(['panel' => $unfiltered, 'user_id' => 7]);
+		expect($unfiltered['alarm'])->toBe('green');
+
+		$filtered = apcupsd_intropage_update(['id' => 19, 'panel_id' => 'apcupsd_fleet_status', 'vars' => ['site' => [9801]]], 7);
+
+		expect($GLOBALS['__test_intropage']['saved'])->toHaveCount(1);
+		expect($filtered['data'])->toContain('apcupsdStackBar');
+	});
+
 	it('renders the card body for the panel user\'s devices and Sites', function () {
 		$GLOBALS['__test_realms']          = [102 => true, 101 => false];
 		$GLOBALS['__test_allowed_devices'] = [5];
@@ -558,9 +588,7 @@ describe('panel update', function () {
 			return true;
 		}, ['total' => 3, 'enabled' => 3, 'disabled' => 0, 'online' => 2, 'onbatt' => 1]);
 
-		apcupsd_intropage_update(['id' => 12, 'panel_id' => 'apcupsd_fleet_overview', 'vars' => ['site' => [9101, 9102]]], 7);
-
-		$saved = $GLOBALS['__test_intropage']['saved'][0];
+		$saved = ['panel' => apcupsd_intropage_update(['id' => 12, 'panel_id' => 'apcupsd_fleet_overview', 'vars' => ['site' => [9101, 9102]]], 7)];
 
 		expect($seen[0][0])->toContain('ups.site_id IN (?, ?) AND ups.host_id IN (5)');
 		expect($seen[0][1])->toBe([9101, 9102]);
@@ -587,11 +615,9 @@ describe('panel update', function () {
 		// A tall enough panel would list every UPS, which is too large to store.
 		$GLOBALS['__test_panel_lines'] = [8 => 200];
 
-		apcupsd_intropage_update(['id' => 13, 'panel_id' => 'apcupsd_fleet_upses', 'height' => 'triple', 'vars' => ['site' => '9201']], 8);
+		$saved = ['panel' => apcupsd_intropage_update(['id' => 13, 'panel_id' => 'apcupsd_fleet_upses', 'height' => 'triple', 'vars' => ['site' => '9201']], 8)];
 
 		unset($GLOBALS['__test_panel_lines']);
-
-		$saved = $GLOBALS['__test_intropage']['saved'][0];
 
 		expect(strlen($saved['panel']['data']))->toBeLessThan(60000);
 		expect($saved['panel']['data'])->toContain('There are too many UPSes (400) to list here.');

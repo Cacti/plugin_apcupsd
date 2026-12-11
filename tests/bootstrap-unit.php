@@ -365,6 +365,15 @@ if (!function_exists('get_allowed_devices')) {
 	}
 }
 
+// RRD fetches: the series in $GLOBALS['__rrd_data'][local_data_id][cf], each call recorded in $GLOBALS['__rrd_calls'].
+if (!function_exists('rrdtool_function_fetch')) {
+	function rrdtool_function_fetch($local_data_id, $start, $end, $resolution = 0, $show_unknown = false, $rrd_file = '', $cf = 'AVERAGE') {
+		$GLOBALS['__rrd_calls'][] = [(int) $local_data_id, $cf];
+
+		return $GLOBALS['__rrd_data'][(int) $local_data_id][$cf] ?? [];
+	}
+}
+
 // Realms by id: for a user checked by id the answer in $GLOBALS['__test_user_realms'][user],
 // otherwise the answer in $GLOBALS['__test_realms'], or allowed when unset.
 if (!function_exists('is_realm_allowed')) {

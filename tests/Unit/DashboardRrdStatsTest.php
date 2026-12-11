@@ -39,14 +39,6 @@ if (!function_exists('get_data_source_path')) {
 	}
 }
 
-if (!function_exists('rrdtool_function_fetch')) {
-	function rrdtool_function_fetch($local_data_id, $start, $end, $resolution = 0, $show_unknown = false, $rrd_file = '', $cf = 'AVERAGE') {
-		$GLOBALS['__rrd_calls'][] = [(int) $local_data_id, $cf];
-
-		return $GLOBALS['__rrd_data'][(int) $local_data_id][$cf] ?? [];
-	}
-}
-
 require_once __DIR__ . '/../../includes/functions.php';
 require_once __DIR__ . '/../../includes/dashboard.php';
 
