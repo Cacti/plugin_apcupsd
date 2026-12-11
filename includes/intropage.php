@@ -411,9 +411,10 @@ if (!function_exists('apcupsd_intropage_update')) {
 	 * of the panel's Fleet Dashboard card for a user, limited to the UPSes the
 	 * user may see and to the Sites in $panel['vars']['site'] when Intropage
 	 * passes them, with the card's alarm. A user without the "View UPS
-	 * Dashboards" realm gets a short notice instead. The unfiltered result is
-	 * saved as the panel's shared result; a Site-filtered render is only
-	 * returned, so a filtered view never overwrites the stored result.
+	 * Dashboards" realm gets a short notice instead. The result is always
+	 * handed to save_panel_result(); Intropage decides whether to persist it
+	 * (a dashboard-filtered render carries $panel['transient'] and is kept for
+	 * the request only).
 	 *
 	 * @param array $panel   The Intropage panel row merged with its definition.
 	 * @param int   $user_id The user the panel renders for, 0 for the poller's fleet-wide run.
@@ -466,9 +467,7 @@ if (!function_exists('apcupsd_intropage_update')) {
 			$panel['alarm'] = apcupsd_intropage_alarm($state);
 		}
 
-		if (!cacti_sizeof(apcupsd_fleet_normalize_sites($panel['vars']['site'] ?? '-1'))) {
-			save_panel_result($panel, $user_id);
-		}
+		save_panel_result($panel, $user_id);
 
 		return $panel;
 	}

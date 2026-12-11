@@ -114,9 +114,10 @@ before.
   (an array of ints or a comma-separated string), the panel is scoped to those
   Sites: `-1` or empty is All Sites, `0` is No Site (UPSes without a Site or
   whose Site was deleted), a positive value is a Site id, and values combine
-  (for example `3,7,0`).  Only the unfiltered render is saved as the panel's
-  stored result; a Site-filtered render is returned from the update function
-  and never overwrites it.  The Fleet Dashboard's own Site filter uses the same
+  (for example `3,7,0`).  The plugin always hands its render to
+  `save_panel_result()`; Intropage decides whether to persist it, keeping a
+  dashboard-filtered render (`$panel['transient']`) for that request only, so
+  it never overwrites the stored result.  The Fleet Dashboard's own Site filter uses the same
   `site` contract and remembers the selection per user.
 
 ## Cacti compatibility

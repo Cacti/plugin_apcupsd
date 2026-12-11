@@ -553,7 +553,7 @@ describe('panel update', function () {
 		expect($saved['panel']['data'])->toContain('You do not have permission to view the UPS Dashboards.');
 	});
 
-	it('saves an unfiltered render but only returns a Site-filtered one', function () {
+	it('hands both unfiltered and Site-filtered renders to save_panel_result(), leaving persistence to Intropage', function () {
 		$GLOBALS['__test_realms']          = [102 => true, 101 => false];
 		$GLOBALS['__test_allowed_devices'] = [77];
 
@@ -566,9 +566,11 @@ describe('panel update', function () {
 		expect($GLOBALS['__test_intropage']['saved'][0])->toBe(['panel' => $unfiltered, 'user_id' => 7]);
 		expect($unfiltered['alarm'])->toBe('green');
 
-		$filtered = apcupsd_intropage_update(['id' => 19, 'panel_id' => 'apcupsd_fleet_status', 'vars' => ['site' => [9801]]], 7);
+		$filtered = apcupsd_intropage_update(['id' => 19, 'panel_id' => 'apcupsd_fleet_status', 'transient' => true, 'vars' => ['site' => [9801]]], 7);
 
-		expect($GLOBALS['__test_intropage']['saved'])->toHaveCount(1);
+		expect($GLOBALS['__test_intropage']['saved'])->toHaveCount(2);
+		expect($GLOBALS['__test_intropage']['saved'][1])->toBe(['panel' => $filtered, 'user_id' => 7]);
+		expect($filtered['transient'])->toBeTrue();
 		expect($filtered['data'])->toContain('apcupsdStackBar');
 	});
 
