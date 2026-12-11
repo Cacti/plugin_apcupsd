@@ -127,7 +127,7 @@ if (!function_exists('apcupsd_intropage_panels')) {
 if (!function_exists('apcupsd_intropage_sync')) {
 	/**
 	 * Register this plugin's panels with Intropage. Cheap when nothing changed:
-	 * the definitions and plugin version are hashed, and the registration is
+	 * the definitions and plugin version are hashed (SHA-256), and the registration is
 	 * skipped while the stored hash matches and Intropage holds one registration
 	 * per definition. Panels this plugin registered earlier but no longer
 	 * defines are withdrawn.
@@ -139,7 +139,7 @@ if (!function_exists('apcupsd_intropage_sync')) {
 	function apcupsd_intropage_sync(bool $force = false): void {
 		$panels  = apcupsd_intropage_panels();
 		$info    = function_exists('plugin_apcupsd_version') ? plugin_apcupsd_version() : [];
-		$hash    = sha1((string) json_encode($panels) . ($info['version'] ?? ''));
+		$hash    = hash('sha256', (string) json_encode($panels) . ($info['version'] ?? ''));
 		$current = function_exists('intropage_get_panel_registrations') ? intropage_get_panel_registrations('apcupsd') : [];
 
 		$unchanged = !$force && read_config_option('apcupsd_intropage_sync', true) === $hash && cacti_sizeof($current) === cacti_sizeof($panels);

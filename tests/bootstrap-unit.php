@@ -365,9 +365,14 @@ if (!function_exists('get_allowed_devices')) {
 	}
 }
 
-// Realms by id: the answer in $GLOBALS['__test_realms'], or allowed when unset.
+// Realms by id: for a user checked by id the answer in $GLOBALS['__test_user_realms'][user],
+// otherwise the answer in $GLOBALS['__test_realms'], or allowed when unset.
 if (!function_exists('is_realm_allowed')) {
-	function is_realm_allowed($realm) {
+	function is_realm_allowed($realm, $check_user = false) {
+		if ($check_user !== false && isset($GLOBALS['__test_user_realms'][(int) $check_user][(int) $realm])) {
+			return $GLOBALS['__test_user_realms'][(int) $check_user][(int) $realm];
+		}
+
 		return $GLOBALS['__test_realms'][(int) $realm] ?? true;
 	}
 }
@@ -412,7 +417,7 @@ if (!function_exists('get_nfilter_request_var')) {
 }
 
 if (!function_exists('get_filter_request_var')) {
-	function get_filter_request_var($name) {
+	function get_filter_request_var($name, $filter = FILTER_VALIDATE_INT, $options = array()) {
 		return '';
 	}
 }

@@ -228,20 +228,20 @@ describe('site request variable type', function () {
 	});
 
 	it('declares site as a numeric_list once Intropage supports it, changing the sync hash', function () {
-		$before = sha1(json_encode(apcupsd_intropage_panels()));
+		$before = hash('sha256', json_encode(apcupsd_intropage_panels()));
 
 		$GLOBALS['__test_intropage_numeric_list'] = true;
 
 		expect(apcupsd_intropage_site_var_type())->toBe('numeric_list');
 		expect(apcupsd_intropage_panels()[0]['request_vars'][0])->toBe(['name' => 'site', 'type' => 'numeric_list', 'required' => false, 'default' => '-1']);
-		expect(sha1(json_encode(apcupsd_intropage_panels())))->not->toBe($before);
+		expect(hash('sha256', json_encode(apcupsd_intropage_panels())))->not->toBe($before);
 	});
 });
 
 describe('panel sync', function () {
 	it('skips registering while the stored hash matches and every panel is registered', function () {
 		$panels = apcupsd_intropage_panels();
-		$hash   = sha1(json_encode($panels) . plugin_apcupsd_version()['version']);
+		$hash   = hash('sha256', json_encode($panels) . plugin_apcupsd_version()['version']);
 
 		test_set_config_option('apcupsd_intropage_sync', $hash);
 		$GLOBALS['__test_intropage']['current'] = array_map(function ($panel) {
@@ -261,7 +261,7 @@ describe('panel sync', function () {
 	it('re-registers when a panel is missing and withdraws panels no longer defined', function () {
 		$panels = apcupsd_intropage_panels();
 
-		test_set_config_option('apcupsd_intropage_sync', sha1(json_encode($panels) . plugin_apcupsd_version()['version']));
+		test_set_config_option('apcupsd_intropage_sync', hash('sha256', json_encode($panels) . plugin_apcupsd_version()['version']));
 		$GLOBALS['__test_intropage']['current'] = [['panel_id' => 'apcupsd_fleet_overview'], ['panel_id' => 'apcupsd_fleet_retired']];
 
 		apcupsd_intropage_sync();
@@ -527,10 +527,13 @@ describe('panel update', function () {
 		expect($GLOBALS['apcupsd_dashboard_allowed_sql'])->toBe('1=0');
 	});
 
-	it('shows a user without the dashboard realm a notice', function () {
-		$GLOBALS['__test_realms'] = [102 => false];
+	it('shows a user without the dashboard realm a notice, checking that user rather than the session', function () {
+		$GLOBALS['__test_realms']      = [102 => true];
+		$GLOBALS['__test_user_realms'] = [7 => [102 => false]];
 
 		apcupsd_intropage_update(['id' => 11, 'panel_id' => 'apcupsd_fleet_overview'], 7);
+
+		unset($GLOBALS['__test_user_realms']);
 
 		$saved = $GLOBALS['__test_intropage']['saved'][0];
 
