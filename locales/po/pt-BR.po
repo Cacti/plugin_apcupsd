@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-06 16:27-0500\n"
+"POT-Creation-Date: 2026-12-10 17:26-0500\n"
 "PO-Revision-Date: 2023-02-18 22:54-0500\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -809,6 +809,10 @@ msgid "The NUT CA / certificate file cannot be read."
 msgstr ""
 
 #: includes/nut.php
+msgid "A self-signed NUT certificate needs its SHA-256 fingerprint.  Enter it on the UPS, or use a CA / certificate file instead."
+msgstr ""
+
+#: includes/nut.php
 #, php-format
 msgid "Unable to connect to the NUT server %s: %s"
 msgstr ""
@@ -1033,7 +1037,15 @@ msgid "Allow Self-Signed Certificate"
 msgstr ""
 
 #: upses.php
-msgid "Accept any certificate without checking it.  The connection is still encrypted, but the NUT server is not authenticated, so a man-in-the-middle could read the NUT credentials.  Prefer the CA / Certificate File above."
+msgid "Accept the NUT server's self-signed certificate by its fingerprint instead of checking it against a CA.  The host name is not checked, but any other certificate is refused.  The CA / Certificate File above checks both."
+msgstr ""
+
+#: upses.php
+msgid "Certificate SHA-256 Fingerprint"
+msgstr ""
+
+#: upses.php
+msgid "Required with Allow Self-Signed Certificate.  The SHA-256 fingerprint of the NUT server's certificate, as printed by \"openssl x509 -noout -fingerprint -sha256 -in upsd.pem\"."
 msgstr ""
 
 #: upses.php
@@ -1046,7 +1058,19 @@ msgid "The hostname where the snmp agent is located."
 msgstr "O nome do host executando o apcupsd."
 
 #: upses.php
+msgid "You do not have permission to edit that Cacti Device, so the UPS cannot be linked to it."
+msgstr ""
+
+#: upses.php
+msgid "You do not have permission to edit this UPS's Cacti Device, so its type, hostname, port and timeout cannot be changed."
+msgstr ""
+
+#: upses.php
 msgid "The Poller ID cannot be changed while the UPS is linked to a Cacti Device.  Change the poller on the device instead."
+msgstr ""
+
+#: upses.php
+msgid "The UPS was saved, but its Cacti Device was not updated because you do not have permission to edit it."
 msgstr ""
 
 #: upses.php
@@ -1055,6 +1079,11 @@ msgstr "Modelo UPS não encontrado! Não é possível duplicar."
 
 #: upses.php
 msgid "A UPS graph check is running right now, so Graph Automation was not run.  Please try again in a few minutes."
+msgstr ""
+
+#: upses.php
+#, php-format
+msgid "Graph Automation stopped after %d UPS(es) because it ran too long and another graph check may have started.  Please run it again for the rest."
 msgstr ""
 
 #: upses.php
@@ -1069,6 +1098,11 @@ msgstr ""
 #: upses.php
 #, php-format
 msgid "Graph Automation was run for %d UPS(es)."
+msgstr ""
+
+#: upses.php
+#, php-format
+msgid "%d UPS(es) were skipped because you do not have permission to their Cacti Device."
 msgstr ""
 
 #: upses.php
@@ -1177,6 +1211,10 @@ msgstr "UPS [editar: %s]"
 #: upses.php
 msgid "UPS [new]"
 msgstr "UPS [novo]"
+
+#: upses.php
+msgid "Leave blank to keep the saved value."
+msgstr ""
 
 #: upses.php
 msgid "The APCUPSD Device Template has not been imported.  Device automation will not happen until it is imported!"
