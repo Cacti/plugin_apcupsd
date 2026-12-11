@@ -13,6 +13,7 @@
 * security: Migrate every database query to Cacti's prepared statement helpers
 * security: Add a version-safe CSP nonce (`plugin_apcupsd_csp_nonce()`) to every inline `<script>`
 * security: Replace all inline javascript handlers, including the filter `onChange` handlers, with jQuery assigned handlers
+* issue: Re-sign `templates/UPS_UPSD_Device.xml.gz` with the `scripts/ss_upsd.php` that reports time on battery as 0 for NUT UPSes on line power, so the graph check no longer skips the Power Status graph for NUT UPSes (Cacti/cacti#9486, #9487)
 * issue#82: Run the upgrade only from plugins.php and upses.php, so the first visit to the UPS tab after an upgrade is no longer refused; add the dashboards to the System Administration role, and show the UPSes list's dashboard icon and redirect old `upses.php?action=view`/`dashboard` links only for users with the "View UPS Dashboards" realm
 * issue#83: Carry the `%%` battery charge setting descriptions into the translated catalogs, removing the stray percent signs and the stray "r" the old `%%%` text left in the translations, and test that no catalog has a `%%%` run
 * issue#84: Use Cacti's process registry for the graph creation lock only on a Cacti whose registry is host-aware (1.3.0, or a 1.2.x release with Cacti/cacti#9360) and keep GET_LOCK() otherwise; release the lock on shutdown as well, so a fatal error no longer holds it, and renew it before each UPS with a 10 minute timeout instead of a fixed hour
