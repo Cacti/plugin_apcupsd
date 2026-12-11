@@ -2,6 +2,7 @@
 
 --- 2.0 ---
 
+* feature: Add an Emerald theme stylesheet (css/emerald.css) that matches the Emerald core theme's www.cacti.net palette
 * security: Require Cacti's device editing realm (Sites/Devices/Data) and permission on the device to link a UPS to a Cacti Device from the UPS form; without them a UPS manager could link any device and overwrite its hostname, description, location, Site and SNMP settings, or disable it. A linked UPS is still saved without them, but its device is not changed and its type, hostname, port and timeout, which the poller copies onto the device, cannot be changed; Enable, Disable and Run Graph Automation skip devices the user may not change
 * security: Escape the Site, Location and Rows filter option values on the UPSes page, so a device location can no longer inject HTML or script
 * security: Pin a self-signed NUT certificate by its SHA-256 fingerprint instead of accepting any certificate; Allow Self-Signed Certificate now requires the new Certificate SHA-256 Fingerprint, and the poller refuses a self-signed connection without one

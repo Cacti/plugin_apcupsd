@@ -60,7 +60,7 @@ if (!function_exists('apcupsd_dashboard_print_css')) {
 
 		$theme = get_selected_theme();
 
-		$shipped = ['classic', 'dark', 'deepness', 'midwinter', 'modern', 'paper-plane', 'paw', 'sunrise'];
+		$shipped = ['classic', 'dark', 'deepness', 'emerald', 'midwinter', 'modern', 'paper-plane', 'paw', 'sunrise'];
 
 		if (in_array($theme, $shipped, true)) {
 			$theme_css = 'plugins/apcupsd/css/' . $theme . '.css';
