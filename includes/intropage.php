@@ -59,9 +59,11 @@ if (!function_exists('apcupsd_intropage_site_var_type')) {
 
 if (!function_exists('apcupsd_intropage_panels')) {
 	/**
-	 * The Intropage panel definitions, one per Fleet Dashboard card. The widths
-	 * follow the cards' spans out of 8; every panel is per user, since the fleet
-	 * is limited to the UPSes each user's device permissions allow.
+	 * The Intropage panel definitions, one per Fleet Dashboard card. Intropage's
+	 * grid has three columns: quarter-panel takes one and any other width two,
+	 * so only the wide UPSes table is a half-panel. Every panel is per user,
+	 * since the fleet is limited to the UPSes each user's device permissions
+	 * allow.
 	 *
 	 * @return array<int, array<string, mixed>>
 	 */
@@ -70,32 +72,26 @@ if (!function_exists('apcupsd_intropage_panels')) {
 			'overview' => [
 				'name'        => __('Fleet Overview', 'apcupsd'),
 				'description' => __('UPS counts by status across the fleet, with the estimated total power draw.', 'apcupsd'),
-				'span'        => 4,
 			],
 			'status' => [
 				'name'        => __('Status Distribution', 'apcupsd'),
 				'description' => __('How the fleet\'s UPSes divide between online, on battery, other and disabled.', 'apcupsd'),
-				'span'        => 4,
 			],
 			'readings' => [
 				'name'        => __('Fleet Readings', 'apcupsd'),
 				'description' => __('Fleet minimum, average and maximum load, battery charge and time left.', 'apcupsd'),
-				'span'        => 4,
 			],
 			'power' => [
 				'name'        => __('Fleet Power', 'apcupsd'),
 				'description' => __('Estimated fleet power draw against the rated capacity of the counted UPSes.', 'apcupsd'),
-				'span'        => 4,
 			],
 			'gauges' => [
 				'name'        => __('Fleet Gauges', 'apcupsd'),
 				'description' => __('Gauges of the fleet\'s average load, battery charge and time left.', 'apcupsd'),
-				'span'        => 4,
 			],
 			'upses' => [
 				'name'        => __('UPSes', 'apcupsd'),
 				'description' => __('Every UPS with its status, load, charge, time left and estimated power.', 'apcupsd'),
-				'span'        => 8,
 			],
 		];
 
@@ -103,7 +99,6 @@ if (!function_exists('apcupsd_intropage_panels')) {
 
 		foreach (apcupsd_intropage_cards() as $panel_id => $key) {
 			$card = $cards[$key];
-			$span = $card['span'];
 
 			$panels[] = [
 				'panel_id'     => $panel_id,
@@ -112,7 +107,7 @@ if (!function_exists('apcupsd_intropage_panels')) {
 				'description'  => $card['description'],
 				'class'        => 'apcupsd',
 				'level'        => defined('PANEL_USER') ? PANEL_USER : 1,
-				'width'        => $span <= 2 ? 'quarter-panel' : ($span <= 5 ? 'half-panel' : 'full-panel'),
+				'width'        => $key === 'upses' ? 'half-panel' : 'quarter-panel',
 				'height'       => $key === 'upses' ? 'double' : 'normal',
 				'refresh'      => 300,
 				'trefresh'     => 0,

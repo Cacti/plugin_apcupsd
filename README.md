@@ -72,12 +72,12 @@ before.
 
 | Panel id | Title | Width |
 | --- | --- | --- |
-| `apcupsd_fleet_overview` | Fleet Overview | half |
-| `apcupsd_fleet_status` | Status Distribution | half |
-| `apcupsd_fleet_readings` | Fleet Readings | half |
-| `apcupsd_fleet_power` | Fleet Power | half |
-| `apcupsd_fleet_gauges` | Fleet Gauges | half |
-| `apcupsd_fleet_upses` | UPSes | full, double height |
+| `apcupsd_fleet_overview` | Fleet Overview | one column (quarter-panel) |
+| `apcupsd_fleet_status` | Status Distribution | one column (quarter-panel) |
+| `apcupsd_fleet_readings` | Fleet Readings | one column (quarter-panel) |
+| `apcupsd_fleet_power` | Fleet Power | one column (quarter-panel) |
+| `apcupsd_fleet_gauges` | Fleet Gauges | one column (quarter-panel) |
+| `apcupsd_fleet_upses` | UPSes | two columns (half-panel), double height |
 
 * The panels are registered on install, re-synced on every poller run (a
   hash-checked no-op when nothing changed) and withdrawn on uninstall.

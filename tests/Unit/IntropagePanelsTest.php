@@ -191,8 +191,11 @@ describe('panel definitions', function () {
 
 		$by_id = array_column($panels, null, 'panel_id');
 
-		expect($by_id['apcupsd_fleet_overview']['width'])->toBe('half-panel');
-		expect($by_id['apcupsd_fleet_upses']['width'])->toBe('full-panel');
+		foreach (['overview', 'status', 'readings', 'power', 'gauges'] as $key) {
+			expect($by_id['apcupsd_fleet_' . $key]['width'])->toBe('quarter-panel');
+		}
+
+		expect($by_id['apcupsd_fleet_upses']['width'])->toBe('half-panel');
 		expect($by_id['apcupsd_fleet_upses']['height'])->toBe('double');
 	});
 });
