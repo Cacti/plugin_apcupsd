@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Cacti apcupsd\n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-10 17:26-0500\n"
+"POT-Creation-Date: 2026-12-11 12:24-0500\n"
 "PO-Revision-Date: 2026-11-28 02:14+0000\n"
 "Last-Translator: Cacti Developers <developers@cacti.net>\n"
 "Language-Team: Afrikaans <developers@cacti.net>\n"
@@ -347,28 +347,49 @@ msgid "No Site"
 msgstr "Terrein"
 
 #: includes/dashboard.php
+#, fuzzy
+#| msgid "No UPS selected."
+msgid "Selected"
+msgstr "Geen UPS gekies nie."
+
+#: includes/dashboard.php
+#, fuzzy
+#| msgid "No UPS selected."
+msgid "# Selected"
+msgstr "Geen UPS gekies nie."
+
+#: includes/dashboard.php upses.php
+msgid "Site"
+msgstr "Terrein"
+
+#: includes/dashboard.php includes/intropage.php
 msgid "Fleet Overview"
 msgstr "Vlootoorsig"
 
-#: includes/dashboard.php
+#: includes/dashboard.php includes/intropage.php
 msgid "Status Distribution"
 msgstr "Statusverspreiding"
 
-#: includes/dashboard.php
+#: includes/dashboard.php includes/intropage.php
 msgid "Fleet Readings"
 msgstr "Vlootlesings"
 
-#: includes/dashboard.php
+#: includes/dashboard.php includes/intropage.php
 msgid "Fleet Power"
 msgstr "Vlootkrag"
 
-#: includes/dashboard.php
+#: includes/dashboard.php includes/intropage.php
 msgid "Fleet Gauges"
 msgstr "Vlootmeters"
 
-#: includes/dashboard.php setup.php upses.php
+#: includes/dashboard.php includes/intropage.php setup.php upses.php
 msgid "UPSes"
 msgstr "UPS'e"
+
+#: includes/dashboard.php
+#, php-format
+msgid "+%s more"
+msgstr ""
 
 #: includes/dashboard.php
 msgid "No UPSes are configured yet."
@@ -439,10 +460,6 @@ msgstr "Maak UPS-paneelbord oop"
 #: includes/dashboard.php
 msgid "Fleet Total"
 msgstr "Vloottotaal"
-
-#: includes/dashboard.php upses.php
-msgid "Site"
-msgstr "Terrein"
 
 #: includes/field_maps.php
 msgid "Delay period before APCUPSD starts sounding alarm"
@@ -701,6 +718,51 @@ msgstr "Datum, tyd van laaste oorskakeling vanaf battery sedert apcupsd opgestar
 #: includes/field_maps.php
 msgid "Date, time of last transfer to battery since apcupsd startup"
 msgstr "Datum, tyd van laaste oorskakeling na battery sedert apcupsd-opstart"
+
+#: includes/intropage.php
+msgid "UPS counts by status across the fleet, with the estimated total power draw."
+msgstr ""
+
+#: includes/intropage.php
+msgid "How the fleet's UPSes divide between online, on battery, other and disabled."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Fleet minimum, average and maximum load, battery charge and time left."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Estimated fleet power draw against the rated capacity of the counted UPSes."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Gauges of the fleet's average load, battery charge and time left."
+msgstr ""
+
+#: includes/intropage.php
+msgid "Every UPS with its status, load, charge, time left and estimated power."
+msgstr ""
+
+#: includes/intropage.php
+#, php-format
+msgid "There are too many UPSes (%s) to list here."
+msgstr ""
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Fleet Dashboard"
+msgid "Open the Fleet Dashboard"
+msgstr "Vlootpaneelbord"
+
+#: includes/intropage.php
+#, fuzzy
+#| msgid "Unknown card."
+msgid "Unknown panel."
+msgstr "Onbekende kaart."
+
+#: includes/intropage.php
+msgid "You do not have permission to view the UPS Dashboards."
+msgstr ""
 
 #: includes/nis.php
 msgid "The apcupsd server closed the connection unexpectedly."
