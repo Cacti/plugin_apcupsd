@@ -35,7 +35,7 @@ concurrency:
 
 jobs:
   integration-test:
-    uses: Cacti/.github/.github/workflows/plugin-ci.yml@dfb8062b804056631a9f0e52614eb532ed459eca # main 2026-12-12
+    uses: Cacti/.github/.github/workflows/plugin-ci.yml@e3ec8403960df1e2dcdf42494cbf583a8aa8d11e # main 2026-12-12
     with:
       plugin_dir: apcupsd
       tools_ref: e22a776cb7e18d7da8976ed64fef0d061b6d25d3
