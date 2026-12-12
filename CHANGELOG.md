@@ -1,8 +1,15 @@
 # ChangeLog
 
+--- 2.0.1 ---
+
+* issue#94: Re-sign `templates/UPS_UPSD_Device.xml.gz` with the `scripts/ss_upsd.php` that reports time on battery as 0 for NUT UPSes on line power, so the graph check no longer skips the Power Status graph for NUT UPSes (Cacti/cacti#9486, Cacti/cacti#9487)
+* feature#92: Normalize the UPS Graph Templates: replace the separate 1.2.x and develop Device Packages with one signed `templates/UPS_UPSD_Device.xml.gz` (Device Template `UPS - UPSD Device`) that adds Load (Watts), Environment, Power Status (on-battery periods as TICK marks), and Battery Charge, Time Left, Battery Voltage and Voltages Thresholds Graph Templates, and ships the matching `scripts/ss_upsd.php`; run the Device Template's Sync Devices action after importing it so existing UPS devices get the new graphs
+* feature#93: Share the Apcupsd dashboard cards with Intropage: register the six Fleet Dashboard cards as Intropage panels (per user, checked against the plugin's "View UPS Dashboards" realm and the user's device permissions) when Intropage is installed; they are registered on install, re-synced by the poller, withdrawn on uninstall, and scoped to the Sites Intropage passes in the panel's `site` variable
+* feature#93: Make the Fleet Dashboard's Site filter a multi-select, so the cards can cover several Sites and No Site at once; nothing selected shows every Site, and a saved single Site still works
+* feature#95: Add an Emerald theme stylesheet (css/emerald.css) that matches the Emerald core theme's www.cacti.net palette
+
 --- 2.0 ---
 
-* feature: Add an Emerald theme stylesheet (css/emerald.css) that matches the Emerald core theme's www.cacti.net palette
 * security: Require Cacti's device editing realm (Sites/Devices/Data) and permission on the device to link a UPS to a Cacti Device from the UPS form; without them a UPS manager could link any device and overwrite its hostname, description, location, Site and SNMP settings, or disable it. A linked UPS is still saved without them, but its device is not changed and its type, hostname, port and timeout, which the poller copies onto the device, cannot be changed; Enable, Disable and Run Graph Automation skip devices the user may not change
 * security: Escape the Site, Location and Rows filter option values on the UPSes page, so a device location can no longer inject HTML or script
 * security: Pin a self-signed NUT certificate by its SHA-256 fingerprint instead of accepting any certificate; Allow Self-Signed Certificate now requires the new Certificate SHA-256 Fingerprint, and the poller refuses a self-signed connection without one
@@ -14,7 +21,6 @@
 * security: Migrate every database query to Cacti's prepared statement helpers
 * security: Add a version-safe CSP nonce (`plugin_apcupsd_csp_nonce()`) to every inline `<script>`
 * security: Replace all inline javascript handlers, including the filter `onChange` handlers, with jQuery assigned handlers
-* issue: Re-sign `templates/UPS_UPSD_Device.xml.gz` with the `scripts/ss_upsd.php` that reports time on battery as 0 for NUT UPSes on line power, so the graph check no longer skips the Power Status graph for NUT UPSes (Cacti/cacti#9486, #9487)
 * issue#82: Run the upgrade only from plugins.php and upses.php, so the first visit to the UPS tab after an upgrade is no longer refused; add the dashboards to the System Administration role, and show the UPSes list's dashboard icon and redirect old `upses.php?action=view`/`dashboard` links only for users with the "View UPS Dashboards" realm
 * issue#83: Carry the `%%` battery charge setting descriptions into the translated catalogs, removing the stray percent signs and the stray "r" the old `%%%` text left in the translations, and test that no catalog has a `%%%` run
 * issue#84: Use Cacti's process registry for the graph creation lock only on a Cacti whose registry is host-aware (1.3.0, or a 1.2.x release with Cacti/cacti#9360) and keep GET_LOCK() otherwise; release the lock on shutdown as well, so a fatal error no longer holds it, and renew it before each UPS with a 10 minute timeout instead of a fixed hour
@@ -34,12 +40,9 @@
 * issue: If there has been no LASTSTEST, errors appear in the Cacti Log
 * issue: Follow Cacti's replication prototype for remote data collectors
 * issue: Fix the Back button and the default value for the UPS location
-* feature: Replace the separate 1.2.x and develop Device Packages with one signed `templates/UPS_UPSD_Device.xml.gz` (Device Template `UPS - UPSD Device`) that adds Load (Watts), Environment, Power Status, and Battery Charge, Time Left, Battery Voltage and Voltages Thresholds Graph Templates, and ships the matching `scripts/ss_upsd.php`; run the Device Template's Sync Devices action after importing it so existing UPS devices get the new graphs
 * feature: Add a UPS top tab holding the Fleet and UPS Dashboards, guarded by a new "View UPS Dashboards" realm; UPSes are opened from the Fleet Dashboard's UPSes card and managed from Console > Management > UPSes, and old `upses.php?action=view`/`dashboard` links redirect to the tab
 * feature: Introduce the Fleet Dashboard and per-UPS Dashboards built on Cacti's Card API, with gauges, min/avg/max bullet charts from the UPS's RRD files, the UPS's graphs, sortable tables, in-place timespan changes and auto-refresh through Cacti's page timer
 * feature: Add a Site dropdown to the Fleet Dashboard that scopes every card to the UPSes of one Site (or those without a Site) and is remembered per user
-* feature: Register the Fleet Dashboard cards as Intropage panels when Intropage is installed: registered on install, re-synced by the poller and withdrawn on uninstall, scoped to each user's UPSes and to the Sites Intropage passes in the panel's `site` variable
-* feature: Make the Fleet Dashboard's Site filter a multi-select, so the cards can cover several Sites and No Site at once; nothing selected shows every Site, and a saved single Site still works
 * feature: Add support for monitoring UPSes through Network UPS Tools (NUT), including NUT TLS with self-signed certificates
 * feature: Switch from using apcaccess to a native sockets based TCP client for apcupsd targets
 * feature: Estimate each UPS's power draw as nominal power x load % for UPSes that do not report real wattage
