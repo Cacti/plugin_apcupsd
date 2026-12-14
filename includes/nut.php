@@ -305,7 +305,7 @@ if (!function_exists('apcupsd_nut_session')) {
 
 if (!function_exists('apcupsd_nut_starttls')) {
 	/**
-	 * Upgrade a NUT connection to TLS after the server accepted STARTTLS. The
+	 * Upgrade a NUT connection to TLS 1.2 or 1.3 after the server accepted STARTTLS. The
 	 * handshake needs a blocking stream, bounded by what is left of the deadline.
 	 *
 	 * @param resource $stream   The connected stream.
@@ -324,7 +324,8 @@ if (!function_exists('apcupsd_nut_starttls')) {
 		stream_set_blocking($stream, true);
 		stream_set_timeout($stream, max(1, (int) ceil($deadline - microtime(true))));
 
-		$enabled = (bool) @stream_socket_enable_crypto($stream, true, STREAM_CRYPTO_METHOD_TLS_CLIENT);
+		// STREAM_CRYPTO_METHOD_TLS_CLIENT would also accept TLS 1.0 and 1.1.
+		$enabled = (bool) @stream_socket_enable_crypto($stream, true, STREAM_CRYPTO_METHOD_TLSv1_2_CLIENT | STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT);
 
 		stream_set_blocking($stream, false);
 
