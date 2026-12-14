@@ -270,7 +270,8 @@ type:
   to keep it, or type a new one to replace it.
 
 * **Use TLS (STARTTLS)**: encrypts the connection before any credentials are
-  sent (the `openssl` PHP extension is required).  The server certificate and
+  sent (the `openssl` PHP extension is required).  The NUT server must support
+  TLS 1.2 or later.  The server certificate and
   host name are verified, so by default the certificate must be trusted by the
   Cacti poller.  For a homelab with a self-signed certificate there are two
   ways around that:

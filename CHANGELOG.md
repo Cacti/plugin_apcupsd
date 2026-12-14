@@ -1,5 +1,9 @@
 # ChangeLog
 
+--- develop ---
+
+* security: Require TLS 1.2 or 1.3 for encrypted connections to a NUT server; a server that only offers TLS 1.0 or 1.1 is refused
+
 --- 2.0.1 ---
 
 * issue#94: Re-sign `templates/UPS_UPSD_Device.xml.gz` with the `scripts/ss_upsd.php` that reports time on battery as 0 for NUT UPSes on line power, so the graph check no longer skips the Power Status graph for NUT UPSes (Cacti/cacti#9486, Cacti/cacti#9487)

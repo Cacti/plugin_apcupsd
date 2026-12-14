@@ -496,6 +496,45 @@ describe('NUT socket layer', function () {
 		fclose($server);
 	});
 
+	it('starts TLS 1.2 and 1.3 only', function (string $protocol, bool $accepted) {
+		// the server runs in its own process, as both ends of a handshake have to answer at once
+		$code = <<<'PHP'
+			$key  = openssl_pkey_new(['private_key_bits' => 2048]);
+			$cert = openssl_csr_sign(openssl_csr_new(['commonName' => 'nut.example.com'], $key), null, $key, 1);
+			$pem  = tempnam(sys_get_temp_dir(), 'nut');
+			openssl_x509_export($cert, $crt);
+			openssl_pkey_export($key, $pkey);
+			file_put_contents($pem, $crt . $pkey);
+			$context  = stream_context_create(['ssl' => ['local_cert' => $pem, 'ciphers' => 'ALL@SECLEVEL=0']]);
+			$listener = stream_socket_server('tcp://127.0.0.1:0', $errno, $errstr, STREAM_SERVER_BIND | STREAM_SERVER_LISTEN, $context);
+			print stream_socket_get_name($listener, false) . "\n";
+			$peer = stream_socket_accept($listener, 10);
+			$done = @stream_socket_enable_crypto($peer, true, constant($argv[1]));
+			unlink($pem);
+			exit($done ? 0 : 1);
+			PHP;
+
+		$process = proc_open([PHP_BINARY, '-r', $code, '--', $protocol], [1 => ['pipe', 'w']], $pipes);
+		$address = trim((string) fgets($pipes[1]));
+
+		// security level 0, so that the OpenSSL defaults do not refuse the old versions first
+		$options = apcupsd_nut_ssl_options('nut.example.com', '', true) + ['ciphers' => 'ALL@SECLEVEL=0'];
+		$client  = stream_socket_client('tcp://' . $address, $errno, $errstr, 5, STREAM_CLIENT_CONNECT, stream_context_create(['ssl' => $options]));
+
+		$enabled = apcupsd_nut_starttls($client, microtime(true) + 5, '');
+
+		fclose($client);
+		fclose($pipes[1]);
+		proc_close($process);
+
+		expect($enabled)->toBe($accepted);
+	})->with([
+		'TLS 1.0' => ['STREAM_CRYPTO_METHOD_TLSv1_0_SERVER', false],
+		'TLS 1.1' => ['STREAM_CRYPTO_METHOD_TLSv1_1_SERVER', false],
+		'TLS 1.2' => ['STREAM_CRYPTO_METHOD_TLSv1_2_SERVER', true],
+		'TLS 1.3' => ['STREAM_CRYPTO_METHOD_TLSv1_3_SERVER', true],
+	]);
+
 	it('rejects an unusable hostname, port or UPS name without connecting', function () {
 		foreach ([['bad host', 3493, 'ups'], ['nut.example.com', 70000, 'ups'], ['nut.example.com', 3493, 'bad name']] as [$host, $port, $name]) {
 			expect(apcupsd_nut_query($host, $port, $name)['error'])->toContain('Invalid NUT');
