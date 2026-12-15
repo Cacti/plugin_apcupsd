@@ -3,19 +3,7 @@
 # This file is distributed under the same license as the Cacti package.
 #
 msgid ""
-msgstr ""
-"Project-Id-Version: Cacti apcupsd\n"
-"Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-11 12:24-0500\n"
-"PO-Revision-Date: 2026-12-07 03:18+0000\n"
-"Last-Translator: Ekaterine papava <papava.e@gtu.ge>\n"
-"Language-Team: Georgian <https://translate.cacti.net/projects/cacti/apcupsd/ka/>\n"
-"Language: ka-GE\n"
-"MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=UTF-8\n"
-"Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 5.11.4\n"
+msgstr "Project-Id-Version: Cacti apcupsd\nReport-Msgid-Bugs-To: developers@cacti.net\nPOT-Creation-Date: 2026-12-11 12:24-0500\nPO-Revision-Date: 2026-12-15 08:18+0000\nLast-Translator: Ekaterine papava <papava.e@gtu.ge>\nLanguage-Team: Georgian <https://translate.cacti.net/projects/cacti/apcupsd/ka/>\nLanguage: ka-GE\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nPlural-Forms: nplurals=2; plural=n != 1;\nX-Generator: Weblate 5.11.4\n"
 
 #: includes/dashboard.php upses.php
 msgid "Line Voltage"
@@ -115,7 +103,7 @@ msgstr "უცნობი"
 
 #: includes/dashboard.php
 msgid "This graph is no longer available."
-msgstr "ეს გრაფიკი აღარ არის ხელმისაწვდომი."
+msgstr "ეს გრაფიკი ხელმისაწვდომი აღარაა."
 
 #: includes/dashboard.php
 msgid "UPS graph"
@@ -187,11 +175,11 @@ msgstr "ბატარეის ნომინალური ძაბვა"
 
 #: includes/dashboard.php
 msgid "Recorded Line Min"
-msgstr "დაფიქსირებული ხაზის მინ."
+msgstr "დაფიქსირებული ხაზის მინ"
 
 #: includes/dashboard.php
 msgid "Recorded Line Max"
-msgstr "დაფიქსირებული ხაზის მაქს."
+msgstr "დაფიქსირებული ხაზის მაქს"
 
 #: includes/dashboard.php
 msgid "Battery Date"
@@ -255,7 +243,7 @@ msgstr "ნაკლების ჩვენება"
 
 #: includes/dashboard.php
 msgid "Open in a dialog"
-msgstr "დიალოგში გახსნა"
+msgstr "გახსნა დიალოგურ ფანჯარაში"
 
 #: includes/dashboard.php
 msgid "Refresh"
@@ -267,11 +255,11 @@ msgstr "გვერდიდან წაშლა"
 
 #: includes/dashboard.php
 msgid "Drag to reorder card"
-msgstr "გადაათრიეთ ბარათის თანმიმდევრობის შესაცვლელად"
+msgstr "გადაათრიეთ ბარათის მიმდევრობის შესაცვლელად"
 
 #: includes/dashboard.php
 msgid "Invalid request. Please try again."
-msgstr "არასწორი მოთხოვნა. გთხოვთ, სცადოთ ხელახლა."
+msgstr "არასწორი მოთხოვნა. კიდევ სცადეთ."
 
 #: includes/dashboard.php
 msgid "No UPS selected."
@@ -283,7 +271,7 @@ msgstr "ამ დაფაზე განლაგების შესან
 
 #: includes/dashboard.php
 msgid "Invalid refresh interval."
-msgstr "განახლების არასწორი ინტერვალი."
+msgstr "არასწორი განახლების ინტერვალი."
 
 #: includes/dashboard.php
 msgid "Unknown card."
@@ -336,10 +324,8 @@ msgid "Fleet Dashboard"
 msgstr "პარკის დაფა"
 
 #: includes/dashboard.php
-#, fuzzy
-#| msgid "Site"
 msgid "All Sites"
-msgstr "საიტი"
+msgstr "ყველა საიტი"
 
 #: includes/dashboard.php
 #, fuzzy
@@ -348,16 +334,12 @@ msgid "No Site"
 msgstr "საიტი"
 
 #: includes/dashboard.php
-#, fuzzy
-#| msgid "No UPS selected."
 msgid "Selected"
-msgstr "UPS არჩეული არ არის."
+msgstr "მონიშნულია"
 
 #: includes/dashboard.php
-#, fuzzy
-#| msgid "No UPS selected."
 msgid "# Selected"
-msgstr "UPS არჩეული არ არის."
+msgstr "მონიშნული #"
 
 #: includes/dashboard.php upses.php
 msgid "Site"
@@ -750,16 +732,12 @@ msgid "There are too many UPSes (%s) to list here."
 msgstr ""
 
 #: includes/intropage.php
-#, fuzzy
-#| msgid "Fleet Dashboard"
 msgid "Open the Fleet Dashboard"
-msgstr "პარკის დაფა"
+msgstr "პარკის დაფის გახსნა"
 
 #: includes/intropage.php
-#, fuzzy
-#| msgid "Unknown card."
 msgid "Unknown panel."
-msgstr "უცნობი ბარათი."
+msgstr "უცნობი პანელი."
 
 #: includes/intropage.php
 msgid "You do not have permission to view the UPS Dashboards."
@@ -871,7 +849,7 @@ msgstr "მართვა"
 
 #: setup.php
 msgid "Normal User"
-msgstr ""
+msgstr "ნორმალური მომხმარებელი"
 
 #: setup.php
 msgid "System Administration"
@@ -971,7 +949,7 @@ msgstr "მოწყობილობის ფიზიკური მდე�
 
 #: upses.php
 msgid "Cacti Device"
-msgstr "Cacti მოწყობილობა"
+msgstr "Cacti-ის მოწყობილობა"
 
 #: upses.php
 msgid "For SNMP Based UPS', select the Cacti Device to use for SNMP credentials.  Otherwise, select None, and the UPS plugin will create the Device for you automatically."
@@ -1346,7 +1324,7 @@ msgstr "არა"
 
 #: upses.php
 msgid "Yes"
-msgstr "დიახ"
+msgstr "კი"
 
 #: upses.php
 msgid "No UPSes Found"
