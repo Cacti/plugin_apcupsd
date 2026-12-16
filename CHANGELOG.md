@@ -1,8 +1,8 @@
 # ChangeLog
 
---- develop ---
+--- 2.0.2 ---
 
-* security: Require TLS 1.2 or 1.3 for encrypted connections to a NUT server; a server that only offers TLS 1.0 or 1.1 is refused
+* security#100: Require TLS 1.2 or 1.3 for encrypted connections to a NUT server; a server that only offers TLS 1.0 or 1.1 is refused
 
 --- 2.0.1 ---
 
