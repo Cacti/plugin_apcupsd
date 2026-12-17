@@ -39,6 +39,9 @@ jobs:
     with:
       plugin_dir: apcupsd
       tools_ref: f584e10df753132b24298b1cfe8fecd00914c8d6
+      # The poller starts poller_apcupsd.php in the background; wait for it so the
+      # log check also covers what it writes.
+      poller_wait_seconds: 60
       plugin_checks: |
         php tests/bin/validate-manifest.php
         if [ -n "$BASE_REF" ]; then php tests/bin/check-i18n-pot.php "$BASE_REF"; fi
