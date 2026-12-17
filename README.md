@@ -20,7 +20,8 @@ This README describes the `develop` source branch.
 
 | Code | Plugin version | Minimum Cacti declared in `INFO` |
 | --- | --- | --- |
-| [Source branch](https://github.com/Cacti/plugin_apcupsd/blob/develop/INFO) | 2.0.1 | 1.2.29 |
+| [Source branch](https://github.com/Cacti/plugin_apcupsd/blob/develop/INFO) | 2.0.2 | 1.2.29 |
+| [Published v2.0.1](https://github.com/Cacti/plugin_apcupsd/releases/tag/v2.0.1) | 2.0.1 | 1.2.29 |
 | [Published v2.0](https://github.com/Cacti/plugin_apcupsd/releases/tag/v2.0) | 2.0 | 1.2.29 |
 | [Published v1.2](https://github.com/Cacti/plugin_apcupsd/releases/tag/v1.2) | 1.2 | 1.2.24 |
 
