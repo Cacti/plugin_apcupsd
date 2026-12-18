@@ -3,7 +3,7 @@
 # This file is distributed under the same license as the Cacti package.
 #
 msgid ""
-msgstr "Project-Id-Version: Cacti apcupsd\nReport-Msgid-Bugs-To: developers@cacti.net\nPOT-Creation-Date: 2026-12-11 12:24-0500\nPO-Revision-Date: 2026-12-15 08:18+0000\nLast-Translator: Ekaterine papava <papava.e@gtu.ge>\nLanguage-Team: Georgian <https://translate.cacti.net/projects/cacti/apcupsd/ka/>\nLanguage: ka-GE\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nPlural-Forms: nplurals=2; plural=n != 1;\nX-Generator: Weblate 5.11.4\n"
+msgstr "Project-Id-Version: Cacti apcupsd\nReport-Msgid-Bugs-To: developers@cacti.net\nPOT-Creation-Date: 2026-12-11 12:24-0500\nPO-Revision-Date: 2026-12-18 17:18+0000\nLast-Translator: Ekaterine papava <papava.e@gtu.ge>\nLanguage-Team: Georgian <https://translate.cacti.net/projects/cacti/apcupsd/ka/>\nLanguage: ka-GE\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nPlural-Forms: nplurals=2; plural=n != 1;\nX-Generator: Weblate 5.11.4\n"
 
 #: includes/dashboard.php upses.php
 msgid "Line Voltage"
@@ -372,7 +372,7 @@ msgstr "UPS-ები"
 #: includes/dashboard.php
 #, php-format
 msgid "+%s more"
-msgstr ""
+msgstr "კიდევ +%s"
 
 #: includes/dashboard.php
 msgid "No UPSes are configured yet."
