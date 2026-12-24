@@ -117,9 +117,7 @@ function apcupsd_test_intropage_root(): string {
 }
 
 /**
- * Declare Intropage's get_panel_lines_count() once the "without Intropage"
- * case has been checked: the user's "Number of lines" (default 5), x2 for
- * double and x3 for triple.
+ * Simulate Intropage's row limit, doubling or tripling it for taller panels.
  *
  * @return void
  */
@@ -366,8 +364,20 @@ describe('panel size', function () {
 
 describe('panel row budget', function () {
 	it('falls back to five rows without Intropage\'s line count', function () {
-		expect(function_exists('get_panel_lines_count'))->toBeFalse();
-		expect(apcupsd_intropage_lines(['height' => 'triple'], 7))->toBe(5);
+		// A worker that has already loaded the Intropage stub cannot undefine it.
+		$probe = <<<'PHP'
+			require $argv[1];
+			echo apcupsd_intropage_lines(['height' => 'triple'], 7);
+			PHP;
+
+		$process = proc_open([PHP_BINARY, '-r', $probe, '--', dirname(__DIR__, 2) . '/includes/intropage.php'], [1 => ['pipe', 'w']], $pipes);
+		expect($process)->toBeResource();
+
+		$output = stream_get_contents($pipes[1]);
+		fclose($pipes[1]);
+
+		expect(proc_close($process))->toBe(0)
+			->and($output)->toBe('5');
 	});
 
 	it('sizes the budget like Intropage\'s panels for each height', function () {
