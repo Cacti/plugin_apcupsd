@@ -8,14 +8,17 @@
 */
 
 /*
- * The UPS and Fleet dashboards arm auto-refresh through Cacti's standard
- * set_page_refresh(), the same way the shared Card API dashboards do, and the
- * adapter re-renders the page through loadPageNoHeader to apply a changed
- * interval after persisting it through the CSRF-protected refresh endpoint.
- * Once a dashboard leaves the screen its page timer is put back to the timer
- * Cacti's footer arms without a page refresh, so it cannot reload the
- * dashboard over another page.
+ * The UPS and Fleet dashboards arm auto-refresh from their ready function by
+ * setting Cacti's page refresh globals (apcupsdDashSetPageRefresh()), never
+ * through set_page_refresh(): that stores the refresh in the session, and the
+ * cards' RRD reads close the session before Cacti's footer can consume it, so
+ * the next page (for example the UPS Dashboard opened from the Fleet Dashboard)
+ * was sent back to the dashboard. The adapter re-renders the page through
+ * loadPageNoHeader to apply a changed interval after persisting it through the
+ * CSRF-protected refresh endpoint.
  */
+
+require_once __DIR__ . '/../../includes/dashboard.php';
 
 describe('dashboard auto-refresh', function () {
 	$read = function (string $relative): string {
@@ -26,20 +29,12 @@ describe('dashboard auto-refresh', function () {
 		return (string) $contents;
 	};
 
-	it('arms Cacti\'s page refresh through set_page_refresh from both dashboards', function () use ($read) {
+	it('hands the refresh to the page instead of storing it in the session', function () use ($read) {
 		$source = $read('includes/dashboard.php');
 
-		expect($source)->toContain('function apcupsd_dashboard_print_refresh(');
-		expect($source)->toContain('set_page_refresh([');
-		expect($source)->toContain("'seconds' => \$seconds,");
-		expect($source)->toContain("'page'    => \$page,");
-		expect(substr_count($source, 'apcupsd_dashboard_print_refresh($current_refresh, $refresh_page);'))->toBe(2);
-	});
-
-	it('does nothing when Refresh is off or the core helper is missing', function () use ($read) {
-		$source = $read('includes/dashboard.php');
-
-		expect($source)->toContain("if (\$seconds <= 0 || !function_exists('set_page_refresh')) {");
+		expect($source)->not->toContain('set_page_refresh([');
+		expect(substr_count($source, ' data-refresh-seconds="\' . $current_refresh . \'"\''))->toBe(2);
+		expect(substr_count($source, ' data-refresh-page="\' . html_escape($refresh_page) . \'"\''))->toBe(2);
 	});
 
 	it('arms the timer from both the Fleet and the per-UPS dashboard', function () use ($read) {
@@ -74,40 +69,26 @@ describe('dashboard auto-refresh', function () {
 		expect($js)->toContain("apcupsdDashLoad(reload + sep + 'predefined_timespan=' + encodeURIComponent(this.value));");
 	});
 
-	it('watches for the grid leaving with an observer and restores Cacti\'s timer policy', function () use ($read) {
+	it('arms the refresh from the dashboard\'s ready function without a lingering observer', function () use ($read) {
 		$js    = $read('js/apcupsd_dashboard.js');
-		$start = strpos($js, 'function apcupsdDashGuardPageTimer(grid, gridSelector, match) {');
-		$guard = substr($js, (int) $start, (int) strpos($js, "\n}\n", (int) $start) - (int) $start);
+		$start = strpos($js, 'function initApcupsdDashboard() {');
+		$ready = substr($js, (int) $start, (int) strpos($js, 'function catalogue()', (int) $start) - (int) $start);
 
 		expect($start)->toBeGreaterThan(0);
-		expect($js)->toContain("apcupsdDashGuardPageTimer(grid, '#apcupsd_dashboard', /plugins\\/apcupsd\\/apcupsd\\.php\\?action=(view|dashboard)\\b/);");
-		expect($guard)->toContain('var timer  = $(grid).data(\'coreTimer\');');
-		expect($guard)->toContain('var observer = new MutationObserver(function() {');
-		expect($guard)->toContain('if ($(gridSelector).length || typeof window.refreshPage !== \'string\' || !match.test(window.refreshPage)) {');
-		expect($guard)->toContain('window.refreshMSeconds = timer.seconds * 1000 <= 2147483647 ? timer.seconds * 1000 : undefined;');
-		expect($guard)->not->toContain('setInterval');
-		expect($guard)->not->toContain('document.');
-		expect(substr_count($read('includes/dashboard.php'), "data-core-timer=\"' . html_escape((string) json_encode(apcupsd_dashboard_core_timer())) . '\""))->toBe(2);
+		expect($ready)->toContain('$(function() {');
+		expect($ready)->toContain('apcupsdDashSetPageRefresh(grid);');
+		expect($js)->not->toContain('MutationObserver');
+		expect($js)->not->toContain('setInterval');
 	});
 
-	it('computes the timer Cacti\'s footer arms without a page refresh', function () use ($read) {
-		$php = $read('includes/dashboard.php');
-
-		expect($php)->toContain('function apcupsd_dashboard_core_timer(): array {');
-		expect($php)->toContain('read_config_option(\'auth_cache_enabled\') == \'on\' && !empty($_SESSION[\'cacti_remembers\'])');
-		expect($php)->toContain("read_user_setting('user_auto_logout_time') > 0 && is_realm_allowed(8)");
-		expect($php)->toContain("(int) ini_get('session.gc_maxlifetime')");
-		expect($php)->toContain('if ($guest || read_config_option(\'auth_method\') == 2) {');
-	});
-
-	it('restores Cacti\'s own page timer after ajax navigation clears every timer', function () {
+	it('sets Cacti\'s page refresh globals and leaves the footer\'s timer alone with Refresh off', function () {
 		$node = trim((string) shell_exec('command -v node 2>/dev/null'));
 
 		if ($node === '') {
 			$this->markTestSkipped('Node.js is not installed');
 		}
 
-		exec(escapeshellarg($node) . ' ' . escapeshellarg(__DIR__ . '/../js/page_timer_guard.cjs') . ' 2>&1', $output, $status);
+		exec(escapeshellarg($node) . ' ' . escapeshellarg(__DIR__ . '/../js/page_refresh.cjs') . ' 2>&1', $output, $status);
 
 		expect($status)->toBe(0, implode("\n", $output));
 	});
@@ -120,21 +101,43 @@ describe('dashboard auto-refresh', function () {
 		expect($source)->toContain('!csrf_check(false)');
 	});
 
-	it('loads the shared controller and the dashboard script before the refresh is armed', function () use ($read) {
+	it('clears a leftover session refresh before the cards\' RRD reads close the session', function () use ($read) {
 		$source = $read('includes/dashboard.php');
 
-		expect(substr_count($source, 'plugins/apcupsd/js/apcupsd_dashboard.js?v='))->toBe(2);
-		expect(substr_count($source, 'plugins/apcupsd/js/cards.js?v='))->toBe(2);
+		expect(substr_count($source, 'apcupsd_dashboard_clear_session_refresh();'))->toBe(2);
 
 		$offset = 0;
 
 		for ($i = 0; $i < 2; $i++) {
-			$script  = strpos($source, 'plugins/apcupsd/js/apcupsd_dashboard.js?v=', $offset);
-			$refresh = strpos($source, 'apcupsd_dashboard_print_refresh($current_refresh, $refresh_page);', $offset);
+			$clear = strpos($source, 'apcupsd_dashboard_clear_session_refresh();', $offset);
+			$cards = strpos($source, "foreach (\$layout['order'] as \$key) {", (int) $clear);
 
-			expect($script)->toBeLessThan($refresh);
+			expect($clear)->toBeGreaterThan(0);
+			expect($cards)->toBeGreaterThan($clear);
 
-			$offset = (int) $refresh + 1;
+			$offset = (int) $clear + 1;
 		}
+	});
+});
+
+describe('apcupsd_dashboard_clear_session_refresh()', function () {
+	afterEach(function () {
+		unset($_SESSION['refresh']);
+	});
+
+	it('drops a dashboard refresh an earlier release left in the session', function () {
+		$_SESSION['refresh'] = ['seconds' => 30, 'page' => '/cacti/plugins/apcupsd/apcupsd.php?action=dashboard&site=-1&header=false', 'logout' => 'false'];
+
+		apcupsd_dashboard_clear_session_refresh();
+
+		expect(isset($_SESSION['refresh']))->toBeFalse();
+	});
+
+	it('keeps a refresh another page set', function () {
+		$_SESSION['refresh'] = ['seconds' => 60, 'page' => '/cacti/graph_view.php?header=false', 'logout' => 'false'];
+
+		apcupsd_dashboard_clear_session_refresh();
+
+		expect($_SESSION['refresh']['page'])->toBe('/cacti/graph_view.php?header=false');
 	});
 });

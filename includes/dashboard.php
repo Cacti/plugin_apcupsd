@@ -1883,68 +1883,24 @@ if (!function_exists('apcupsd_dashboard_layout_save')) {
 	}
 }
 
-if (!function_exists('apcupsd_dashboard_core_timer')) {
+if (!function_exists('apcupsd_dashboard_clear_session_refresh')) {
 	/**
-	 * Return the page timer Cacti's footer arms when no page refresh is set.
+	 * Drop a dashboard page refresh that earlier releases left in the session.
 	 *
-	 * @return array{seconds: int, page: string, logout: bool}
-	 */
-	function apcupsd_dashboard_core_timer(): array {
-		global $config;
-
-		// Mirrors include/global_session.php: remembered sessions, the guest user
-		// and Basic authentication never time out, a console user's own auto
-		// logout time applies, and otherwise the session lifetime.
-		// apcupsdDashGuardPageTimer() restores it once the dashboard has left the
-		// screen, so the dashboard's refresh cannot outlive it.
-
-		$never  = ['seconds' => 99999999, 'page' => '', 'logout' => false];
-		$logout = $config['url_path'] . 'logout.php?action=timeout';
-
-		if (read_config_option('auth_cache_enabled') == 'on' && !empty($_SESSION['cacti_remembers'])) {
-			$timer = $never;
-		} elseif (read_user_setting('user_auto_logout_time') > 0 && is_realm_allowed(8)) {
-			$timer = ['seconds' => (int) read_user_setting('user_auto_logout_time'), 'page' => $logout, 'logout' => true];
-		} else {
-			$timer = ['seconds' => (int) ini_get('session.gc_maxlifetime'), 'page' => $logout, 'logout' => true];
-		}
-
-		$guest = isset($_SESSION['sess_user_id']) && $_SESSION['sess_user_id'] == read_config_option('guest_user');
-
-		if ($guest || read_config_option('auth_method') == 2) {
-			$timer = $never;
-		}
-
-		return $timer;
-	}
-}
-
-if (!function_exists('apcupsd_dashboard_print_refresh')) {
-	/**
-	 * Arm Cacti's page refresh for a dashboard.
-	 *
-	 * @param int    $seconds The auto-refresh interval; 0 or less leaves Cacti's default timer.
-	 * @param string $page    The URL Cacti falls back to re-fetching on each tick.
+	 * The dashboards used to arm their refresh with set_page_refresh(), which
+	 * stores it in $_SESSION['refresh'] until Cacti's footer consumes it. The
+	 * RRD reads behind the cards close the session first (cacti_session_close()),
+	 * so the refresh was saved and applied to the next page, sending it back to
+	 * the dashboard. The refresh is now armed by the page's ready function
+	 * (apcupsdDashSetPageRefresh() in js/apcupsd_dashboard.js); this clears what
+	 * is left over while the session is still writable.
 	 *
 	 * @return void
 	 */
-	function apcupsd_dashboard_print_refresh(int $seconds, string $page): void {
-		if ($seconds <= 0 || !function_exists('set_page_refresh')) {
-			return;
+	function apcupsd_dashboard_clear_session_refresh(): void {
+		if (isset($_SESSION['refresh']['page']) && strpos((string) $_SESSION['refresh']['page'], 'plugins/apcupsd/apcupsd.php') !== false) {
+			unset($_SESSION['refresh']);
 		}
-
-		// set_page_refresh() stores the interval and page in the session, and
-		// Cacti's footer turns them into the refreshMSeconds, refreshPage and
-		// refreshIsLogout globals that setupPageTimeout() reads, the same way
-		// graph_view.php is refreshed. Those globals outlive Cacti's ajax
-		// navigation, so apcupsdDashGuardPageTimer() (js/apcupsd_dashboard.js)
-		// puts back Cacti's own timer (apcupsd_dashboard_core_timer()) once the
-		// dashboard has left the screen.
-		set_page_refresh([
-			'seconds' => $seconds,
-			'page'    => $page,
-			'logout'  => 'false'
-		]);
 	}
 }
 
@@ -2048,7 +2004,7 @@ if (!function_exists('apcupsd_dashboard')) {
 		$refresh_page    = $config['url_path'] . 'plugins/apcupsd/apcupsd.php?action=view&id=' . $ups_id . '&header=false';
 
 		// The dashboard script goes first: when Cacti loads this page through ajax the
-		// scripts run in order, and the refresh script below needs its functions.
+		// scripts run in order, and the init script below needs its functions.
 		// @codeCoverageIgnoreStart -- bundled copy loads only on cores lacking it.
 		if (!file_exists($config['base_path'] . '/include/js/cards.js')) {
 			print '<script type="text/javascript" ' . plugin_apcupsd_csp_nonce() . ' src="' . $config['url_path'] . 'plugins/apcupsd/js/cards.js?v=' . filemtime($config['base_path'] . '/plugins/apcupsd/js/cards.js') . '"></script>';
@@ -2056,7 +2012,7 @@ if (!function_exists('apcupsd_dashboard')) {
 		// @codeCoverageIgnoreEnd
 		print '<script type="text/javascript" ' . plugin_apcupsd_csp_nonce() . ' src="' . $config['url_path'] . 'plugins/apcupsd/js/apcupsd_dashboard.js?v=' . filemtime($config['base_path'] . '/plugins/apcupsd/js/apcupsd_dashboard.js') . '"></script>';
 
-		apcupsd_dashboard_print_refresh($current_refresh, $refresh_page);
+		apcupsd_dashboard_clear_session_refresh();
 
 		$ups  = apcupsd_dashboard_ups($ups_id);
 		$meta = apcupsd_dashboard_card_meta($ups_id);
@@ -2132,7 +2088,7 @@ if (!function_exists('apcupsd_dashboard')) {
 		print '<div id="apcupsd_dashboard" class="ccGrid" data-ups="' . $ups_id . '"'
 			. ' data-scope-param="id" data-scope="' . $ups_id . '"'
 			. ' data-refresh-page="' . html_escape($refresh_page) . '"'
-			. ' data-core-timer="' . html_escape((string) json_encode(apcupsd_dashboard_core_timer())) . '"'
+			. ' data-refresh-seconds="' . $current_refresh . '"'
 			. ' data-reload="' . html_escape('apcupsd.php?action=view&id=' . $ups_id) . '">';
 
 		foreach ($layout['order'] as $key) {
@@ -3277,7 +3233,7 @@ if (!function_exists('apcupsd_fleet_dashboard')) {
 		$refresh_page    = $config['url_path'] . 'plugins/apcupsd/apcupsd.php?action=dashboard&site=' . $site_param . '&header=false';
 
 		// The dashboard script goes first: when Cacti loads this page through ajax the
-		// scripts run in order, and the refresh script below needs its functions.
+		// scripts run in order, and the init script below needs its functions.
 		// @codeCoverageIgnoreStart -- bundled copy loads only on cores lacking it.
 		if (!file_exists($config['base_path'] . '/include/js/cards.js')) {
 			print '<script type="text/javascript" ' . plugin_apcupsd_csp_nonce() . ' src="' . $config['url_path'] . 'plugins/apcupsd/js/cards.js?v=' . filemtime($config['base_path'] . '/plugins/apcupsd/js/cards.js') . '"></script>';
@@ -3285,7 +3241,7 @@ if (!function_exists('apcupsd_fleet_dashboard')) {
 		// @codeCoverageIgnoreEnd
 		print '<script type="text/javascript" ' . plugin_apcupsd_csp_nonce() . ' src="' . $config['url_path'] . 'plugins/apcupsd/js/apcupsd_dashboard.js?v=' . filemtime($config['base_path'] . '/plugins/apcupsd/js/apcupsd_dashboard.js') . '"></script>';
 
-		apcupsd_dashboard_print_refresh($current_refresh, $refresh_page);
+		apcupsd_dashboard_clear_session_refresh();
 
 		$meta   = apcupsd_fleet_card_meta();
 		$layout = apcupsd_fleet_layout();
@@ -3345,7 +3301,7 @@ if (!function_exists('apcupsd_fleet_dashboard')) {
 			. ' data-card-action="summary_card" data-layout-action="summary_layout" data-refresh-action="summary_refresh"'
 			. ' data-scope-param="site" data-scope="' . $site_param . '"'
 			. ' data-refresh-page="' . html_escape($refresh_page) . '"'
-			. ' data-core-timer="' . html_escape((string) json_encode(apcupsd_dashboard_core_timer())) . '"'
+			. ' data-refresh-seconds="' . $current_refresh . '"'
 			. ' data-reload="' . html_escape('apcupsd.php?action=dashboard&site=' . $site_param) . '">';
 
 		foreach ($layout['order'] as $key) {
