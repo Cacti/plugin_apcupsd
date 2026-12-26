@@ -4,7 +4,7 @@
 # FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
 #
 msgid ""
-msgstr "Project-Id-Version: \nReport-Msgid-Bugs-To: developers@cacti.net\nPOT-Creation-Date: 2026-12-11 12:24-0500\nPO-Revision-Date: 2026-12-26 12:11+0000\nLast-Translator: Daniel Nylander <daniel@danielnylander.se>\nLanguage-Team: Swedish <https://translate.cacti.net/projects/cacti/apcupsd/sv/>\nLanguage: sv-SE\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nPlural-Forms: nplurals=2; plural=n != 1;\nX-Generator: Weblate 5.11.4\n"
+msgstr "Project-Id-Version: \nReport-Msgid-Bugs-To: developers@cacti.net\nPOT-Creation-Date: 2026-12-11 12:24-0500\nPO-Revision-Date: 2026-12-26 12:23+0000\nLast-Translator: Daniel Nylander <daniel@danielnylander.se>\nLanguage-Team: Swedish <https://translate.cacti.net/projects/cacti/apcupsd/sv/>\nLanguage: sv-SE\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nPlural-Forms: nplurals=2; plural=n != 1;\nX-Generator: Weblate 5.11.4\n"
 
 #: includes/dashboard.php upses.php
 msgid "Line Voltage"
@@ -312,7 +312,7 @@ msgstr "Tidsspann"
 
 #: includes/dashboard.php
 msgid "Add card"
-msgstr "Lägg till kreditkort"
+msgstr "Lägg till kort"
 
 #: includes/dashboard.php
 msgid "Add a card…"
@@ -519,7 +519,7 @@ msgstr "Antal externa batterier (för XL-modeller)"
 
 #: includes/field_maps.php
 msgid "UPS firmware version"
-msgstr "UPS firmware version"
+msgstr "Version av UPS:ens fasta programvara"
 
 #: includes/field_maps.php
 msgid "Input line voltage above which UPS will switch to battery"
