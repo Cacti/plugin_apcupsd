@@ -39,16 +39,7 @@ beforeAll(function () {
 		}
 	}
 
-	$stubLibraryPath = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'apcupsd-test-lib-stub';
-
-	if (!is_dir($stubLibraryPath)) {
-		mkdir($stubLibraryPath, 0777, true);
-	}
-
-	file_put_contents($stubLibraryPath . '/database.php', "<?php\n");
-	file_put_contents($stubLibraryPath . '/functions.php', "<?php\n");
-
-	$GLOBALS['config']['library_path'] = $stubLibraryPath;
+	apcupsd_test_library();
 });
 
 beforeEach(function () {

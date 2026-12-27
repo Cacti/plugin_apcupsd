@@ -1,18 +1,8 @@
 # apcupsd
 
-This plugin is to be used to track UPS status from the `apcupsd` daemon, from
-the Network UPS Tools (NUT) `upsd` server, as well as from SNMP enabled UPS'.
-The `apcupsd` daemon is able to provide information on APC and other types of
-UPS' over various network typologies such as USB, Modbus, Ethernet, etc.  NUT
-provides the same for a very wide range of UPS vendors.  I have added basic
-SNMP support in order to provide direct access to certain models over the SNMP
-protocol thus removing the need for an `apcupsd` host to provide the monitoring
-details as well.
-
-Each `apcupsd` UPS is defined by a network address and port name.  Cacti asks
-the `apcupsd` daemon for its status over the apcupsd network protocol and stores
-it in the Cacti database for `apcupsd` enabled UPS'.  The data stored in the
-Cacti database can be used for Reporting, Graphing, and Alerting.
+UPS Monitor collects readings from apcupsd network information servers (NIS),
+Network UPS Tools (NUT) servers and supported SNMP agents. Cacti stores the
+latest sample for each UPS and uses its linked device for graphs and alerts.
 
 ## Versions and compatibility
 
@@ -20,7 +10,8 @@ This README describes the `develop` source branch.
 
 | Code | Plugin version | Minimum Cacti declared in `INFO` |
 | --- | --- | --- |
-| [Source branch](https://github.com/Cacti/plugin_apcupsd/blob/develop/INFO) | 2.0.2 | 1.2.29 |
+| [Source branch](https://github.com/Cacti/plugin_apcupsd/blob/develop/INFO) | 2.0.3 | 1.2.29 |
+| [Published v2.0.2](https://github.com/Cacti/plugin_apcupsd/releases/tag/v2.0.2) | 2.0.2 | 1.2.29 |
 | [Published v2.0.1](https://github.com/Cacti/plugin_apcupsd/releases/tag/v2.0.1) | 2.0.1 | 1.2.29 |
 | [Published v2.0](https://github.com/Cacti/plugin_apcupsd/releases/tag/v2.0) | 2.0 | 1.2.29 |
 | [Published v1.2](https://github.com/Cacti/plugin_apcupsd/releases/tag/v1.2) | 1.2 | 1.2.24 |
@@ -34,17 +25,19 @@ name `apcupsd` rather than `plugin_apcupsd`.
 
 See [CHANGELOG.md](https://github.com/Cacti/plugin_apcupsd/blob/develop/CHANGELOG.md) for the version history.
 
-## Purpose
+## Reading UPS status
 
-This plugin allows Cacti Administrators to easily track their Data Center
-UPS's that do not support SNMP protocol, but that are supported by the
-APCUPSD daemon or by NUT.
+A failed poll immediately removes the last good measurements from live totals.
+If the collector stops, readings expire after two polling intervals. The UPS
+remains visible. An on-battery response and a measured zero are both valid.
+The last successful sample remains in the database for diagnosis. Historical
+RRD data is unchanged.
+
+The poller logs attempted, successful, failed and stale counts, the oldest
+sample age in seconds and whether the collector skipped work. An interrupted
+graph check retries on the next poll. A completed check runs daily.
 
 ## Features
-
-* Track UPS status'
-
-* Log information to Cacti database
 
 * Three collector types: `apcupsd` (via the native apcupsd network protocol),
   SNMP, and NUT (via the native NUT network protocol)
@@ -138,10 +131,9 @@ $(document).off('click.cactiReturnTo', '.cactiReturnTo')
 
 ## Installation
 
-Install just like any other plugin, just throw it in the plugin directory, and
-Install and Enabled from the Plugin Management Interface.  Neither `apcupsd`,
-`apcaccess` nor NUT need to be installed on the Cacti poller: both are spoken
-to over the network by the plugin itself.
+Copy the plugin to `plugins/apcupsd` on the main server and each collector.
+Install and enable **UPS Monitor** in Plugin Management. The collector speaks
+NIS and NUT directly over TCP. Neither client tool is required.
 
 To monitor an `apcupsd` UPS, the `apcupsd` daemon on the UPS host must have its
 network information server enabled (`NETSERVER on`, the default, on port 3551
@@ -182,12 +174,14 @@ Graph Templates to the Device Template, but only syncing adds them to UPS
 devices that already exist, which the daily graph check below needs before it
 can create their graphs.
 
-The package carries its own `scripts/ss_upsd.php`, so its graphs work on Cacti
-1.2.29 and later without a Cacti upgrade.  Cacti releases after 1.2.32 ship the
-same script, and also fix the Power Status graph's `On Battery` legend, whose
-first letter RRDtool releases before 1.10 hide behind the legend's colour box.
-On Cacti 1.3 (develop), which ships its own copy of the script, untick
-`scripts/ss_upsd.php` in the Import Package preview to keep Cacti's copy.
+**Check the graph reader before importing.** The signed package contains an
+older `scripts/ss_upsd.php`. Until a refreshed package is available, use the
+reader for your Cacti branch on each collector. See
+[Cacti 1.2.x #10195](https://github.com/Cacti/cacti/pull/10195) or
+[develop #10194](https://github.com/Cacti/cacti/pull/10194). Deselect the
+bundled script in the import preview to keep the corrected reader. An older reader
+can continue graphing expired samples or select a disabled UPS. Verify a
+failed poll produces `U` for the affected data source.
 
 The dashboards read each reading's min, average and max from the RRD files of
 the UPS's Cacti Device, so the device needs its graphs.  They are created when
@@ -212,13 +206,41 @@ away, run the poller by hand with `--graphs`:
 php plugins/apcupsd/poller_apcupsd.php --graphs
 ```
 
+### Upgrading to 2.0.3
+
+1. Back up both UPS tables. Upgrade the main server and all collectors
+   together, then run a full sync. Keep their clocks synchronized. Main owns
+   device links and configuration. Reconnection replays newer samples only
+   for the same assignment and configuration. On Cacti 1.2.29, sync one
+   collector per invocation with `php cli/poller_replicate.php --poller=N`
+   (replace N with its ID). That version can reuse table metadata across
+   collectors in one process, especially during a mixed-schema upgrade.
+2. Review SNMP ports saved as 255. Older schemas could clip larger values.
+   Confirm the port with the device administrator and re-enter it if needed.
+   The supported range is 1 through 65535. Missing OIDs are retried before
+   being skipped. Discovery runs again after three poll intervals, a failure
+   or **Reset Detection**.
+3. Check for shared devices with the query below. Keep the intended historical
+   link and unlink the others before assigning separate devices. New copies
+   start disabled and unlinked. To transfer a UPS, unlink it, change the
+   collector assignment and link a device on that collector. Sync both
+   collectors. The next successful poll can also create a missing device
+   when the template is installed.
+
+```sql
+SELECT host_id, COUNT(*) AS linked_ups
+FROM apcupsd_ups
+WHERE host_id > 0
+GROUP BY host_id
+HAVING COUNT(*) > 1;
+```
+
 ### Locks and high availability
 
-Apcupsd keeps the work that must not run twice at once (the daily check for
-missing graphs, `--graphs` runs and the UPSes page's `Run Graph Automation`
-action, which all create graphs) in Cacti's process registry rather than in
-`GET_LOCK()` when the registry can hold a task for one process across every
-Cacti host and database node.  A named lock lives on one database server, so it
+The plugin serializes collection per poller, device linking on main and
+graph creation. It uses the Cacti process registry when it can enforce
+exclusive ownership across hosts. Older installations use named locks.
+A named lock lives on one database server, so it
 is neither shared by the nodes of a Galera cluster or a proxy that spreads
 connections over them, nor kept across a failover.
 
@@ -235,7 +257,7 @@ Apcupsd therefore keeps its named lock there, which is only safe when every
 Cacti connection goes to one database server.  No manual change to the
 `processes` table is needed or used.
 
-A registry holder renews its entry before each UPS it works on and releases it
+A collector renews its registry entry before publishing each sample and releases it
 when it finishes, also when the run ends in a fatal error.  An entry that is
 not renewed for 10 minutes, for example because its process was killed, is
 treated as abandoned and the next run takes the task over.  Each holder
@@ -311,16 +333,53 @@ becomes `OVERLOAD`), so the dashboards and fleet totals treat NUT and `apcupsd`
 UPS' the same way.  A Cacti device is created for each NUT UPS automatically,
 the same as for `apcupsd` UPS'.
 
-## Possible Bugs
+## Running the tests
 
-If you figure out this problem, see the Cacti forums!
+Use a disposable Cacti 1.2.x checkout with its locked dependencies installed.
+The plugin CI workflow pins the Cacti plugin harness in `tools_ref`. Its Pest 3
+and PHPUnit 11 run on PHP 8.2. The same tests run on Pest 4 and PHPUnit 12
+with PHP 8.3 or later. Keep test dependencies outside this plugin.
 
-## Future Changes
+From the Cacti root, set `CACTI_PEST_BIN` to the harness's Pest executable.
+Set `UPS_TESTS` to the plugin's tests directory **relative to the harness
+Composer root** so Pest discovers `tests/Pest.php`. For example, if the
+harness and Cacti checkouts are siblings named `harness` and `cacti`, run
 
-Currently the SNMP based collection is functional but only covering APC UPS'.  
-I will likely fix that in the next release.  Need some help from others.
+```sh
+export CACTI_PEST_BIN="$PWD/../harness/vendor/bin/pest"
+export UPS_TESTS=../cacti/plugins/apcupsd/tests
+"$CACTI_PEST_BIN" --test-directory="$UPS_TESTS" --configuration="$PWD/plugins/apcupsd/phpunit.xml"
+node plugins/apcupsd/tests/js/page_refresh.cjs
+node plugins/apcupsd/tests/js/site_filter.cjs
+```
 
-Measured real power (`ups.realpower`) is reported by many NUT UPS' but is not
+Add `--parallel --processes=3` for independent files or
+`--order-by=random --random-order-seed=314159` to reproduce an order.
+
+Run the database suite in a separate process. Set `CACTI_E2E_DB_HOST`,
+`CACTI_E2E_DB_PORT`, `CACTI_E2E_DB_NAME`, `CACTI_E2E_DB_USER` and
+`CACTI_E2E_DB_PASS` for a **disposable** MariaDB or MySQL instance with the plugin installed.
+Each case copies the installed schema into private temporary tables. Use a separate
+server for concurrent database runs because named locks are server-wide.
+
+```sh
+"$CACTI_PEST_BIN" --test-directory="$UPS_TESTS" --configuration="$PWD/plugins/apcupsd/tests/phpunit-database.xml"
+```
+
+The reconnect test normally uses two connections to the disposable server.
+For separate servers, install the same plugin on both. Set
+`UPS_COLLECTOR_DB_HOST`, `UPS_COLLECTOR_DB_PORT`, `UPS_COLLECTOR_DB_NAME`,
+`UPS_COLLECTOR_DB_USER` and `UPS_COLLECTOR_DB_PASS` for the second server.
+The test changes the collector connection state, replays offline samples
+and verifies graph ownership after a second sync. It uses test doubles for
+the UPS response, device API and graph creation.
+
+CI also runs the installed poller with `--graphs` and merges its Clover
+report with both Pest reports before checking changed lines.
+
+## Limitations
+
+The SNMP field map targets APC devices. Measured real power (`ups.realpower`) is reported by many NUT UPS' but is not
 stored yet; the plugin continues to estimate watts from the nominal power
 rating and the load.
 

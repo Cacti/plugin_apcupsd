@@ -4,7 +4,7 @@
 
 When generating code for this repository:
 
-1. **Version Compatibility**: This is a Cacti plugin (`apcupsd`, version 1.3.1) targeting Cacti 1.2.29+
+1. **Version Compatibility**: This is a Cacti plugin (`apcupsd`, version in `INFO`) targeting Cacti 1.2.29+
 2. **Context Files**: Prioritize patterns and standards defined in this file (`AGENTS.md`)
 3. **Codebase Patterns**: When context files don't provide specific guidance, scan the codebase for established patterns
 4. **Architectural Consistency**: Maintain plugin-based architecture extending Cacti core
@@ -14,12 +14,12 @@ When generating code for this repository:
 
 ### Core Technologies
 - **PHP**: Compatible with Cacti 1.2.x supported versions
-- **Platform**: Cacti Plugin Architecture (UPS monitoring via `apcupsd` daemon and/or SNMP)
+- **Platform**: Cacti Plugin Architecture (UPS monitoring via `apcupsd` daemon, NUT or SNMP)
 - **Database**: MySQL/MariaDB
 
 ### Key Dependencies
 - Cacti core framework (`api_plugin_*`, `db_*`, `cacti_snmp_*`)
-- `apcaccess` CLI tool (via `apcupsd` daemon) for non-SNMP UPS polling
+- Native PHP network clients in `includes/nis.php` and `includes/nut.php`
 - `templates/` graph/device template XML
 
 ## Project Structure
@@ -28,7 +28,7 @@ When generating code for this repository:
 apcupsd/               # Repository root (install to plugins/apcupsd/ in Cacti)
 ├── locales/           # Internationalization files
 ├── templates/         # Graph/device template XML
-├── includes/          # database.php (schema), functions.php (request/apcaccess helpers), helpers.php (page layout), field_maps.php (field/OID map)
+├── includes/          # collection.php (polling), readings.php (publication), devices.php (links), history.php (RRDs), database.php (schema)
 ├── poller_apcupsd.php # Background poller entry point (CLI)
 ├── upses.php          # UPS device administration UI
 ├── INFO               # Plugin metadata (name, version, compat)
@@ -79,10 +79,10 @@ db_fetch_row("SELECT * FROM apcupsd_ups WHERE id = $id");
 ```
 
 ### Shell/Collector Security
-Anything shelling out to `apcaccess` must pass hostnames/ports through `cacti_escapeshellarg()`; never build the command line via raw concatenation of device-supplied values.
+Use the native NIS and NUT clients for polling. Never interpolate device values into shell commands.
 
 ### SNMP Data Handling
-Suppress and defensively check SNMP calls for SNMP-based UPS collection, since not all UPS models expose the same MIB branches.
+Check SNMP return values and distinguish missing metrics from numeric zero.
 
 ### Input Validation
 Use `get_filter_request_var()` / `get_nfilter_request_var()` for request input; never read `$_GET`/`$_POST` directly.
@@ -143,8 +143,8 @@ api_plugin_register_realm('apcupsd', 'upses.php', __('Manage UPS\'s', 'apcupsd')
 ## Best Practices
 
 1. Guard all schema changes with `db_column_exists()`/`db_table_exists()`.
-2. Escape all shell arguments passed to `apcaccess`.
-3. Treat SNMP-based collection defensively (suppress + `is_array()` checks).
+2. Keep NIS and NUT network parsing in the native clients.
+3. Test unavailable OIDs, malformed values and numeric zero separately.
 4. Wrap all user-facing strings with `__('text', 'apcupsd')`.
 
 ## Common Pitfalls to Avoid
@@ -165,7 +165,7 @@ Document all changes in `CHANGELOG.md`; use descriptive commit messages referenc
 
 ## CI & Dependency Baselines
 
-- Do not commit a `composer.json` or `composer.lock` in this plugin's own repo root — the shared CI workflow installs Pest/dev dependencies into Cacti's own Composer-managed vendor tree (checked out alongside the plugin). Use Cacti's `composer.json`, not a plugin-local one.
+- Keep Composer files out of the plugin root. Use the locked Cacti plugin harness and run both Pest configurations as described in `README.md`.
 - Do not add a plugin-local `.phpstan.neon`/`phpstan.neon` or `.php-cs-fixer.php`/`.php-cs-fixer.dist.php` — lint/static-analysis steps run against Cacti's own config from the Cacti core checkout, targeting this plugin's directory. Use the Cacti version, not a plugin-local config.
 - Prefer Cacti's `cacti_count()`/`cacti_sizeof()` wrappers over the raw `count()`/`sizeof()` builtins in new or edited code.
 

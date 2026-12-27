@@ -14,6 +14,10 @@ describe('prepared statement consistency in apcupsd', function () {
 		// unlike the user-facing query code in the other target files.
 		$targetFiles = array(
 		'includes/field_maps.php',
+		'includes/collection.php',
+		'includes/devices.php',
+		'includes/readings.php',
+		'includes/history.php',
 		'poller_apcupsd.php',
 		'upses.php',
 		'apcupsd.php',

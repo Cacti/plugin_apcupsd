@@ -651,7 +651,9 @@ function apcupsd_create_missing_graphs(int $host_id): array {
 		ORDER BY gt.name',
 		[$host_id, $host_id]);
 
-	if (!cacti_sizeof($graph_templates)) {
+	if (!is_array($graph_templates)) {
+		$result['lost'] = true;
+
 		return $result;
 	}
 
@@ -719,12 +721,12 @@ function apcupsd_create_missing_graphs(int $host_id): array {
  *
  * @param int $poller_id The data collector whose UPSes are checked.
  *
- * @return array{devices: int, created: int, skipped: int, details: string[]}
+ * @return array{complete: bool, devices: int, created: int, skipped: int, details: string[]}
  *                                                                            Totals for the run, with a message for each graph created or
  *                                                                            template skipped.
  */
 function apcupsd_check_ups_graphs(int $poller_id): array {
-	$totals = ['devices' => 0, 'created' => 0, 'skipped' => 0, 'details' => []];
+	$totals = ['devices' => 0, 'created' => 0, 'skipped' => 0, 'details' => [], 'complete' => true];
 
 	$host_ids = db_fetch_assoc_prepared("SELECT DISTINCT h.id
 		FROM apcupsd_ups AS ups
@@ -735,12 +737,15 @@ function apcupsd_check_ups_graphs(int $poller_id): array {
 		ORDER BY h.id",
 		[$poller_id]);
 
-	if (!cacti_sizeof($host_ids)) {
+	if (!is_array($host_ids)) {
+		$totals['complete'] = false;
 		return $totals;
 	}
 
 	foreach ($host_ids as $row) {
 		if (!apcupsd_graph_lock_renew()) {
+			$totals['complete'] = false;
+
 			break;
 		}
 
@@ -752,6 +757,8 @@ function apcupsd_check_ups_graphs(int $poller_id): array {
 		$totals['details'] = array_merge($totals['details'], $result['details']);
 
 		if ($result['lost']) {
+			$totals['complete'] = false;
+
 			break;
 		}
 	}
@@ -780,7 +787,7 @@ function apcupsd_check_ups_graphs(int $poller_id): array {
  * @param int  $poller_id The data collector whose UPSes are checked.
  * @param bool $forced    True for --graphs, which ignores the daily schedule.
  *
- * @return array{devices: int, created: int, skipped: int, details: string[]}|null
+ * @return array{complete: bool, devices: int, created: int, skipped: int, details: string[]}|null
  *                                                                                 The run's totals and messages, or null when the check did not run.
  */
 function apcupsd_run_graph_check(int $poller_id, bool $forced): ?array {
@@ -812,9 +819,16 @@ function apcupsd_run_graph_check(int $poller_id, bool $forced): ?array {
 				return null;
 			}
 
-			set_config_option($option, time());
+			$pass = apcupsd_check_ups_graphs($poller_id);
 
-			return apcupsd_check_ups_graphs($poller_id);
+			// An interrupted pass retries on the next poll, never in a tight loop.
+			$pass['complete'] = $pass['complete'] && apcupsd_graph_lock_renew();
+
+			if ($pass['complete']) {
+				set_config_option($option, time());
+			}
+
+			return $pass;
 		} finally {
 			apcupsd_graph_unlock();
 		}

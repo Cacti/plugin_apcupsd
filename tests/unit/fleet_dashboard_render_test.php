@@ -48,7 +48,7 @@ require_once __DIR__ . '/../../includes/dashboard.php';
 
 describe('Fleet Dashboard page', function () {
 	beforeEach(function () {
-		$root = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'apcupsd-fleet-render';
+		$root = apcupsd_test_directory();
 
 		foreach (['lib', 'include/js', 'plugins/apcupsd/js'] as $dir) {
 			if (!is_dir($root . '/' . $dir)) {

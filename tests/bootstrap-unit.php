@@ -128,10 +128,10 @@ if (!function_exists('db_execute')) {
 }
 
 if (!function_exists('db_execute_prepared')) {
-	function db_execute_prepared($sql, $params = array()) {
+	function db_execute_prepared($sql, $params = array(), $log = true, $db_conn = false, $execute_name = 'Exec', $default_value = true, $return_func = 'no_return_function', $return_params = array(), $redact = false) {
 		$GLOBALS['__test_db_calls'][] = array('fn' => 'db_execute_prepared', 'sql' => $sql, 'params' => $params);
 
-		return true;
+		return apcupsd_test_db_result('db_execute_prepared', $sql, $params, true);
 	}
 }
 
@@ -142,7 +142,7 @@ if (!function_exists('db_fetch_assoc')) {
 }
 
 if (!function_exists('db_fetch_assoc_prepared')) {
-	function db_fetch_assoc_prepared($sql, $params = array()) {
+	function db_fetch_assoc_prepared($sql, $params = array(), $log = true, $db_conn = false) {
 		return apcupsd_test_db_result('db_fetch_assoc_prepared', $sql, $params, array());
 	}
 }
@@ -154,7 +154,7 @@ if (!function_exists('db_fetch_row')) {
 }
 
 if (!function_exists('db_fetch_row_prepared')) {
-	function db_fetch_row_prepared($sql, $params = array()) {
+	function db_fetch_row_prepared($sql, $params = array(), $log = true, $db_conn = false) {
 		return apcupsd_test_db_result('db_fetch_row_prepared', $sql, $params, array());
 	}
 }
@@ -166,7 +166,7 @@ if (!function_exists('db_fetch_cell')) {
 }
 
 if (!function_exists('db_fetch_cell_prepared')) {
-	function db_fetch_cell_prepared($sql, $params = array()) {
+	function db_fetch_cell_prepared($sql, $params = array(), $col_name = '', $log = true, $db_conn = false) {
 		return apcupsd_test_db_result('db_fetch_cell_prepared', $sql, $params, '');
 	}
 }
@@ -197,8 +197,16 @@ if (!function_exists('api_plugin_db_table_create')) {
 	}
 }
 
+if (!function_exists('db_table_create')) {
+	function db_table_create($table, $data, $log = true, $db_conn = false) {
+		$GLOBALS['__test_db_calls'][] = ['fn' => 'db_table_create', 'table' => $table, 'data' => $data, 'sql' => $table];
+
+		return true;
+	}
+}
+
 if (!function_exists('db_update_table')) {
-	function db_update_table($table, $data) {
+	function db_update_table($table, $data, $removecolumns = false, $log = true, $db_conn = false) {
 		$GLOBALS['__test_db_calls'][] = array('fn' => 'db_update_table', 'table' => $table, 'data' => $data, 'sql' => $table);
 
 		return $GLOBALS['__test_db_update_table_result'] ?? true;
@@ -206,7 +214,7 @@ if (!function_exists('db_update_table')) {
 }
 
 if (!function_exists('db_table_exists')) {
-	function db_table_exists($table) {
+	function db_table_exists($table, $log = true, $db_conn = false) {
 		return $GLOBALS['__test_table_exists'][$table] ?? false;
 	}
 }
@@ -262,16 +270,6 @@ if (!function_exists('isset_request_var')) {
 		return isset($GLOBALS['__test_request'][$name]);
 	}
 }
-
-/*
- * replicate_out_table() is intentionally NOT stubbed here:
- * apcupsd_replicate_out() require_once()s Cacti core's real lib/poller.php
- * at call time, which unconditionally declares its own
- * replicate_out_table() AND exec_background() (no function_exists() guard
- * on either), so both apcupsd_replicate_out() and apcupsd_poller_bottom()
- * are left uncovered by unit tests rather than exercised against stubs
- * that can never actually load without a fatal redeclare.
- */
 
 if (!function_exists('read_config_option')) {
 	function read_config_option($name, $force = false) {
@@ -394,6 +392,11 @@ if (!function_exists('read_user_setting')) {
 
 if (!function_exists('raise_message')) {
 	function raise_message($id, $text = '', $level = 0) {
+		$GLOBALS['__test_messages'][] = $id;
+
+		if ($level === MESSAGE_LEVEL_ERROR) {
+			$GLOBALS['__test_error'] = true;
+		}
 	}
 }
 
@@ -439,13 +442,15 @@ if (!function_exists('form_input_validate')) {
 
 if (!function_exists('is_error_message')) {
 	function is_error_message() {
-		return false;
+		return $GLOBALS['__test_error'] ?? false;
 	}
 }
 
 if (!function_exists('sql_save')) {
 	function sql_save($array, $table, $key = 'id') {
-		return isset($array['id']) ? $array['id'] : 1;
+		$GLOBALS['__test_saved'][] = $array;
+
+		return $GLOBALS['__test_save_result'] ?? ($array['id'] ?: 1);
 	}
 }
 
@@ -475,4 +480,37 @@ if (!defined('FILTER_VALIDATE_IS_NUMERIC_LIST')) {
 
 if (!defined('MESSAGE_LEVEL_ERROR')) {
 	define('MESSAGE_LEVEL_ERROR', 1);
+}
+
+
+/**
+ * Create a private suite scratch directory and remove it even on fatal exit.
+ *
+ * @return string Absolute path.
+ */
+function apcupsd_test_directory(): string {
+	$path = sys_get_temp_dir() . '/apcupsd-' . bin2hex(random_bytes(10));
+	mkdir($path, 0700);
+	register_shutdown_function(static function () use ($path) {
+		if (is_dir($path)) {
+			apcupsd_rmtree($path);
+		}
+	});
+
+	return $path;
+}
+
+/**
+ * Keep core includes from redeclaring the existing test doubles.
+ *
+ * @return void
+ */
+function apcupsd_test_library(): void {
+	$path = apcupsd_test_directory();
+
+	foreach (['database', 'functions'] as $name) {
+		touch($path . '/' . $name . '.php');
+	}
+
+	$GLOBALS['config']['library_path'] = $path;
 }

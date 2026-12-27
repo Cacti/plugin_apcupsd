@@ -49,9 +49,9 @@ function apcupsd_ups_table_data(): array {
 	$data['columns'][] = ['name' => 'snmp_priv_passphrase', 'type' => 'varchar(200)', 'NULL' => false, 'default' => ''];
 	$data['columns'][] = ['name' => 'snmp_context',         'type' => 'varchar(64)',  'NULL' => false, 'default' => ''];
 	$data['columns'][] = ['name' => 'snmp_engine_id',       'type' => 'varchar(64)',  'NULL' => false, 'default' => ''];
-	$data['columns'][] = ['name' => 'snmp_port',            'type' => 'tinyint(3)',   'unsigned' => true, 'NULL' => false, 'default' => 161];
+	$data['columns'][] = ['name' => 'snmp_port',            'type' => 'smallint(5)',   'unsigned' => true, 'NULL' => false, 'default' => 161];
 	$data['columns'][] = ['name' => 'snmp_timeout',         'type' => 'int(10)',      'unsigned' => true, 'NULL' => false, 'default' => 2000];
-	$data['columns'][] = ['name' => 'snmp_skipped',         'type' => 'varchar(255)', 'NULL' => false, 'default' => ''];
+	$data['columns'][] = ['name' => 'snmp_skipped',         'type' => 'varchar(512)', 'NULL' => false, 'default' => ''];
 	$data['columns'][] = ['name' => 'status',               'type' => 'int(10)',      'unsigned' => true, 'NULL' => false, 'default' => 0];
 	$data['columns'][] = ['name' => 'hostname',             'type' => 'varchar(64)',  'NULL' => false, 'default' => ''];
 	$data['columns'][] = ['name' => 'port',                 'type' => 'int(10)',      'unsigned' => true, 'NULL' => false, 'default' => 3551];
@@ -65,6 +65,9 @@ function apcupsd_ups_table_data(): array {
 	$data['columns'][] = ['name' => 'timeout',              'type' => 'int(10)',      'unsigned' => true, 'NULL' => false, 'default' => 5];
 	$data['columns'][] = ['name' => 'enabled',              'type' => 'char(2)',      'NULL' => true, 'default' => 'on'];
 	$data['columns'][] = ['name' => 'error_message',        'type' => 'varchar(255)', 'NULL' => true, 'default' => ''];
+	$data['columns'][] = ['name' => 'config_revision',      'type' => 'char(32)',     'NULL' => false, 'default' => ''];
+	$data['columns'][] = ['name' => 'last_attempt',         'type' => 'bigint(20)',   'unsigned' => true, 'NULL' => false, 'default' => 0];
+	$data['columns'][] = ['name' => 'snmp_checked',         'type' => 'int(10)',      'unsigned' => true, 'NULL' => false, 'default' => 0];
 	$data['columns'][] = ['name' => 'last_updated',         'type' => 'timestamp',    'NULL' => false, 'default' => 'CURRENT_TIMESTAMP'];
 	$data['primary']   = ['id'];
 	$data['type']      = 'InnoDB';
@@ -155,6 +158,24 @@ function apcupsd_ups_stats_table_data(): array {
 }
 
 /**
+ * Create or update a collector table on its own connection. Cacti 1.2.29
+ * needs a scalar primary key on creation and an array on reconciliation.
+ *
+ * @param string $table Plugin table name.
+ * @param array $definition Column and index definitions.
+ * @param PDO $remote Collector connection.
+ *
+ * @return bool Whether the remote schema is ready.
+ */
+function apcupsd_remote_table(string $table, array $definition, PDO $remote): bool {
+	if (!db_table_exists($table, true, $remote)) {
+		return db_table_create($table, apcupsd_table_data_for_create($definition), true, $remote);
+	}
+
+	return db_update_table($table, $definition, false, true, $remote);
+}
+
+/**
  * Returns a copy of a table definition with an array-valued 'primary'
  * flattened to the scalar column list api_plugin_db_table_create() expects.
  * Down to the plugin's minimum Cacti compat (1.2.29) that API interpolates
@@ -235,6 +256,24 @@ function apcupsd_upgrade_tables(): bool {
 			}
 		} else {
 			api_plugin_db_table_create('apcupsd', $table, apcupsd_table_data_for_create($table_data));
+		}
+	}
+
+	// Some older core versions report success even when a column change did not take.
+	if ($success && db_table_exists('apcupsd_ups')) {
+		$columns = db_fetch_cell_prepared("SELECT COUNT(*) FROM information_schema.COLUMNS
+			WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?
+			AND ((COLUMN_NAME = 'snmp_port' AND DATA_TYPE = 'smallint' AND COLUMN_TYPE LIKE '%unsigned%')
+				OR (COLUMN_NAME = 'snmp_skipped' AND CHARACTER_MAXIMUM_LENGTH >= 512)
+				OR COLUMN_NAME IN ('last_attempt', 'config_revision', 'snmp_checked'))", ['apcupsd_ups']);
+
+		if ((int) $columns !== 5 || !db_execute_prepared("UPDATE apcupsd_ups
+			SET config_revision = REPLACE(UUID(), '-', '') WHERE config_revision = ?", [''])) {
+			return false;
+		}
+
+		if (db_fetch_cell_prepared('SELECT COUNT(*) FROM apcupsd_ups WHERE type_id = ? AND snmp_port = ?', [2, 255])) {
+			cacti_log('WARNING: Review UPS SNMP port 255. An older version may have clipped a larger port.', false, 'APCUPSD');
 		}
 	}
 

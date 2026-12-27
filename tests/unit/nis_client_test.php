@@ -15,6 +15,7 @@
  * empty record.
  */
 
+require_once __DIR__ . '/../support/transport.php';
 require_once __DIR__ . '/../../includes/nis.php';
 
 /**
@@ -31,94 +32,6 @@ function apcupsd_test_nis_reply(array $records, bool $end = true): string {
 	}
 
 	return $out . ($end ? pack('n', 0) : '');
-}
-
-/**
- * A stream whose reads return exactly the pieces it was fed, one piece per read,
- * so a test decides where a reply is split. Stream sockets do not keep write
- * boundaries (a whole reply can come back from one fread()), which makes a
- * socket pair unable to prove that short reads are accumulated.
- *
- * A piece of '' is a read that finds nothing to read yet; the stream only reports
- * end of file once every piece has been handed out.
- */
-class ApcupsdTestChunkedStream {
-	public $context;
-
-	/** @var array<int, string> The pieces still to hand out, in order. */
-	public static $pieces = [];
-
-	/** @var array<int, string> What the client wrote, one entry per write. */
-	public static $written = [];
-
-	/** @var int How many non-empty pieces have been read. */
-	public static $reads = 0;
-
-	/** @var int The next piece to hand out. */
-	private static $next = 0;
-
-	/**
-	 * Load the pieces and reset the counters.
-	 *
-	 * @param array<int, string> $pieces The pieces to hand out, in order.
-	 *
-	 * @return void
-	 */
-	public static function feed(array $pieces): void {
-		if (!in_array('apcupsdchunks', stream_get_wrappers(), true)) {
-			stream_wrapper_register('apcupsdchunks', self::class);
-		}
-
-		self::$pieces  = array_values($pieces);
-		self::$written = [];
-		self::$reads   = 0;
-		self::$next    = 0;
-	}
-
-	/**
-	 * Open the stream the client reads from.
-	 *
-	 * @return resource
-	 */
-	public static function open() {
-		return fopen('apcupsdchunks://reply', 'r+');
-	}
-
-	public function stream_open($path, $mode, $options, &$opened_path) {
-		return true;
-	}
-
-	public function stream_read($count) {
-		if (self::$next >= count(self::$pieces)) {
-			return '';
-		}
-
-		$piece = self::$pieces[self::$next++];
-
-		if ($piece !== '') {
-			self::$reads++;
-		}
-
-		return $piece;
-	}
-
-	public function stream_write($data) {
-		self::$written[] = $data;
-
-		return strlen($data);
-	}
-
-	public function stream_eof() {
-		return self::$next >= count(self::$pieces);
-	}
-
-	public function stream_set_option($option, $arg1, $arg2) {
-		return true;
-	}
-
-	public function stream_stat() {
-		return [];
-	}
 }
 
 describe('apcupsd unit stripping', function () {
@@ -347,13 +260,13 @@ describe('apcupsd socket layer', function () {
 
 		fclose($listener);
 
-		$result = apcupsd_nis_query('127.0.0.1', $port, 1);
+		$result = apcupsd_test_transport_failure(fn () => apcupsd_nis_query('127.0.0.1', $port, 1));
 
 		expect($result['error'])->toStartWith('Unable to connect to apcupsd at 127.0.0.1:' . $port . ': ');
 	});
 
 	it('brackets IPv6 literals in the connection target', function () {
-		expect(apcupsd_nis_query('::1', 1, 1)['error'])->toContain('[::1]:1');
+		expect(apcupsd_test_transport_failure(fn () => apcupsd_nis_query('::1', 1, 1))['error'])->toContain('[::1]:1');
 	});
 
 	it('uses the standard port and the default timeout for blank settings', function () {

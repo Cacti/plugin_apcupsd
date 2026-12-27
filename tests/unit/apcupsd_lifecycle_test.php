@@ -21,20 +21,12 @@ beforeAll(function () {
 	// apcupsd_check_upgrade() can run while base_path is sandboxed for the prune.
 	require_once dirname(__DIR__, 2) . '/includes/database.php';
 
-	$stubLibraryPath = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'apcupsd-test-lib-stub';
-
-	if (!is_dir($stubLibraryPath)) {
-		mkdir($stubLibraryPath, 0777, true);
-	}
-
-	file_put_contents($stubLibraryPath . '/database.php', "<?php\n");
-	file_put_contents($stubLibraryPath . '/functions.php', "<?php\n");
-
-	$GLOBALS['config']['library_path'] = $stubLibraryPath;
+	apcupsd_test_library();
 });
 
 beforeEach(function () {
 	apcupsd_test_reset_db_mocks();
+	apcupsd_test_mock_db('db_fetch_cell_prepared', 'information_schema.COLUMNS', 5);
 	$GLOBALS['__test_db_calls']           = array();
 	$GLOBALS['__test_enabled_hooks_calls'] = array();
 	$GLOBALS['__test_table_exists']        = array();
@@ -45,7 +37,7 @@ beforeEach(function () {
 	// upgrade-path test runs apcupsd_prune_files() against a throwaway
 	// tree, never the real checkout.
 	$GLOBALS['__apcupsd_base_restore'] = $GLOBALS['config']['base_path'];
-	$base = sys_get_temp_dir() . '/apcupsd-test-' . uniqid();
+	$base = apcupsd_test_directory();
 	mkdir($base . '/plugins/apcupsd/includes', 0777, true);
 	file_put_contents($base . '/plugins/apcupsd/INFO', "[info]\nversion = 9.9.9\nname = apcupsd\nlongname = APC UPS Daemon\nauthor = x\nhomepage = x\n");
 	file_put_contents($base . '/plugins/apcupsd/includes/database.php', "<?php\n");
@@ -152,4 +144,17 @@ it('does nothing when the stored version already matches the plugin version', fu
 
 	expect($GLOBALS['__test_db_calls'])->toBeEmpty();
 	expect($GLOBALS['__test_enabled_hooks_calls'])->toBeEmpty();
+});
+
+it('requires the widened port and complete observation schema', function () {
+	$GLOBALS['__test_table_exists'] = ['apcupsd_ups' => true];
+	apcupsd_test_mock_db('db_fetch_cell_prepared', 'information_schema.COLUMNS', 4);
+	expect(apcupsd_upgrade_tables())->toBeFalse();
+});
+
+it('flags possible port clipping without guessing the old port', function () {
+	$GLOBALS['__test_table_exists'] = ['apcupsd_ups' => true];
+	apcupsd_test_mock_db('db_fetch_cell_prepared', 'snmp_port = ?', 1);
+	expect(apcupsd_upgrade_tables())->toBeTrue()
+		->and(implode(' ', $GLOBALS['__test_cacti_log']))->toContain('port 255');
 });

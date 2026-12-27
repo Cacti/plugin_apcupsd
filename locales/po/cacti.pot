@@ -18,6 +18,22 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
 
+#: includes/collection.php
+msgid "SNMP uptime unavailable"
+msgstr ""
+
+#: includes/collection.php
+msgid "No UPS measurements returned by SNMP"
+msgstr ""
+
+#: includes/collection.php
+msgid "No UPS measurements returned"
+msgstr ""
+
+#: includes/collection.php
+msgid "Unable to store UPS measurements"
+msgstr ""
+
 #: includes/dashboard.php upses.php
 msgid "Line Voltage"
 msgstr ""
@@ -144,6 +160,10 @@ msgstr ""
 
 #: includes/dashboard.php
 msgid "SNMP"
+msgstr ""
+
+#: includes/dashboard.php upses.php
+msgid "Unavailable"
 msgstr ""
 
 #: includes/dashboard.php upses.php
@@ -451,6 +471,14 @@ msgstr ""
 
 #: includes/dashboard.php
 msgid "Fleet Total"
+msgstr ""
+
+#: includes/devices.php
+msgid "Select a Cacti Device on the same data collector as the UPS."
+msgstr ""
+
+#: includes/devices.php
+msgid "A Cacti Device can only be linked to one UPS."
 msgstr ""
 
 #: includes/field_maps.php
@@ -838,10 +866,6 @@ msgstr ""
 msgid "Unable to connect to the NUT server %s: %s"
 msgstr ""
 
-#: poller_apcupsd.php
-msgid "The NUT server did not return any variables for this UPS."
-msgstr ""
-
 #: setup.php
 msgid "Manage UPS's"
 msgstr ""
@@ -1064,6 +1088,10 @@ msgstr ""
 
 #: upses.php
 msgid "The hostname where the snmp agent is located."
+msgstr ""
+
+#: upses.php
+msgid "Enter an SNMP port from 1 to 65535."
 msgstr ""
 
 #: upses.php
