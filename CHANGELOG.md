@@ -7,6 +7,8 @@
 
 --- 2.0.3 ---
 
+* tests: Cover offline collection, repeated sync, graph ownership and reassignment with an optional second database server.
+
 * issue: Publish UPS measurements atomically and exclude failed or expired attempts from live readings.
 * issue: Validate the full SNMP port range and retry missing fields after recovery.
 * issue: Preserve remote samples during sync, provision devices on main and leave duplicate UPSes disabled and unlinked.

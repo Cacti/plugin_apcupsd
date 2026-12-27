@@ -344,3 +344,74 @@ it('rejects a stale host link when the assignment changes during synchronization
 	expect(apcupsd_sync_definitions([$this->ups], $remote))->toBeFalse()
 		->and((int) $remote->query('SELECT host_id FROM apcupsd_ups')->fetchColumn())->toBe(77);
 });
+
+it('preserves one device and graph through offline collection, reconnect and reassignment', function () {
+	global $config, $database_sessions, $local_db_cnn_id, $remote_db_cnn_id;
+
+	$main = $this->db;
+	$collector = apcupsd_test_session(true);
+	$main->exec("UPDATE apcupsd_ups SET type_id=1, poller_id=2, config_revision='original'");
+	$main->prepare('INSERT INTO host_template VALUES (8, ?)')->execute([APCUPSD_HOST_TEMPLATE_HASH]);
+
+	foreach ([$main, $collector] as $session) {
+		$session->exec('CREATE TEMPORARY TABLE graph_templates (id INT PRIMARY KEY, name VARCHAR(40))');
+		$session->exec('CREATE TEMPORARY TABLE host_graph (host_id INT, graph_template_id INT)');
+		$session->exec('CREATE TEMPORARY TABLE graph_local (id INT AUTO_INCREMENT PRIMARY KEY, graph_template_id INT, host_id INT)');
+	}
+
+	$sync = static function () use ($main, $collector): bool {
+		$definitions = $main->query('SELECT * FROM apcupsd_ups WHERE poller_id=2')->fetchAll(PDO::FETCH_ASSOC);
+
+		return apcupsd_sync_definitions($definitions, $collector);
+	};
+
+	expect($sync())->toBeTrue();
+	$local_db_cnn_id = $collector;
+	$remote_db_cnn_id = $main;
+	$database_sessions['test:3306:fixture'] = $collector;
+	$config['poller_id'] = 2;
+	$config['connection'] = 'online';
+	$GLOBALS['reply'] = ['vars' => ['STATUS' => 'ONLINE', 'LOADPCT' => 42], 'error' => '', 'version' => 'fixture'];
+
+	try {
+		expect(apcupsd_poll_cycle(2)['succeeded'])->toBe(1)
+			->and((int) $collector->query('SELECT host_id FROM apcupsd_ups')->fetchColumn())->toBe(77)
+			->and((int) $main->query('SELECT host_id FROM apcupsd_ups')->fetchColumn())->toBe(77);
+
+		$main->exec('INSERT INTO host (id, poller_id, availability_method) VALUES (77, 2, 3)');
+		$main->exec("INSERT INTO graph_templates VALUES (5, 'UPS load')");
+		$main->exec('INSERT INTO host_graph VALUES (77, 5)');
+		expect(apcupsd_run_graph_check(2, true))->toMatchArray(['complete' => true, 'created' => 1]);
+
+		$config['connection'] = 'offline';
+		$GLOBALS['reply']['vars']['LOADPCT'] = 87;
+		expect(apcupsd_poll_cycle(2)['succeeded'])->toBe(1)
+			->and(apcupsd_run_graph_check(2, true))->toBeNull()
+			->and((int) $main->query('SELECT ups_load_percent FROM apcupsd_ups_stats')->fetchColumn())->toBe(42)
+			->and((int) $collector->query('SELECT ups_load_percent FROM apcupsd_ups_stats')->fetchColumn())->toBe(87);
+
+		$config['connection'] = 'online';
+		db_switch_remote_to_main();
+		expect($sync())->toBeTrue()->and($sync())->toBeTrue();
+		db_switch_main_to_local();
+		expect((int) $main->query('SELECT ups_load_percent FROM apcupsd_ups_stats')->fetchColumn())->toBe(87)
+			->and(apcupsd_run_graph_check(2, true))->toMatchArray(['complete' => true, 'created' => 0])
+			->and((int) $main->query('SELECT COUNT(*) FROM graph_local WHERE graph_template_id=5 AND host_id=77')->fetchColumn())->toBe(1)
+			->and((int) $collector->query('SELECT COUNT(*) FROM graph_local')->fetchColumn())->toBe(0)
+			->and($GLOBALS['device_calls'])->toHaveCount(1)
+			->and(db_current_connection(false))->toBe($collector);
+
+		$late = $collector->query('SELECT * FROM apcupsd_ups')->fetch(PDO::FETCH_ASSOC);
+		$main->exec("UPDATE apcupsd_ups SET poller_id=3, host_id=0, config_revision='moved'");
+		db_switch_remote_to_main();
+		expect($sync())->toBeTrue()
+			->and(apcupsd_publish($late, apcupsd_collect($late)))->toBeFalse();
+		db_switch_main_to_local();
+		expect(apcupsd_poll_cycle(2)['attempted'])->toBe(0)
+			->and($collector->query('SELECT ups_id FROM apcupsd_ups_stats')->fetchColumn())->toBeFalse();
+	} finally {
+		$database_sessions['test:3306:fixture'] = $main;
+		$config['poller_id'] = 1;
+		unset($config['connection'], $GLOBALS['local_db_cnn_id'], $GLOBALS['remote_db_cnn_id']);
+	}
+});

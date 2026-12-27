@@ -364,6 +364,14 @@ server for concurrent database runs because named locks are server-wide.
 "$CACTI_PEST_BIN" --test-directory="$UPS_TESTS" --configuration="$PWD/plugins/apcupsd/tests/phpunit-database.xml"
 ```
 
+The reconnect test normally uses two connections to the disposable server.
+For separate servers, install the same plugin on both. Set
+`UPS_COLLECTOR_DB_HOST`, `UPS_COLLECTOR_DB_PORT`, `UPS_COLLECTOR_DB_NAME`,
+`UPS_COLLECTOR_DB_USER` and `UPS_COLLECTOR_DB_PASS` for the second server.
+The test changes the collector connection state, replays offline samples
+and verifies graph ownership after a second sync. It uses test doubles for
+the UPS response, device API and graph creation.
+
 CI also runs the installed poller with `--graphs` and merges its Clover
 report with both Pest reports before checking changed lines.
 
