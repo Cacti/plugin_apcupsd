@@ -5,6 +5,14 @@
 * issue#107: Check the five-row fallback without Intropage even when Pest runs the panel tests in random order
 * issue: The UPS Dashboard opened from the Fleet Dashboard no longer goes back to the Fleet Dashboard when the Fleet Dashboard's Refresh interval passes. The dashboards now set Cacti's page refresh variables from their ready function instead of storing the refresh in the session with `set_page_refresh()`. The cards' RRD reads closed the session before Cacti could clear that refresh, so it was applied to the next page. A refresh left in the session by an earlier release is cleared when a dashboard is next opened.
 
+--- 2.0.3 ---
+
+* issue: Publish UPS measurements atomically and exclude failed or expired attempts from live readings.
+* issue: Validate the full SNMP port range and retry missing fields after recovery.
+* issue: Preserve remote samples during sync, provision devices on main and leave duplicate UPSes disabled and unlinked.
+* issue: Retry interrupted graph checks on the next cycle and serialize collection per poller.
+* tests: Exercise collection and replication with the PHP 8.2 Pest harness and disposable database sessions. Share stream fixtures and document the upgrade and verification steps.
+
 --- 2.0.2 ---
 
 * security#100: Require TLS 1.2 or 1.3 for encrypted connections to a NUT server; a server that only offers TLS 1.0 or 1.1 is refused

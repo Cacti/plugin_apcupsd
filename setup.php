@@ -411,37 +411,27 @@ function apcupsd_config_settings(): void {
 }
 
 /**
- * Hook implementation for Cacti's 'replicate_out' filter. Replicates this
- * plugin's apcupsd_ups and apcupsd_ups_stats table contents out to a
- * remote poller in a distributed Cacti setup. Called by Cacti core via
- * api_plugin_hook('replicate_out', ...) during remote poller data
- * replication.
+ * Replicate only this poller's definitions. Reconcile the remote schema
+ * in place before taking any data locks, since DDL commits implicitly.
  *
- * @param array $data The replication context, including 'rcnn_id' (the
- *                    remote connection id) and 'remote_poller_id'.
+ * @param array $data Cacti remote connection and collector ID.
  *
- * @return array The unmodified $data array (this hook does not modify
- *               its payload).
- *
- * @global array $config Cacti global configuration array; used to load
- *                        lib/poller.php.
+ * @return array The unchanged hook payload.
  */
 function apcupsd_replicate_out($data): array {
-	global $config;
+	require_once __DIR__ . '/includes/database.php';
+	require_once __DIR__ . '/includes/readings.php';
 
-	include_once($config['base_path'] . '/lib/poller.php');
+	$remote = $data['rcnn_id'];
+	$poller = (int) $data['remote_poller_id'];
+	$definitions = db_fetch_assoc_prepared('SELECT * FROM apcupsd_ups WHERE poller_id = ? ORDER BY id', [$poller]);
 
-	$upsdata = db_fetch_assoc_prepared('SELECT *
-		FROM apcupsd_ups',
-		[]);
-
-	replicate_out_table($data['rcnn_id'], $upsdata, 'apcupsd_ups', $data['remote_poller_id']);
-
-	$upsdata = db_fetch_assoc_prepared('SELECT *
-		FROM apcupsd_ups_stats',
-		[]);
-
-	replicate_out_table($data['rcnn_id'], $upsdata, 'apcupsd_ups_stats', $data['remote_poller_id']);
+	if (!is_array($definitions) || !$remote instanceof PDO || $poller <= 1
+		|| !apcupsd_remote_table('apcupsd_ups', apcupsd_ups_table_data(), $remote)
+		|| !apcupsd_remote_table('apcupsd_ups_stats', apcupsd_ups_stats_table_data(), $remote)
+		|| !apcupsd_sync_definitions($definitions, $remote)) {
+		cacti_log('WARNING: Cannot synchronize UPS definitions for collector ' . $poller, false, 'APCUPSD');
+	}
 
 	return $data;
 }

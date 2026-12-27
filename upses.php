@@ -36,6 +36,7 @@ require_once($config['base_path'] . '/lib/template.php');
 require_once($config['base_path'] . '/lib/utility.php');
 require_once($config['base_path'] . '/lib/rrd.php');
 require_once(__DIR__ . '/includes/functions.php');
+require_once(__DIR__ . '/includes/devices.php');
 require_once(__DIR__ . '/includes/nut.php');
 require_once(__DIR__ . '/includes/helpers.php');
 require_once(__DIR__ . '/includes/dashboard.php');
@@ -414,6 +415,12 @@ function form_save(): void {
 		$save['snmp_engine_id']       = form_input_validate(get_nfilter_request_var('snmp_engine_id'), 'snmp_engine_id', '', true, 3);
 
 		$save['snmp_port']            = form_input_validate(get_nfilter_request_var('snmp_port'), 'snmp_port', '^[0-9]+$', true, 3);
+
+		if ($save['type_id'] == 2 && !apcupsd_valid_snmp_port((string) $save['snmp_port'])) {
+			form_input_validate('', 'snmp_port', '^$', false, 3);
+			raise_message('apcupsd_port', __('Enter an SNMP port from 1 to 65535.', 'apcupsd'), MESSAGE_LEVEL_ERROR);
+		}
+
 		$save['snmp_timeout']         = form_input_validate(get_nfilter_request_var('snmp_timeout'), 'snmp_timeout', '', true, 3);
 
 		// The edit form does not send saved secrets back to the browser, so a blank one keeps what is stored.
@@ -466,13 +473,16 @@ function form_save(): void {
 		}
 
 		if (!is_error_message()) {
-			$ups_id = sql_save($save, 'apcupsd_ups');
+			$ups_id = apcupsd_save_definition($save);
 
-			if ($ups_id) {
-				raise_message(1);
-			} else {
+			if (!$ups_id) {
 				raise_message(2);
+				header('Location: upses.php?action=edit&id=' . (int) $save['id']);
+
+				return;
 			}
+
+			raise_message(1);
 
 			// Keep the linked device's polling in step with the UPS's Enabled flag,
 			// the same way the bulk Enable/Disable actions do, so toggling Enabled on
@@ -603,7 +613,8 @@ function form_save(): void {
 		}
 
 		header('Location: upses.php?header=false&action=edit&id=' . (empty($ups_id) ? get_nfilter_request_var('id') : $ups_id));
-		exit;
+
+		return;
 	}
 }
 
@@ -635,22 +646,7 @@ function duplicate_ups($template_id, $name): void {
 		$ups = is_array($ups) ? $ups : [];
 
 		if (cacti_sizeof($ups)) {
-			$save = [];
-
-			$save['id'] = 0;
-
-			foreach ($ups as $column => $value) {
-				if ($column == 'id') {
-					continue;
-				}
-
-				if ($column == 'name') {
-					$save['name'] = str_replace('<ups>', $value, $name);
-				} else {
-					$save[$column] = $value;
-				}
-			}
-
+			$save = apcupsd_duplicate_definition($ups, $name);
 			$ups_id = sql_save($save, 'apcupsd_ups');
 
 			if ($ups_id > 0) {
@@ -767,7 +763,7 @@ function apcupsd_linked_host_ids(array $ups_ids): array {
  * enabled flags consistently from both the bulk actions and the edit form.
  *
  * A device is disabled only when none of the UPSes linked to it are still
- * enabled: because duplicate_ups() keeps the host_id, several UPS records can
+ * enabled: older duplicates can
  * share one device, and disabling one must not stop polling for the others.
  * The device APIs are used (not a direct host update) so the state propagates
  * to remote pollers.
@@ -861,14 +857,14 @@ function form_actions(): void {
 				duplicate_ups($selected_items, get_nfilter_request_var('ups_name'));
 			} elseif (get_nfilter_request_var('drp_action') == '3') { // Reset Detection
 				db_execute_prepared("UPDATE apcupsd_ups
-					SET snmp_skipped = ''
+					SET snmp_skipped = '', snmp_checked = 0, config_revision = REPLACE(UUID(), '-', '')
 					WHERE id IN ($selected_placeholders)",
 					$selected_items);
 			} elseif (get_nfilter_request_var('drp_action') == '4') { // Run Graph Automation
 				run_graph_automation($selected_items);
 			} elseif (get_nfilter_request_var('drp_action') == '5') { // Enable
 				db_execute_prepared("UPDATE apcupsd_ups
-					SET enabled = 'on'
+					SET enabled = 'on', status = 0, last_attempt = 0, config_revision = REPLACE(UUID(), '-', '')
 					WHERE id IN ($selected_placeholders)",
 					$selected_items);
 
@@ -877,7 +873,7 @@ function form_actions(): void {
 				$host_ids = apcupsd_editable_host_ids(apcupsd_linked_host_ids($selected_items));
 
 				db_execute_prepared("UPDATE apcupsd_ups
-					SET enabled = ''
+					SET enabled = '', status = 0, last_attempt = 0, config_revision = REPLACE(UUID(), '-', '')
 					WHERE id IN ($selected_placeholders)",
 					$selected_items);
 
@@ -1398,7 +1394,7 @@ function upses(): void {
 	$total_rows = db_fetch_cell_prepared("SELECT COUNT(*)
 		FROM apcupsd_ups AS ups
 		LEFT JOIN apcupsd_ups_stats AS stats
-		ON ups.id = stats.ups_id
+		ON ups.id = stats.ups_id AND " . apcupsd_live_sql() . "
 		LEFT JOIN host AS h
 		ON h.id = ups.host_id
 		$sql_where",
@@ -1413,7 +1409,7 @@ function upses(): void {
 		END AS est_watts
 		FROM apcupsd_ups AS ups
 		LEFT JOIN apcupsd_ups_stats AS stats
-		ON ups.id = stats.ups_id
+		ON ups.id = stats.ups_id AND " . apcupsd_live_sql() . "
 		LEFT JOIN host AS h
 		ON h.id = ups.host_id
 		$sql_where
@@ -1531,14 +1527,14 @@ function upses(): void {
 			form_selectable_cell($dash_glyph . filter_value($ups['name'], get_request_var('filter'), 'upses.php?action=edit&id=' . $ups['id']), $ups['id']);
 			form_selectable_cell($ups['id'], $ups['id'], '', 'center');
 			form_selectable_cell($ups['host_id'], $ups['id'], '', 'center');
-			form_selectable_cell(get_colored_device_status(($ups['enabled'] == '' ? true : false), $ups['status']), $ups['id'], '', 'center');
+			form_selectable_cell(get_colored_device_status(($ups['enabled'] == '' ? true : false), isset($ups['ups_id']) ? $ups['status'] : 0), $ups['id'], '', 'center');
 			form_selectable_ecell([1 => 'APCUPSD', 2 => 'SNMPD', 3 => 'NUT'][(int) $ups['type_id']] ?? '', $ups['id'], '', 'left');
-			form_selectable_ecell($ups['ups_status'], $ups['id'], '', 'left');
+			form_selectable_ecell($ups['ups_status'] ?? __('Unavailable', 'apcupsd'), $ups['id'], '', 'left');
 			form_selectable_ecell($ups['ups_model'], $ups['id'], '', 'left');
 			form_selectable_ecell(checkNullandReturn($ups['ups_line_voltage']), $ups['id'], '', 'right');
 			form_selectable_ecell(checkNullandReturn($ups['ups_load_percent']), $ups['id'], '', 'right');
 			form_selectable_ecell($ups['est_watts'] === null ? checkNullandReturn(null) : apcupsd_dashboard_format_value((float) $ups['est_watts'], ' W'), $ups['id'], '', 'right');
-			form_selectable_ecell(round((float)($ups['ups_timeleft'] ?? 0), 2), $ups['id'], '', 'right');
+			form_selectable_ecell(isset($ups['ups_timeleft']) ? round((float) $ups['ups_timeleft'], 2) : checkNullandReturn(null), $ups['id'], '', 'right');
 
 			if ($ups['type_id'] != 2) {
 				form_selectable_ecell($ups['hostname'] . ':' . $ups['port'], $ups['id'], '', 'right');

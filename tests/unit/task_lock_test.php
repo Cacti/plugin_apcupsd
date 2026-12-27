@@ -397,7 +397,7 @@ describe('graph creation lock on the process registry', function () {
 		apcupsd_test_mock_db('db_fetch_assoc_prepared', 'FROM graph_templates AS gt', []);
 
 		expect(task_lock_run_check(true)[0]['devices'])->toBe(2)
-			->and(task_lock_db_calls('UPDATE processes'))->toHaveCount(2)
+			->and(task_lock_db_calls('UPDATE processes'))->toHaveCount(3)
 			->and(task_lock_released())->toBe([[77, 'apcupsd', 'graphs', 0]]);
 	});
 
@@ -417,6 +417,22 @@ describe('graph creation lock on the process registry', function () {
 			->and($GLOBALS['__test_cacti_log'])->toContain('WARNING: The UPS graph creation lock expired and may be held by another process, so graph creation stopped');
 
 		unset($GLOBALS['__test_renewals']);
+	});
+
+	it('retries an interrupted graph pass on the next scheduled poll', function () {
+		task_lock_registry();
+		task_lock_named('1', fn () => [['id' => '5']]);
+		apcupsd_test_mock_db('db_fetch_cell_prepared', 'FROM processes', '0');
+		$GLOBALS['__test_set_config_calls'] = [];
+
+		[$pass] = task_lock_run_check(false);
+
+		expect($GLOBALS['__test_set_config_calls'])->toBeEmpty()
+			->and($pass['complete'])->toBeFalse();
+
+		apcupsd_test_mock_db('db_fetch_cell_prepared', 'FROM processes', '1');
+		expect(task_lock_run_check(false)[0]['complete'])->toBeTrue()
+			->and($GLOBALS['__test_set_config_calls'][0][0])->toBe('apcupsd_graph_check_1');
 	});
 
 	it('stops before the next UPS once the graphs task is lost', function () {
@@ -483,4 +499,16 @@ describe('graph creation lock without a cluster-safe registry', function () {
 		expect(apcupsd_graph_lock(10))->toBeFalse()
 			->and($GLOBALS)->not->toHaveKey('apcupsd_graph_lock_registered');
 	});
+});
+
+it('uses registry ownership for links and stops on a lost poll lease', function () {
+	require_once dirname(__DIR__, 2) . '/includes/collection.php';
+	task_lock_registry();
+	expect(apcupsd_link_lock())->toBeTrue();
+	apcupsd_link_unlock();
+	apcupsd_test_mock_db('db_fetch_assoc_prepared', 'FROM apcupsd_ups', [['type_id' => 1, 'hostname' => 'bad host', 'port' => 0]]);
+	apcupsd_test_mock_db('db_fetch_cell_prepared', 'FROM processes', '0');
+
+	expect(apcupsd_poll_cycle(1))->toMatchArray(['attempted' => 1, 'failed' => 1, 'skipped' => 1])
+		->and(task_lock_db_calls('START TRANSACTION'))->toBeEmpty();
 });

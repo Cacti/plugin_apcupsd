@@ -109,26 +109,6 @@ describe('NUT wiring', function () {
 		return (string) $contents;
 	};
 
-	it('polls NUT UPSes from the poller and creates their devices like apcupsd ones', function () use ($read) {
-		$poller = $read('poller_apcupsd.php');
-
-		expect($poller)->toContain("require_once('./plugins/apcupsd/includes/nut.php');");
-		expect($poller)->toContain('WHERE type_id = 3');
-		expect($poller)->toContain('function collect_nut_ups_data(');
-		expect($poller)->toContain('apcupsd_nut_query(');
-		expect($poller)->toContain('apcupsd_nut_build_stats(');
-		expect($poller)->toContain('NUTUPSes:%s');
-		expect($poller)->toContain("if (\$ups['type_id'] != 2) {");
-	});
-
-	it('writes the NUT reading with prepared statements and clears the old error', function () use ($read) {
-		$poller = $read('poller_apcupsd.php');
-
-		expect($poller)->toContain("db_execute_prepared('REPLACE INTO apcupsd_ups_stats");
-		expect($poller)->toContain('error_message = ""');
-		expect(preg_match('/\bdb_execute\s*\(/', $poller))->toBe(0);
-	});
-
 	it('offers the NUT type and its settings on the UPS form', function () use ($read) {
 		$page = $read('upses.php');
 
@@ -158,35 +138,6 @@ describe('NUT wiring', function () {
 		expect($dashboard)->toContain("(int) (\$ups['type_id'] ?? 0) !== 2 ? (\$ups['port']");
 	});
 
-	it('lets Cacti own the device status instead of writing it from the poller', function () use ($read) {
-		$poller = $read('poller_apcupsd.php');
-
-		// The poller no longer writes host.status at all; Cacti's own availability
-		// check (configured on the device) owns the up/down state, so thold/monitor
-		// no longer see it flap every poll cycle.
-		expect($poller)->not->toContain('set_ups_host_state');
-		expect($poller)->not->toContain('UPDATE host SET status = 4');
-		expect($poller)->not->toContain('UPDATE host SET status = 3, status_rec_date');
-	});
-
-	it('gives apcupsd and NUT devices a TCP availability check on their service host and port', function () use ($read) {
-		$poller    = $read('poller_apcupsd.php');
-		$functions = $read('includes/functions.php');
-
-		// Non-SNMP devices ping their own service host (3 = AVAIL_PING) over TCP
-		// (3 = PING_TCP) at the configured port, so Cacti tracks their availability.
-		// The settings come from one shared helper used at every call site.
-		expect($functions)->toContain('function apcupsd_device_availability_fields(');
-		expect($functions)->toContain("'hostname'            => (\$hostname != '' ? \$hostname : 'localhost'),");
-		expect($functions)->toContain("'availability_method' => 3,");
-		expect($functions)->toContain("'ping_method'         => 3,");
-		expect($functions)->toContain("'ping_timeout'        => max(1, (int) \$timeout) * 1000,");
-
-		expect($poller)->toContain("\$avail = apcupsd_device_availability_fields(\$ups['hostname'], \$ups['port'], \$ups['timeout']);");
-		expect($poller)->toContain("161, 500, '', \$avail['availability_method'],");
-		expect($poller)->toContain("\$avail['ping_method'], \$avail['ping_port'], \$avail['ping_timeout'], 1, \$ups['description'],");
-	});
-
 	it('keeps the UPS edit form device check aligned when it is plugin-managed', function () use ($read) {
 		$page = $read('upses.php');
 
@@ -199,33 +150,17 @@ describe('NUT wiring', function () {
 		expect($page)->toContain("'availability_method' => 2, // AVAIL_SNMP");
 	});
 
-	it('upgrades legacy UPS devices that still have availability checking turned off', function () use ($read) {
-		$poller = $read('poller_apcupsd.php');
-
-		expect($poller)->toContain('function apcupsd_upgrade_host_availability(');
-		expect($poller)->toContain("(int) \$host['availability_method'] != 0");
-		// Persisted through api_device_save() so it reaches the main database and
-		// propagates to the poller instead of being reverted by a later full sync.
-		expect($poller)->toContain("api_device_save(\$host['id'], \$host['host_template_id'], \$host['description'], \$avail['hostname'],");
-		expect($poller)->toContain('apcupsd_upgrade_host_availability($ups);');
-	});
-
-	it('keeps the NUT failure log line and the Poller ID save in place', function (string $file, string $needle) use ($read) {
+	it('validates changes to the Poller ID', function (string $file, string $needle) use ($read) {
 		expect($read($file))->toContain($needle);
 	})->with([
-		'failure logged'          => ['poller_apcupsd.php', "cacti_log(sprintf('WARNING: NUT query for UPS %s (%s:%s) failed: %s', \$ups['name'], \$ups['hostname'], \$ups['port'], \$result['error']), false, 'APCUPSD');"],
-		'apcupsd failure logged'  => ['poller_apcupsd.php', "cacti_log(sprintf('WARNING: apcupsd query for UPS %s (%s:%s) failed: %s', \$ups['name'], \$ups['hostname'], \$ups['port'], \$result['error']), false, 'APCUPSD');"],
 		'poller id saved'         => ['upses.php', "if (isset_request_var('poller_id')) {"],
 		'poller id digits only'   => ['upses.php', "get_nfilter_request_var('poller_id'), 'poller_id', '^[0-9]+\$', false, 3);"],
 		'linked poller move held' => ['upses.php', "form_input_validate('', 'poller_id', '^\$', false, 3);"],
 	]);
 
-	it('logs the NUT failure before recording it and never logs credentials', function () use ($read) {
-		$poller = $read('poller_apcupsd.php');
-
-		expect(preg_match("/WARNING: NUT query.*?substr\\(\\\$result\\['error'\\], 0, 255\\)/s", $poller))->toBe(1);
-		expect(preg_match('/WARNING: NUT query[^\n]*nut_(password|username)/', $poller))->toBe(0);
-		expect(preg_match("/\\\$current_poller != \\\$save\\['poller_id'\\].*?sql_save\\(\\\$save, 'apcupsd_ups'\\)/s", $read('upses.php')))->toBe(1);
+	it('checks poller moves before changing the UPS', function () use ($read) {
+		$page = $read('upses.php');
+		expect(strpos($page, '$current_poller !='))->toBeLessThan(strpos($page, 'apcupsd_save_definition($save)'));
 	});
 
 	it('does not rewrite an existing UPS\'s port when the edit form opens', function () use ($read) {
@@ -240,7 +175,7 @@ describe('NUT wiring', function () {
 	});
 
 	it('enforces the per-UPS timeout for the apcupsd and NUT collectors alike', function () use ($read) {
-		$poller = $read('poller_apcupsd.php');
+		$poller = $read('includes/collection.php');
 
 		// apcupsd UPS' pass the same stored timeout to the query, which normalises and enforces it.
 		expect($poller)->toContain("apcupsd_nis_query(\$ups['hostname'], \$ups['port'], \$ups['timeout'] ?? null)");
@@ -278,7 +213,7 @@ describe('NUT wiring', function () {
 
 	it('offers a CA file and a self-signed option for NUT TLS and passes them to the poller', function () use ($read) {
 		$page   = $read('upses.php');
-		$poller = $read('poller_apcupsd.php');
+		$poller = $read('includes/collection.php');
 
 		foreach (['nut_cafile', 'nut_tls_selfsigned', 'nut_tls_fingerprint'] as $field) {
 			expect($page)->toContain("'{$field}' => [");
@@ -293,7 +228,7 @@ describe('NUT wiring', function () {
 	});
 
 	it('is measured by the coverage run', function () use ($read) {
-		expect($read('phpunit.xml'))->toContain('<file>includes/nut.php</file>');
+		expect($read('phpunit.xml'))->toContain('<directory>includes</directory>');
 	});
 
 	it('is documented and ships a new plugin version', function () use ($read) {

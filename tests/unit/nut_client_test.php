@@ -14,6 +14,7 @@
  * pair and a loopback listener.
  */
 
+require_once __DIR__ . '/../support/transport.php';
 require_once __DIR__ . '/../../includes/nut.php';
 
 /**
@@ -418,8 +419,8 @@ describe('NUT TLS trust options', function () {
 	});
 
 	it('ignores the CA file when TLS is off or self-signed certificates are allowed', function () {
-		expect(apcupsd_nut_query('127.0.0.1', 1, 'ups', '', '', false, 1, '/nonexistent/ca.pem')['error'])->toContain('Unable to connect');
-		expect(apcupsd_nut_query('127.0.0.1', 1, 'ups', '', '', true, 1, '/nonexistent/ca.pem', true, str_repeat('ab', 32))['error'])->toContain('Unable to connect');
+		expect(apcupsd_test_transport_failure(fn () => apcupsd_nut_query('127.0.0.1', 1, 'ups', '', '', false, 1, '/nonexistent/ca.pem'))['error'])->toContain('Unable to connect');
+		expect(apcupsd_test_transport_failure(fn () => apcupsd_nut_query('127.0.0.1', 1, 'ups', '', '', true, 1, '/nonexistent/ca.pem', true, str_repeat('ab', 32)))['error'])->toContain('Unable to connect');
 	});
 });
 
@@ -464,7 +465,7 @@ describe('NUT socket layer', function () {
 	it('fails cleanly when the TLS handshake cannot complete', function () use ($pair) {
 		[$client, $server] = $pair(['OK STARTTLS']);
 
-		$result = apcupsd_nut_query_stream($client, 'nut.example.com', 'ups', 'monitor', 'pw', true, 2);
+		$result = apcupsd_test_transport_failure(fn () => apcupsd_nut_query_stream($client, 'nut.example.com', 'ups', 'monitor', 'pw', true, 2), 'stream_socket_enable_crypto():');
 
 		expect($result['error'])->toContain('TLS negotiation');
 
@@ -521,7 +522,8 @@ describe('NUT socket layer', function () {
 		$options = apcupsd_nut_ssl_options('nut.example.com', '', true) + ['ciphers' => 'ALL@SECLEVEL=0'];
 		$client  = stream_socket_client('tcp://' . $address, $errno, $errstr, 5, STREAM_CLIENT_CONNECT, stream_context_create(['ssl' => $options]));
 
-		$enabled = apcupsd_nut_starttls($client, microtime(true) + 5, '');
+		$connect = fn () => apcupsd_nut_starttls($client, microtime(true) + 5, '');
+		$enabled = $accepted ? $connect() : apcupsd_test_transport_failure($connect, 'stream_socket_enable_crypto():');
 
 		fclose($client);
 		fclose($pipes[1]);
@@ -547,7 +549,7 @@ describe('NUT socket layer', function () {
 
 		fclose($listener);
 
-		$result = apcupsd_nut_query('127.0.0.1', $port, 'ups', '', '', false, 1);
+		$result = apcupsd_test_transport_failure(fn () => apcupsd_nut_query('127.0.0.1', $port, 'ups', '', '', false, 1));
 
 		expect($result['error'])->toContain('Unable to connect to the NUT server');
 	});
@@ -583,15 +585,18 @@ describe('NUT socket layer', function () {
 		fclose($server);
 	});
 
-	it('gives up on a line that never ends', function () use ($pair) {
-		[$client, $server] = $pair([str_repeat('a', 9000)]);
+	it('gives up on a line that never ends', function () {
+		ApcupsdTestChunkedStream::feed([str_repeat('a', 8192), str_repeat('a', 808), "\n"]);
+		$client = ApcupsdTestChunkedStream::open();
 
-		$result = apcupsd_nut_query_stream($client, 'nut.example.com', 'ups', '', '', false, 2);
+		try {
+			$result = apcupsd_nut_query_stream($client, 'nut.example.com', 'ups', '', '', false, 2);
 
-		expect($result['error'])->toContain('closed the connection');
-
-		fclose($client);
-		fclose($server);
+			expect($result['error'])->toContain('closed the connection')
+				->and(ApcupsdTestChunkedStream::$reads)->toBe(2);
+		} finally {
+			fclose($client);
+		}
 	});
 
 	it('reads replies that arrive in pieces and with CRLF endings', function () {
@@ -627,7 +632,7 @@ describe('NUT socket layer', function () {
 	});
 
 	it('brackets IPv6 literals in the connection target', function () {
-		$result = apcupsd_nut_query('::1', 1, 'ups', '', '', false, 1);
+		$result = apcupsd_test_transport_failure(fn () => apcupsd_nut_query('::1', 1, 'ups', '', '', false, 1));
 
 		expect($result['error'])->toContain('[::1]:1');
 	});

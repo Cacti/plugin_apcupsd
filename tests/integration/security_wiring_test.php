@@ -8,7 +8,7 @@
 */
 
 describe('end-to-end wiring checks for the apcupsd security fixes', function () {
-	$pollerSource = file_get_contents(realpath(__DIR__ . '/../../poller_apcupsd.php'));
+	$pollerSource = file_get_contents(realpath(__DIR__ . '/../../poller_apcupsd.php')) . file_get_contents(__DIR__ . '/../../includes/collection.php');
 	$uiSource     = file_get_contents(realpath(__DIR__ . '/../../upses.php'));
 
 	it('poller reads apcupsd UPSes over the native protocol and never shells out', function () use ($pollerSource) {

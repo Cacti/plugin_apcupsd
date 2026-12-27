@@ -20,7 +20,8 @@ describe('prepared DB helper migration in the apcupsd plugin', function () {
 	});
 
 	it('uses prepared replicate_out reads in setup.php', function () use ($setupContents) {
-		expect(preg_match_all('/\bdb_fetch_assoc_prepared\s*\(/', $setupContents))->toBeGreaterThanOrEqual(2);
+		expect($setupContents)->toContain("db_fetch_assoc_prepared('SELECT * FROM apcupsd_ups WHERE poller_id = ?")
+			->not->toContain('replicate_out_table(');
 	});
 
 	it('has no raw db_fetch_assoc calls in upses.php', function () use ($upsesContents) {

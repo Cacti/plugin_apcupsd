@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit bootstrap="bootstrap-database.php" failOnWarning="true" failOnNotice="true" failOnDeprecation="true" failOnRisky="true" failOnEmptyTestSuite="true">
+    <testsuites>
+        <testsuite name="UPS database">
+            <directory suffix="_test.php">database</directory>
+        </testsuite>
+    </testsuites>
+    <source>
+        <include>
+            <directory>../includes</directory>
+            <file>../setup.php</file>
+        </include>
+    </source>
+</phpunit>
