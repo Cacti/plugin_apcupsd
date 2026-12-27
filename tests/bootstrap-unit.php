@@ -128,7 +128,7 @@ if (!function_exists('db_execute')) {
 }
 
 if (!function_exists('db_execute_prepared')) {
-	function db_execute_prepared($sql, $params = array()) {
+	function db_execute_prepared($sql, $params = array(), $log = true, $db_conn = false, $execute_name = 'Exec', $default_value = true, $return_func = 'no_return_function', $return_params = array(), $redact = false) {
 		$GLOBALS['__test_db_calls'][] = array('fn' => 'db_execute_prepared', 'sql' => $sql, 'params' => $params);
 
 		return apcupsd_test_db_result('db_execute_prepared', $sql, $params, true);
@@ -142,7 +142,7 @@ if (!function_exists('db_fetch_assoc')) {
 }
 
 if (!function_exists('db_fetch_assoc_prepared')) {
-	function db_fetch_assoc_prepared($sql, $params = array()) {
+	function db_fetch_assoc_prepared($sql, $params = array(), $log = true, $db_conn = false) {
 		return apcupsd_test_db_result('db_fetch_assoc_prepared', $sql, $params, array());
 	}
 }
@@ -154,7 +154,7 @@ if (!function_exists('db_fetch_row')) {
 }
 
 if (!function_exists('db_fetch_row_prepared')) {
-	function db_fetch_row_prepared($sql, $params = array()) {
+	function db_fetch_row_prepared($sql, $params = array(), $log = true, $db_conn = false) {
 		return apcupsd_test_db_result('db_fetch_row_prepared', $sql, $params, array());
 	}
 }
@@ -166,7 +166,7 @@ if (!function_exists('db_fetch_cell')) {
 }
 
 if (!function_exists('db_fetch_cell_prepared')) {
-	function db_fetch_cell_prepared($sql, $params = array()) {
+	function db_fetch_cell_prepared($sql, $params = array(), $col_name = '', $log = true, $db_conn = false) {
 		return apcupsd_test_db_result('db_fetch_cell_prepared', $sql, $params, '');
 	}
 }
@@ -198,7 +198,7 @@ if (!function_exists('api_plugin_db_table_create')) {
 }
 
 if (!function_exists('db_table_create')) {
-	function db_table_create($table, $data, $log, $db) {
+	function db_table_create($table, $data, $log = true, $db_conn = false) {
 		$GLOBALS['__test_db_calls'][] = ['fn' => 'db_table_create', 'table' => $table, 'data' => $data, 'sql' => $table];
 
 		return true;
@@ -206,7 +206,7 @@ if (!function_exists('db_table_create')) {
 }
 
 if (!function_exists('db_update_table')) {
-	function db_update_table($table, $data) {
+	function db_update_table($table, $data, $removecolumns = false, $log = true, $db_conn = false) {
 		$GLOBALS['__test_db_calls'][] = array('fn' => 'db_update_table', 'table' => $table, 'data' => $data, 'sql' => $table);
 
 		return $GLOBALS['__test_db_update_table_result'] ?? true;
@@ -214,7 +214,7 @@ if (!function_exists('db_update_table')) {
 }
 
 if (!function_exists('db_table_exists')) {
-	function db_table_exists($table) {
+	function db_table_exists($table, $log = true, $db_conn = false) {
 		return $GLOBALS['__test_table_exists'][$table] ?? false;
 	}
 }

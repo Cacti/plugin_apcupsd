@@ -46,11 +46,12 @@ function apcupsd_test_session(): PDO {
 	$db = new PDO("mysql:host=$host;port=$port;dbname=$name", getenv('CACTI_E2E_DB_USER'), getenv('CACTI_E2E_DB_PASS'));
 	$db->exec("SET SESSION sql_mode = 'STRICT_ALL_TABLES'");
 
-	foreach (['apcupsd_ups' => apcupsd_ups_table_data(), 'apcupsd_ups_stats' => apcupsd_ups_stats_table_data()] as $table => $data) {
-		$columns = array_map(fn ($column) => db_build_column_definition_sql($column, $db), $data['columns']);
-		$db->exec("CREATE TEMPORARY TABLE $table (" . implode(', ', $columns) . ", PRIMARY KEY ({$data['primary'][0]})) ENGINE=InnoDB");
-	}
-
+	// LIKE copies the installed schema without rows. MariaDB requires
+	// different source and target names until the temporary table exists.
+	$db->exec('CREATE TEMPORARY TABLE fixture_ups LIKE apcupsd_ups');
+	$db->exec('ALTER TABLE fixture_ups RENAME TO apcupsd_ups');
+	$db->exec('CREATE TEMPORARY TABLE fixture_stats LIKE apcupsd_ups_stats');
+	$db->exec('ALTER TABLE fixture_stats RENAME TO apcupsd_ups_stats');
 	$db->exec('CREATE TEMPORARY TABLE host (id INT PRIMARY KEY, poller_id INT DEFAULT 1, description VARCHAR(80), status INT, disabled CHAR(2), availability_method INT)');
 
 	$db->exec('CREATE TEMPORARY TABLE host_template (id INT PRIMARY KEY, hash CHAR(32))');
@@ -73,11 +74,6 @@ function apcupsd_nis_query(...$args): array {
 /** Return the current test's NUT reply. */
 function apcupsd_nut_query(...$args): array {
 	return $GLOBALS['reply'];
-}
-
-/** Match the core column definition validator without booting the web UI. */
-function cacti_has_control_chars($value): bool {
-	return preg_match('/[\x00-\x1F\x7F]/', (string) $value) === 1;
 }
 
 /** The fixture SQL uses ordinary whitespace only. */

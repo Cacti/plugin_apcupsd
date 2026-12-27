@@ -209,7 +209,10 @@ php plugins/apcupsd/poller_apcupsd.php --graphs
 1. Back up both UPS tables. Upgrade the main server and all collectors
    together, then run a full sync. Keep their clocks synchronized. Main owns
    device links and configuration. Reconnection replays newer samples only
-   for the same assignment and configuration.
+   for the same assignment and configuration. On Cacti 1.2.29, sync one
+   collector per invocation with `php cli/poller_replicate.php --poller=N`
+   (replace N with its ID). That version can reuse table metadata across
+   collectors in one process, especially during a mixed-schema upgrade.
 2. Review SNMP ports saved as 255. Older schemas could clip larger values.
    Confirm the port with the device administrator and re-enter it if needed.
    The supported range is 1 through 65535. Missing OIDs are retried before
@@ -353,8 +356,8 @@ Add `--parallel --processes=3` for independent files or
 
 Run the database suite in a separate process. Set `CACTI_E2E_DB_HOST`,
 `CACTI_E2E_DB_PORT`, `CACTI_E2E_DB_NAME`, `CACTI_E2E_DB_USER` and
-`CACTI_E2E_DB_PASS` for a **disposable** MariaDB or MySQL instance. Each
-case owns temporary InnoDB tables on private connections. Use a separate
+`CACTI_E2E_DB_PASS` for a **disposable** MariaDB or MySQL instance with the plugin installed.
+Each case copies the installed schema into private temporary tables. Use a separate
 server for concurrent database runs because named locks are server-wide.
 
 ```sh
