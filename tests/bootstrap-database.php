@@ -83,7 +83,7 @@ function clean_up_lines($value): string {
 
 /** Identify each independent Cacti connection. */
 function cacti_object_hash($object): string {
-	return spl_object_hash($object);
+	return sprintf('%016x0000000000000000', spl_object_id($object));
 }
 
 /** Count prepared statement parameters as in Cacti. */
