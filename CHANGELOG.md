@@ -2,6 +2,8 @@
 
 --- develop ---
 
+* tests: Follow a fleet link in Chrome and verify the UPS dashboard keeps its own session timeout after the fleet refresh interval.
+
 * issue#107: Check the five-row fallback without Intropage even when Pest runs the panel tests in random order
 * issue: The UPS Dashboard opened from the Fleet Dashboard no longer goes back to the Fleet Dashboard when the Fleet Dashboard's Refresh interval passes. The dashboards now set Cacti's page refresh variables from their ready function instead of storing the refresh in the session with `set_page_refresh()`. The cards' RRD reads closed the session before Cacti could clear that refresh, so it was applied to the next page. A refresh left in the session by an earlier release is cleared when a dashboard is next opened.
 
