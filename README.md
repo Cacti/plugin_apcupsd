@@ -175,9 +175,11 @@ devices that already exist, which the daily graph check below needs before it
 can create their graphs.
 
 **Check the graph reader before importing.** The signed package contains an
-older `scripts/ss_upsd.php`. Until a refreshed package is available, deploy the
-reader from [Cacti PR #10194](https://github.com/Cacti/cacti/pull/10194) on
-each collector and deselect that file in the import preview. An older reader
+older `scripts/ss_upsd.php`. Until a refreshed package is available, use the
+reader for your Cacti branch on each collector. See
+[Cacti 1.2.x #10195](https://github.com/Cacti/cacti/pull/10195) or
+[develop #10194](https://github.com/Cacti/cacti/pull/10194). Deselect the
+bundled script in the import preview to keep the corrected reader. An older reader
 can continue graphing expired samples or select a disabled UPS. Verify a
 failed poll produces `U` for the affected data source.
 
