@@ -383,13 +383,15 @@ it('preserves one device and graph through offline collection, reconnect and rea
 		$main->exec('INSERT INTO host_graph VALUES (77, 5)');
 		expect(apcupsd_run_graph_check(2, true))->toMatchArray(['complete' => true, 'created' => 1]);
 
-		$config['connection'] = 'offline';
+		// Drop the collector's main connection as well as its online flag.
+		unset($config['connection'], $GLOBALS['remote_db_cnn_id']);
 		$GLOBALS['reply']['vars']['LOADPCT'] = 87;
 		expect(apcupsd_poll_cycle(2)['succeeded'])->toBe(1)
 			->and(apcupsd_run_graph_check(2, true))->toBeNull()
 			->and((int) $main->query('SELECT ups_load_percent FROM apcupsd_ups_stats')->fetchColumn())->toBe(42)
 			->and((int) $collector->query('SELECT ups_load_percent FROM apcupsd_ups_stats')->fetchColumn())->toBe(87);
 
+		$GLOBALS['remote_db_cnn_id'] = $main;
 		$config['connection'] = 'online';
 		db_switch_remote_to_main();
 		expect($sync())->toBeTrue()->and($sync())->toBeTrue();
