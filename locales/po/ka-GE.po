@@ -3,7 +3,35 @@
 # This file is distributed under the same license as the Cacti package.
 #
 msgid ""
-msgstr "Project-Id-Version: Cacti apcupsd\nReport-Msgid-Bugs-To: developers@cacti.net\nPOT-Creation-Date: 2026-12-11 12:24-0500\nPO-Revision-Date: 2026-12-21 05:07+0000\nLast-Translator: Ekaterine papava <papava.e@gtu.ge>\nLanguage-Team: Georgian <https://translate.cacti.net/projects/cacti/apcupsd/ka/>\nLanguage: ka-GE\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nPlural-Forms: nplurals=2; plural=n != 1;\nX-Generator: Weblate 5.11.4\n"
+msgstr ""
+"Project-Id-Version: Cacti apcupsd\n"
+"Report-Msgid-Bugs-To: developers@cacti.net\n"
+"POT-Creation-Date: 2026-12-11 12:24-0500\n"
+"PO-Revision-Date: 2026-12-21 05:07+0000\n"
+"Last-Translator: Ekaterine papava <papava.e@gtu.ge>\n"
+"Language-Team: Georgian <https://translate.cacti.net/projects/cacti/apcupsd/ka/>\n"
+"Language: ka-GE\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+"X-Generator: Weblate 5.11.4\n"
+
+#: includes/collection.php
+msgid "SNMP uptime unavailable"
+msgstr ""
+
+#: includes/collection.php
+msgid "No UPS measurements returned by SNMP"
+msgstr ""
+
+#: includes/collection.php
+msgid "No UPS measurements returned"
+msgstr ""
+
+#: includes/collection.php
+msgid "Unable to store UPS measurements"
+msgstr ""
 
 #: includes/dashboard.php upses.php
 msgid "Line Voltage"
@@ -132,6 +160,10 @@ msgstr "NUT"
 #: includes/dashboard.php
 msgid "SNMP"
 msgstr "SNMP"
+
+#: includes/dashboard.php upses.php
+msgid "Unavailable"
+msgstr ""
 
 #: includes/dashboard.php upses.php
 msgid "UPS Name"
@@ -441,6 +473,14 @@ msgstr "UPS დაფის გახსნა"
 #: includes/dashboard.php
 msgid "Fleet Total"
 msgstr "პარკის ჯამი"
+
+#: includes/devices.php
+msgid "Select a Cacti Device on the same data collector as the UPS."
+msgstr ""
+
+#: includes/devices.php
+msgid "A Cacti Device can only be linked to one UPS."
+msgstr ""
 
 #: includes/field_maps.php
 msgid "Delay period before APCUPSD starts sounding alarm"
@@ -827,10 +867,6 @@ msgstr ""
 msgid "Unable to connect to the NUT server %s: %s"
 msgstr "NUT სერვერთან %s დაკავშირება ვერ მოხერხდა: %s"
 
-#: poller_apcupsd.php
-msgid "The NUT server did not return any variables for this UPS."
-msgstr "NUT სერვერმა ამ UPS-ისთვის არცერთი ცვლადი არ დააბრუნა."
-
 #: setup.php
 msgid "Manage UPS's"
 msgstr "UPS-ების მართვა"
@@ -1056,6 +1092,10 @@ msgstr "SNMP-ის მორგება"
 #: upses.php
 msgid "The hostname where the snmp agent is located."
 msgstr "ჰოსტის სახელი, სადაც SNMP აგენტი მდებარეობს."
+
+#: upses.php
+msgid "Enter an SNMP port from 1 to 65535."
+msgstr ""
 
 #: upses.php
 msgid "You do not have permission to edit that Cacti Device, so the UPS cannot be linked to it."
@@ -1331,6 +1371,9 @@ msgstr "UPS-ები ვერ მოიძებნა"
 #: upses.php
 msgid "Not Avail"
 msgstr "მიუწვდომელია"
+
+#~ msgid "The NUT server did not return any variables for this UPS."
+#~ msgstr "NUT სერვერმა ამ UPS-ისთვის არცერთი ცვლადი არ დააბრუნა."
 
 #~ msgid "Accept any certificate without checking it.  The connection is still encrypted, but the NUT server is not authenticated, so a man-in-the-middle could read the NUT credentials.  Prefer the CA / Certificate File above."
 #~ msgstr "ნებისმიერი სერტიფიკატის მიღება შემოწმების გარეშე. კავშირი კვლავ დაშიფრულია, მაგრამ NUT სერვერი არ არის ავთენტიფიცირებული, ამიტომ შუამავალს შეუძლია წაიკითხოს NUT მონაცემები. უპირატესობა მიანიჭეთ ზემოთ მოცემულ CA / სერტიფიკატის ფაილს."
