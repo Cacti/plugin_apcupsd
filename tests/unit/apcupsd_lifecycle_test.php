@@ -158,3 +158,125 @@ it('flags possible port clipping without guessing the old port', function () {
 	expect(apcupsd_upgrade_tables())->toBeTrue()
 		->and(implode(' ', $GLOBALS['__test_cacti_log']))->toContain('port 255');
 });
+
+describe('poller self-upgrade', function () {
+	$columns = function (array $skip = []): array {
+		$rows = [];
+
+		foreach (['apcupsd_ups' => apcupsd_ups_table_data(), 'apcupsd_ups_stats' => apcupsd_ups_stats_table_data()] as $table => $data) {
+			foreach ($data['columns'] as $column) {
+				if (!in_array($table . '.' . $column['name'], $skip, true)) {
+					$rows[] = ['table_name' => $table, 'column_name' => $column['name']];
+				}
+			}
+		}
+
+		return $rows;
+	};
+
+	$calls = function (string $fn, string $sql = ''): array {
+		return array_values(array_filter($GLOBALS['__test_db_calls'], function ($call) use ($fn, $sql) {
+			return $call['fn'] === $fn && ($sql === '' || stripos($call['sql'], $sql) !== false);
+		}));
+	};
+
+	// Missing on the first read, present once the upgrade has run.
+	$added = function () use ($columns) {
+		$reads = 0;
+
+		return function () use ($columns, &$reads) {
+			return $reads++ === 0 ? $columns(['apcupsd_ups.config_revision']) : $columns();
+		};
+	};
+
+	beforeEach(function () {
+		$GLOBALS['__test_cacti_log']    = [];
+		$GLOBALS['__test_table_exists'] = ['apcupsd_ups' => true, 'apcupsd_ups_stats' => true];
+		$_SERVER['PHP_SELF']            = '/var/www/html/cacti/plugins/apcupsd/poller_apcupsd.php';
+	});
+
+	it('polls without upgrading when the schema and version are current', function () use ($columns, $calls) {
+		apcupsd_test_mock_db('db_fetch_assoc_prepared', 'information_schema.COLUMNS', $columns());
+		apcupsd_test_mock_db('db_fetch_cell_prepared', 'plugin_config', plugin_apcupsd_version()['version']);
+
+		expect(apcupsd_poller_check_upgrade(1))->toBeTrue()
+			->and($calls('db_update_table'))->toBeEmpty()
+			->and($GLOBALS['__test_cacti_log'])->toBeEmpty();
+	});
+
+	it('runs the full upgrade from the poller when a column is missing after a code update', function () use ($added, $calls) {
+		apcupsd_test_mock_db('db_fetch_assoc_prepared', 'information_schema.COLUMNS', $added());
+		apcupsd_test_mock_db('db_fetch_cell_prepared', 'plugin_config', '2.0.2');
+
+		expect(apcupsd_poller_check_upgrade(1))->toBeTrue()
+			->and($calls('db_update_table'))->toHaveCount(2)
+			->and($calls('db_execute_prepared', 'UPDATE plugin_config'))->toHaveCount(1)
+			->and($GLOBALS['__test_enabled_hooks_calls'])->toBe(['apcupsd'])
+			->and(implode(' ', $GLOBALS['__test_cacti_log']))->toContain('apcupsd_ups.config_revision');
+	});
+
+	it('adds a missing column even when the stored version already matches', function () use ($added, $calls) {
+		apcupsd_test_mock_db('db_fetch_assoc_prepared', 'information_schema.COLUMNS', $added());
+		apcupsd_test_mock_db('db_fetch_cell_prepared', 'plugin_config', plugin_apcupsd_version()['version']);
+
+		expect(apcupsd_poller_check_upgrade(1))->toBeTrue()
+			->and($calls('db_update_table'))->toHaveCount(2)
+			->and($calls('db_execute_prepared', 'UPDATE plugin_config'))->toBeEmpty();
+	});
+
+	it('only reconciles tables on a remote collector and skips polling while a column is still missing', function () use ($columns, $calls) {
+		apcupsd_test_mock_db('db_fetch_assoc_prepared', 'information_schema.COLUMNS', $columns(['apcupsd_ups.config_revision']));
+		apcupsd_test_mock_db('db_fetch_cell_prepared', 'plugin_config', '0.0.0');
+
+		expect(apcupsd_poller_check_upgrade(2))->toBeFalse()
+			->and($calls('db_update_table'))->toHaveCount(2)
+			->and($calls('db_execute_prepared', 'UPDATE plugin_config'))->toBeEmpty()
+			->and($GLOBALS['__test_enabled_hooks_calls'])->toBeEmpty()
+			->and(implode(' ', $GLOBALS['__test_cacti_log']))->toContain('UPS polling is skipped');
+	});
+
+	it('retries a column type change that did not take even though every column exists', function () use ($columns, $calls) {
+		apcupsd_test_mock_db('db_fetch_assoc_prepared', 'information_schema.COLUMNS', $columns());
+		apcupsd_test_mock_db('db_fetch_cell_prepared', 'information_schema.COLUMNS', 4);
+
+		expect(apcupsd_poller_check_upgrade(2))->toBeFalse()
+			->and($calls('db_update_table'))->toHaveCount(2)
+			->and(implode(' ', $GLOBALS['__test_cacti_log']))->toContain('UPS polling is skipped');
+	});
+
+	it('finishes an interrupted config_revision backfill before polling', function () use ($columns, $calls) {
+		$reads = 0;
+		apcupsd_test_mock_db('db_fetch_assoc_prepared', 'information_schema.COLUMNS', $columns());
+		apcupsd_test_mock_db('db_fetch_cell_prepared', 'WHERE config_revision = ?', function () use (&$reads) {
+			return $reads++ === 0 ? 3 : 0;
+		});
+
+		expect(apcupsd_poller_check_upgrade(2))->toBeTrue()
+			->and($calls('db_execute_prepared', 'SET config_revision'))->toHaveCount(1);
+	});
+
+	it('does not poll when the configuration revision count cannot be read', function () use ($columns) {
+		apcupsd_test_mock_db('db_fetch_assoc_prepared', 'information_schema.COLUMNS', $columns());
+		apcupsd_test_mock_db('db_fetch_cell_prepared', 'WHERE config_revision = ?', false);
+
+		expect(apcupsd_poller_check_upgrade(2))->toBeFalse()
+			->and(implode(' ', $GLOBALS['__test_cacti_log']))->toContain('UPS polling is skipped');
+	});
+
+	it('does not poll when the plugin columns cannot be read', function () {
+		apcupsd_test_mock_db('db_fetch_assoc_prepared', 'information_schema.COLUMNS', false);
+
+		expect(apcupsd_missing_columns())->toBeNull()
+			->and(apcupsd_poller_check_upgrade(2))->toBeFalse();
+	});
+
+	it('skips polling when the main poller upgrade fails to reconcile a table', function () use ($columns, $calls) {
+		apcupsd_test_mock_db('db_fetch_assoc_prepared', 'information_schema.COLUMNS', $columns());
+		apcupsd_test_mock_db('db_fetch_cell_prepared', 'plugin_config', '2.0.2');
+		$GLOBALS['__test_db_update_table_result'] = false;
+
+		expect(apcupsd_poller_check_upgrade(1))->toBeFalse()
+			->and($calls('db_execute_prepared', 'UPDATE plugin_config'))->toBeEmpty()
+			->and(implode(' ', $GLOBALS['__test_cacti_log']))->toContain('UPS polling is skipped');
+	});
+});

@@ -176,6 +176,82 @@ function apcupsd_remote_table(string $table, array $definition, PDO $remote): bo
 }
 
 /**
+ * Lists the plugin columns missing from the current database, for example
+ * after new code was deployed but the upgrade has not run yet.
+ *
+ * @return array<int,string>|null Missing "table.column" names, or null when
+ *                                the columns could not be read.
+ */
+function apcupsd_missing_columns(): ?array {
+	$tables = [
+		'apcupsd_ups'       => apcupsd_ups_table_data(),
+		'apcupsd_ups_stats' => apcupsd_ups_stats_table_data(),
+	];
+
+	$rows = db_fetch_assoc_prepared('SELECT TABLE_NAME AS table_name, COLUMN_NAME AS column_name
+		FROM information_schema.COLUMNS
+		WHERE TABLE_SCHEMA = DATABASE()
+		AND TABLE_NAME IN (?, ?)',
+		array_keys($tables));
+
+	if (!is_array($rows)) {
+		return null;
+	}
+
+	$found = [];
+
+	foreach ($rows as $row) {
+		$found[$row['table_name'] . '.' . $row['column_name']] = true;
+	}
+
+	$missing = [];
+
+	foreach ($tables as $table => $data) {
+		foreach ($data['columns'] as $column) {
+			if (!isset($found[$table . '.' . $column['name']])) {
+				$missing[] = $table . '.' . $column['name'];
+			}
+		}
+	}
+
+	return $missing;
+}
+
+/**
+ * Checks the apcupsd_ups column types the collector relies on. Some older
+ * core versions report success even when a column change did not take.
+ *
+ * @return bool Whether the widened and added apcupsd_ups columns are in place.
+ */
+function apcupsd_column_types_ready(): bool {
+	$columns = db_fetch_cell_prepared("SELECT COUNT(*) FROM information_schema.COLUMNS
+		WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?
+		AND ((COLUMN_NAME = 'snmp_port' AND DATA_TYPE = 'smallint' AND COLUMN_TYPE LIKE '%unsigned%')
+			OR (COLUMN_NAME = 'snmp_skipped' AND CHARACTER_MAXIMUM_LENGTH >= 512)
+			OR COLUMN_NAME IN ('last_attempt', 'config_revision', 'snmp_checked'))", ['apcupsd_ups']);
+
+	return (int) $columns === 5;
+}
+
+/**
+ * Checks that a previous upgrade finished, beyond the column names: the
+ * column types took and every UPS has a configuration revision.
+ *
+ * @return bool Whether the collector may poll against this schema.
+ */
+function apcupsd_schema_ready(): bool {
+	$missing = apcupsd_missing_columns();
+
+	if ($missing === null || cacti_sizeof($missing) || !apcupsd_column_types_ready()) {
+		return false;
+	}
+
+	$unrevised = db_fetch_cell_prepared('SELECT COUNT(*) FROM apcupsd_ups WHERE config_revision = ?', ['']);
+
+	return $unrevised !== false && (int) $unrevised === 0;
+}
+
+/**
  * Returns a copy of a table definition with an array-valued 'primary'
  * flattened to the scalar column list api_plugin_db_table_create() expects.
  * Down to the plugin's minimum Cacti compat (1.2.29) that API interpolates
@@ -261,13 +337,7 @@ function apcupsd_upgrade_tables(): bool {
 
 	// Some older core versions report success even when a column change did not take.
 	if ($success && db_table_exists('apcupsd_ups')) {
-		$columns = db_fetch_cell_prepared("SELECT COUNT(*) FROM information_schema.COLUMNS
-			WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?
-			AND ((COLUMN_NAME = 'snmp_port' AND DATA_TYPE = 'smallint' AND COLUMN_TYPE LIKE '%unsigned%')
-				OR (COLUMN_NAME = 'snmp_skipped' AND CHARACTER_MAXIMUM_LENGTH >= 512)
-				OR COLUMN_NAME IN ('last_attempt', 'config_revision', 'snmp_checked'))", ['apcupsd_ups']);
-
-		if ((int) $columns !== 5 || !db_execute_prepared("UPDATE apcupsd_ups
+		if (!apcupsd_column_types_ready() || !db_execute_prepared("UPDATE apcupsd_ups
 			SET config_revision = REPLACE(UUID(), '-', '') WHERE config_revision = ?", [''])) {
 			return false;
 		}

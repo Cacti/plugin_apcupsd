@@ -101,6 +101,11 @@ if (cacti_sizeof($parms)) {
 
 print 'NOTE: APCUPSD Poller Process Starting.' . PHP_EOL;
 
+require_once(__DIR__ . '/setup.php');
+
+// A code update, such as a git pull, may need columns the database lacks.
+apcupsd_poller_check_upgrade((int) $config['poller_id']) || exit(1);
+
 require_once __DIR__ . '/includes/collection.php';
 
 $cycle = apcupsd_poll_cycle((int) $config['poller_id']);
