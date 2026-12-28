@@ -16,6 +16,22 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+#: includes/collection.php
+msgid "SNMP uptime unavailable"
+msgstr ""
+
+#: includes/collection.php
+msgid "No UPS measurements returned by SNMP"
+msgstr ""
+
+#: includes/collection.php
+msgid "No UPS measurements returned"
+msgstr ""
+
+#: includes/collection.php
+msgid "Unable to store UPS measurements"
+msgstr ""
+
 #: includes/dashboard.php upses.php
 msgid "Line Voltage"
 msgstr "Fooltijka Khadka"
@@ -143,6 +159,10 @@ msgstr "NUT"
 #: includes/dashboard.php
 msgid "SNMP"
 msgstr "SNMP"
+
+#: includes/dashboard.php upses.php
+msgid "Unavailable"
+msgstr ""
 
 #: includes/dashboard.php upses.php
 msgid "UPS Name"
@@ -460,6 +480,14 @@ msgstr "Fur Guddiga Xogta UPS"
 #: includes/dashboard.php
 msgid "Fleet Total"
 msgstr "Wadarta Kooxda"
+
+#: includes/devices.php
+msgid "Select a Cacti Device on the same data collector as the UPS."
+msgstr ""
+
+#: includes/devices.php
+msgid "A Cacti Device can only be linked to one UPS."
+msgstr ""
 
 #: includes/field_maps.php
 msgid "Delay period before APCUPSD starts sounding alarm"
@@ -850,10 +878,6 @@ msgstr ""
 msgid "Unable to connect to the NUT server %s: %s"
 msgstr "Lama xiriiri karo server-ka NUT %s: %s"
 
-#: poller_apcupsd.php
-msgid "The NUT server did not return any variables for this UPS."
-msgstr "Server-ka NUT ma soo celin wax doorsoomayaal ah oo loogu talagalay UPS-kan."
-
 #: setup.php
 msgid "Manage UPS's"
 msgstr "Maamul UPS-yada"
@@ -1079,6 +1103,10 @@ msgstr "Ikhtiyaarrada SNMP"
 #: upses.php
 msgid "The hostname where the snmp agent is located."
 msgstr "Hostname-ka meesha uu ku yaal wakiilka snmp."
+
+#: upses.php
+msgid "Enter an SNMP port from 1 to 65535."
+msgstr ""
 
 #: upses.php
 msgid "You do not have permission to edit that Cacti Device, so the UPS cannot be linked to it."
@@ -1354,6 +1382,9 @@ msgstr "Wax UPS ah Lama Helin"
 #: upses.php
 msgid "Not Avail"
 msgstr "Lama Heli Karo"
+
+#~ msgid "The NUT server did not return any variables for this UPS."
+#~ msgstr "Server-ka NUT ma soo celin wax doorsoomayaal ah oo loogu talagalay UPS-kan."
 
 #~ msgid "Accept any certificate without checking it.  The connection is still encrypted, but the NUT server is not authenticated, so a man-in-the-middle could read the NUT credentials.  Prefer the CA / Certificate File above."
 #~ msgstr "Aqbal shahaado kasta adigoon hubin.  Xiriirku weli waa la siray, laakiin server-ka NUT lama xaqiijin, markaa qof dhexda ku jira wuxuu akhrin karaa aqoonsiga NUT.  Doorbido Faylka CA / Shahaadada ee sare."
