@@ -18,6 +18,22 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 "X-Generator: Poedit 3.2.2\n"
 
+#: includes/collection.php
+msgid "SNMP uptime unavailable"
+msgstr ""
+
+#: includes/collection.php
+msgid "No UPS measurements returned by SNMP"
+msgstr ""
+
+#: includes/collection.php
+msgid "No UPS measurements returned"
+msgstr ""
+
+#: includes/collection.php
+msgid "Unable to store UPS measurements"
+msgstr ""
+
 #: includes/dashboard.php upses.php
 msgid "Line Voltage"
 msgstr "Tensão da linha"
@@ -154,6 +170,10 @@ msgstr ""
 
 #: includes/dashboard.php
 msgid "SNMP"
+msgstr ""
+
+#: includes/dashboard.php upses.php
+msgid "Unavailable"
 msgstr ""
 
 #: includes/dashboard.php upses.php
@@ -482,6 +502,14 @@ msgstr ""
 
 #: includes/dashboard.php
 msgid "Fleet Total"
+msgstr ""
+
+#: includes/devices.php
+msgid "Select a Cacti Device on the same data collector as the UPS."
+msgstr ""
+
+#: includes/devices.php
+msgid "A Cacti Device can only be linked to one UPS."
 msgstr ""
 
 #: includes/field_maps.php
@@ -871,10 +899,6 @@ msgstr ""
 msgid "Unable to connect to the NUT server %s: %s"
 msgstr ""
 
-#: poller_apcupsd.php
-msgid "The NUT server did not return any variables for this UPS."
-msgstr ""
-
 #: setup.php
 msgid "Manage UPS's"
 msgstr "Gerenciar UPS's"
@@ -1110,6 +1134,10 @@ msgstr ""
 #, fuzzy
 msgid "The hostname where the snmp agent is located."
 msgstr "O nome do host executando o apcupsd."
+
+#: upses.php
+msgid "Enter an SNMP port from 1 to 65535."
+msgstr ""
 
 #: upses.php
 msgid "You do not have permission to edit that Cacti Device, so the UPS cannot be linked to it."
