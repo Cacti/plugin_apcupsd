@@ -4,7 +4,35 @@
 # FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
 #
 msgid ""
-msgstr "Project-Id-Version: \nReport-Msgid-Bugs-To: developers@cacti.net\nPOT-Creation-Date: 2026-12-11 12:24-0500\nPO-Revision-Date: 2026-12-26 12:23+0000\nLast-Translator: Daniel Nylander <daniel@danielnylander.se>\nLanguage-Team: Swedish <https://translate.cacti.net/projects/cacti/apcupsd/sv/>\nLanguage: sv-SE\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nPlural-Forms: nplurals=2; plural=n != 1;\nX-Generator: Weblate 5.11.4\n"
+msgstr ""
+"Project-Id-Version: \n"
+"Report-Msgid-Bugs-To: developers@cacti.net\n"
+"POT-Creation-Date: 2026-12-11 12:24-0500\n"
+"PO-Revision-Date: 2026-12-26 12:23+0000\n"
+"Last-Translator: Daniel Nylander <daniel@danielnylander.se>\n"
+"Language-Team: Swedish <https://translate.cacti.net/projects/cacti/apcupsd/sv/>\n"
+"Language: sv-SE\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+"X-Generator: Weblate 5.11.4\n"
+
+#: includes/collection.php
+msgid "SNMP uptime unavailable"
+msgstr ""
+
+#: includes/collection.php
+msgid "No UPS measurements returned by SNMP"
+msgstr ""
+
+#: includes/collection.php
+msgid "No UPS measurements returned"
+msgstr ""
+
+#: includes/collection.php
+msgid "Unable to store UPS measurements"
+msgstr ""
 
 #: includes/dashboard.php upses.php
 msgid "Line Voltage"
@@ -133,6 +161,10 @@ msgstr "NUT"
 #: includes/dashboard.php
 msgid "SNMP"
 msgstr "SNMP"
+
+#: includes/dashboard.php upses.php
+msgid "Unavailable"
+msgstr ""
 
 #: includes/dashboard.php upses.php
 msgid "UPS Name"
@@ -440,6 +472,14 @@ msgstr "Öppna instrumentpanelen för UPS"
 #: includes/dashboard.php
 msgid "Fleet Total"
 msgstr "Totalt för enhetsflottan"
+
+#: includes/devices.php
+msgid "Select a Cacti Device on the same data collector as the UPS."
+msgstr ""
+
+#: includes/devices.php
+msgid "A Cacti Device can only be linked to one UPS."
+msgstr ""
 
 #: includes/field_maps.php
 msgid "Delay period before APCUPSD starts sounding alarm"
@@ -826,10 +866,6 @@ msgstr "En självsignerad NUT-certifikat kräver dess SHA-256-fingeravtryck. Ang
 msgid "Unable to connect to the NUT server %s: %s"
 msgstr "Kan inte ansluta till NUT-servern %s: %s"
 
-#: poller_apcupsd.php
-msgid "The NUT server did not return any variables for this UPS."
-msgstr "NUT-servern returnerade inga variabler för denna UPS."
-
 #: setup.php
 msgid "Manage UPS's"
 msgstr "Hantera UPS:er"
@@ -1053,6 +1089,10 @@ msgstr "SNMP-alternativ"
 #: upses.php
 msgid "The hostname where the snmp agent is located."
 msgstr "Värdnamnet där SNMP-agenten finns."
+
+#: upses.php
+msgid "Enter an SNMP port from 1 to 65535."
+msgstr ""
 
 #: upses.php
 msgid "You do not have permission to edit that Cacti Device, so the UPS cannot be linked to it."
@@ -1328,6 +1368,9 @@ msgstr "Inga UPS:er hittades"
 #: upses.php
 msgid "Not Avail"
 msgstr "Inte tillgänglig"
+
+#~ msgid "The NUT server did not return any variables for this UPS."
+#~ msgstr "NUT-servern returnerade inga variabler för denna UPS."
 
 #~ msgid "Enter the TCP Port for this UPS."
 #~ msgstr "Ange TCP-porten för denna UPS."
