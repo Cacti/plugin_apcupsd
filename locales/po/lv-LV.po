@@ -16,6 +16,22 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=3; plural=(n % 10 == 0 || n % 100 >= 11 && n % 100 <= 19) ? 0 : ((n % 10 == 1 && n % 100 != 11) ? 1 : 2);\n"
 
+#: includes/collection.php
+msgid "SNMP uptime unavailable"
+msgstr ""
+
+#: includes/collection.php
+msgid "No UPS measurements returned by SNMP"
+msgstr ""
+
+#: includes/collection.php
+msgid "No UPS measurements returned"
+msgstr ""
+
+#: includes/collection.php
+msgid "Unable to store UPS measurements"
+msgstr ""
+
 #: includes/dashboard.php upses.php
 msgid "Line Voltage"
 msgstr "Tīkla spriegums"
@@ -143,6 +159,10 @@ msgstr "NUT"
 #: includes/dashboard.php
 msgid "SNMP"
 msgstr "SNMP"
+
+#: includes/dashboard.php upses.php
+msgid "Unavailable"
+msgstr ""
 
 #: includes/dashboard.php upses.php
 msgid "UPS Name"
@@ -460,6 +480,14 @@ msgstr "Atvērt UPS informācijas paneli"
 #: includes/dashboard.php
 msgid "Fleet Total"
 msgstr "Parka kopsumma"
+
+#: includes/devices.php
+msgid "Select a Cacti Device on the same data collector as the UPS."
+msgstr ""
+
+#: includes/devices.php
+msgid "A Cacti Device can only be linked to one UPS."
+msgstr ""
 
 #: includes/field_maps.php
 msgid "Delay period before APCUPSD starts sounding alarm"
@@ -850,10 +878,6 @@ msgstr ""
 msgid "Unable to connect to the NUT server %s: %s"
 msgstr "Nevar izveidot savienojumu ar NUT serveri %s: %s"
 
-#: poller_apcupsd.php
-msgid "The NUT server did not return any variables for this UPS."
-msgstr "NUT serveris neatgrieza nevienu mainīgo šim UPS."
-
 #: setup.php
 msgid "Manage UPS's"
 msgstr "Pārvaldīt UPS"
@@ -1079,6 +1103,10 @@ msgstr "SNMP opcijas"
 #: upses.php
 msgid "The hostname where the snmp agent is located."
 msgstr "Resursdatora nosaukums, kurā atrodas SNMP aģents."
+
+#: upses.php
+msgid "Enter an SNMP port from 1 to 65535."
+msgstr ""
 
 #: upses.php
 msgid "You do not have permission to edit that Cacti Device, so the UPS cannot be linked to it."
@@ -1365,6 +1393,9 @@ msgstr "Nav atrasts neviens UPS"
 #: upses.php
 msgid "Not Avail"
 msgstr "Nav pieejams"
+
+#~ msgid "The NUT server did not return any variables for this UPS."
+#~ msgstr "NUT serveris neatgrieza nevienu mainīgo šim UPS."
 
 #~ msgid "Accept any certificate without checking it.  The connection is still encrypted, but the NUT server is not authenticated, so a man-in-the-middle could read the NUT credentials.  Prefer the CA / Certificate File above."
 #~ msgstr "Pieņemt jebkuru sertifikātu bez tā pārbaudes. Savienojums joprojām ir šifrēts, taču NUT serveris netiek autentificēts, tādēļ starpniekuzbrukumā varētu nolasīt NUT akreditācijas datus. Labāk izmantojiet augstāk norādīto CA / sertifikāta failu."
