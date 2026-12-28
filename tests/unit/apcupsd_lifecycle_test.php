@@ -255,6 +255,14 @@ describe('poller self-upgrade', function () {
 			->and($calls('db_execute_prepared', 'SET config_revision'))->toHaveCount(1);
 	});
 
+	it('does not poll when the configuration revision count cannot be read', function () use ($columns) {
+		apcupsd_test_mock_db('db_fetch_assoc_prepared', 'information_schema.COLUMNS', $columns());
+		apcupsd_test_mock_db('db_fetch_cell_prepared', 'WHERE config_revision = ?', false);
+
+		expect(apcupsd_poller_check_upgrade(2))->toBeFalse()
+			->and(implode(' ', $GLOBALS['__test_cacti_log']))->toContain('UPS polling is skipped');
+	});
+
 	it('skips polling when the main poller upgrade fails to reconcile a table', function () use ($columns, $calls) {
 		apcupsd_test_mock_db('db_fetch_assoc_prepared', 'information_schema.COLUMNS', $columns());
 		apcupsd_test_mock_db('db_fetch_cell_prepared', 'plugin_config', '2.0.2');

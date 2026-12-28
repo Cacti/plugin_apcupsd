@@ -242,8 +242,13 @@ function apcupsd_column_types_ready(): bool {
 function apcupsd_schema_ready(): bool {
 	$missing = apcupsd_missing_columns();
 
-	return $missing !== null && !cacti_sizeof($missing) && apcupsd_column_types_ready()
-		&& !db_fetch_cell_prepared('SELECT COUNT(*) FROM apcupsd_ups WHERE config_revision = ?', ['']);
+	if ($missing === null || cacti_sizeof($missing) || !apcupsd_column_types_ready()) {
+		return false;
+	}
+
+	$unrevised = db_fetch_cell_prepared('SELECT COUNT(*) FROM apcupsd_ups WHERE config_revision = ?', ['']);
+
+	return $unrevised !== false && (int) $unrevised === 0;
 }
 
 /**
