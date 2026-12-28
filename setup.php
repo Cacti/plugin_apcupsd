@@ -193,7 +193,11 @@ function plugin_apcupsd_upgrade(): bool {
  * later request rather than being recorded as a completed upgrade. Only
  * runs on plugins.php/upses.php: apcupsd.php is guarded by the realm the
  * upgrade registers, which Cacti has already checked by the time this runs.
- * Called from apcupsd_config_arrays() on every relevant page load.
+ * Called from apcupsd_config_arrays() on every relevant page load, and from
+ * apcupsd_poller_check_upgrade() with $force so a code update does not wait
+ * for someone to open those pages.
+ *
+ * @param bool $force Run outside plugins.php/upses.php, such as from the poller.
  *
  * @return void
  *
@@ -205,12 +209,12 @@ function plugin_apcupsd_upgrade(): bool {
  *                                   database-touching functions in this
  *                                   file).
  */
-function apcupsd_check_upgrade(): void {
+function apcupsd_check_upgrade(bool $force = false): void {
 	global $config, $database_default;
 
 	$files = ['plugins.php', 'upses.php'];
 
-	if (isset($_SERVER['PHP_SELF']) && !in_array(basename($_SERVER['PHP_SELF']), $files, true)) {
+	if (!$force && isset($_SERVER['PHP_SELF']) && !in_array(basename($_SERVER['PHP_SELF']), $files, true)) {
 		return;
 	}
 
@@ -268,6 +272,58 @@ function apcupsd_check_upgrade(): void {
 		// Remove files tombstoned in manifest.json plus the dev-only tests/ tree.
 		apcupsd_prune_files();
 	}
+}
+
+/**
+ * Upgrades the plugin from the poller when the code is newer than the
+ * database, for example after a git pull, instead of polling against a schema
+ * that lacks columns. Missing columns are added by reconciling the tables.
+ * When the stored version differs, the main poller runs the full upgrade
+ * instead. A remote collector never compares versions, because
+ * plugin_config there is a replica of main.
+ *
+ * @param int $poller_id Local collector.
+ *
+ * @return bool Whether every plugin column exists and polling may proceed.
+ */
+function apcupsd_poller_check_upgrade(int $poller_id): bool {
+	global $config;
+
+	require_once($config['base_path'] . '/plugins/apcupsd/includes/database.php');
+
+	$missing = apcupsd_missing_columns();
+	$tables  = $missing === null || cacti_sizeof($missing) > 0;
+	$version = false;
+
+	if ($poller_id === 1) {
+		$info    = plugin_apcupsd_version();
+		$version = db_fetch_cell_prepared('SELECT version
+			FROM plugin_config
+			WHERE directory = ?',
+			['apcupsd']) != $info['version'];
+	}
+
+	if (!$tables && !$version) {
+		return true;
+	}
+
+	cacti_log('NOTE: apcupsd database is older than the plugin code' . ($missing ? ', missing ' . implode(', ', $missing) : '') . '. Upgrading from the poller.', false, 'APCUPSD');
+
+	if ($version) {
+		apcupsd_check_upgrade(true);
+	} else {
+		apcupsd_upgrade_tables();
+	}
+
+	$missing = apcupsd_missing_columns();
+
+	if ($missing === null || cacti_sizeof($missing) > 0) {
+		cacti_log('ERROR: apcupsd upgrade did not add every column' . ($missing ? ' (' . implode(', ', $missing) . ')' : '') . '. UPS polling is skipped until the upgrade succeeds.', false, 'APCUPSD');
+
+		return false;
+	}
+
+	return true;
 }
 
 /**

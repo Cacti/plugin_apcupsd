@@ -176,6 +176,48 @@ function apcupsd_remote_table(string $table, array $definition, PDO $remote): bo
 }
 
 /**
+ * Lists the plugin columns missing from the current database, for example
+ * after new code was deployed but the upgrade has not run yet.
+ *
+ * @return array<int,string>|null Missing "table.column" names, or null when
+ *                                the columns could not be read.
+ */
+function apcupsd_missing_columns(): ?array {
+	$tables = [
+		'apcupsd_ups'       => apcupsd_ups_table_data(),
+		'apcupsd_ups_stats' => apcupsd_ups_stats_table_data(),
+	];
+
+	$rows = db_fetch_assoc_prepared('SELECT TABLE_NAME AS table_name, COLUMN_NAME AS column_name
+		FROM information_schema.COLUMNS
+		WHERE TABLE_SCHEMA = DATABASE()
+		AND TABLE_NAME IN (?, ?)',
+		array_keys($tables));
+
+	if (!is_array($rows)) {
+		return null;
+	}
+
+	$found = [];
+
+	foreach ($rows as $row) {
+		$found[$row['table_name'] . '.' . $row['column_name']] = true;
+	}
+
+	$missing = [];
+
+	foreach ($tables as $table => $data) {
+		foreach ($data['columns'] as $column) {
+			if (!isset($found[$table . '.' . $column['name']])) {
+				$missing[] = $table . '.' . $column['name'];
+			}
+		}
+	}
+
+	return $missing;
+}
+
+/**
  * Returns a copy of a table definition with an array-valued 'primary'
  * flattened to the scalar column list api_plugin_db_table_create() expects.
  * Down to the plugin's minimum Cacti compat (1.2.29) that API interpolates

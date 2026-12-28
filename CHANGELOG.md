@@ -2,6 +2,7 @@
 
 --- develop ---
 
+* issue#114: The poller now upgrades the plugin's tables itself when the code is newer than the database, for example after a `git pull`. Before, UPS samples were rejected with `Undefined array key "config_revision"` until someone opened the Plugins or UPSes page.
 * tests: Follow a fleet link in Chrome and verify the UPS dashboard keeps its own session timeout after the fleet refresh interval.
 
 * issue#107: Check the five-row fallback without Intropage even when Pest runs the panel tests in random order
