@@ -318,7 +318,7 @@ function apcupsd_poller_check_upgrade(int $poller_id): bool {
 	if (!$upgraded || !apcupsd_schema_ready()) {
 		$missing = apcupsd_missing_columns();
 
-		cacti_log('ERROR: apcupsd database upgrade did not complete' . ($missing ? ', missing ' . implode(', ', $missing) : '') . '. UPS polling is skipped until the upgrade succeeds.', false, 'APCUPSD');
+		cacti_log('ERROR: apcupsd database upgrade did not complete' . ($missing ? ', missing ' . implode(', ', $missing) : '') . '. UPS polling is skipped until the upgrade succeeds.', true, 'APCUPSD');
 
 		return false;
 	}

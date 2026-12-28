@@ -263,6 +263,13 @@ describe('poller self-upgrade', function () {
 			->and(implode(' ', $GLOBALS['__test_cacti_log']))->toContain('UPS polling is skipped');
 	});
 
+	it('does not poll when the plugin columns cannot be read', function () {
+		apcupsd_test_mock_db('db_fetch_assoc_prepared', 'information_schema.COLUMNS', false);
+
+		expect(apcupsd_missing_columns())->toBeNull()
+			->and(apcupsd_poller_check_upgrade(2))->toBeFalse();
+	});
+
 	it('skips polling when the main poller upgrade fails to reconcile a table', function () use ($columns, $calls) {
 		apcupsd_test_mock_db('db_fetch_assoc_prepared', 'information_schema.COLUMNS', $columns());
 		apcupsd_test_mock_db('db_fetch_cell_prepared', 'plugin_config', '2.0.2');
