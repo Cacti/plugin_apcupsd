@@ -16,6 +16,22 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+#: includes/collection.php
+msgid "SNMP uptime unavailable"
+msgstr ""
+
+#: includes/collection.php
+msgid "No UPS measurements returned by SNMP"
+msgstr ""
+
+#: includes/collection.php
+msgid "No UPS measurements returned"
+msgstr ""
+
+#: includes/collection.php
+msgid "Unable to store UPS measurements"
+msgstr ""
+
 #: includes/dashboard.php upses.php
 msgid "Line Voltage"
 msgstr "Lynspanning"
@@ -143,6 +159,10 @@ msgstr "NUT"
 #: includes/dashboard.php
 msgid "SNMP"
 msgstr "SNMP"
+
+#: includes/dashboard.php upses.php
+msgid "Unavailable"
+msgstr ""
 
 #: includes/dashboard.php upses.php
 msgid "UPS Name"
@@ -460,6 +480,14 @@ msgstr "Maak UPS-paneelbord oop"
 #: includes/dashboard.php
 msgid "Fleet Total"
 msgstr "Vloottotaal"
+
+#: includes/devices.php
+msgid "Select a Cacti Device on the same data collector as the UPS."
+msgstr ""
+
+#: includes/devices.php
+msgid "A Cacti Device can only be linked to one UPS."
+msgstr ""
 
 #: includes/field_maps.php
 msgid "Delay period before APCUPSD starts sounding alarm"
@@ -850,10 +878,6 @@ msgstr ""
 msgid "Unable to connect to the NUT server %s: %s"
 msgstr "Kan nie met die NUT-bediener %s koppel nie: %s"
 
-#: poller_apcupsd.php
-msgid "The NUT server did not return any variables for this UPS."
-msgstr "Die NUT-bediener het geen veranderlikes vir hierdie UPS teruggestuur nie."
-
 #: setup.php
 msgid "Manage UPS's"
 msgstr "Bestuur UPS'e"
@@ -1079,6 +1103,10 @@ msgstr "SNMP-opsies"
 #: upses.php
 msgid "The hostname where the snmp agent is located."
 msgstr "Die gasheernaam waar die SNMP-agent geleë is."
+
+#: upses.php
+msgid "Enter an SNMP port from 1 to 65535."
+msgstr ""
 
 #: upses.php
 msgid "You do not have permission to edit that Cacti Device, so the UPS cannot be linked to it."
@@ -1354,6 +1382,9 @@ msgstr "Geen UPS'e gevind nie"
 #: upses.php
 msgid "Not Avail"
 msgstr "Nie beskikb."
+
+#~ msgid "The NUT server did not return any variables for this UPS."
+#~ msgstr "Die NUT-bediener het geen veranderlikes vir hierdie UPS teruggestuur nie."
 
 #~ msgid "Accept any certificate without checking it.  The connection is still encrypted, but the NUT server is not authenticated, so a man-in-the-middle could read the NUT credentials.  Prefer the CA / Certificate File above."
 #~ msgstr "Aanvaar enige sertifikaat sonder om dit na te gaan. Die verbinding is steeds geënkripteer, maar die NUT-bediener word nie gestaaf nie, dus kan 'n tussenganger die NUT-aanmeldbewyse lees. Verkies die CA- / sertifikaatlêer hierbo."
