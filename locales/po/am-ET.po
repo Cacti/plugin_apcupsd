@@ -16,6 +16,22 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
+#: includes/collection.php
+msgid "SNMP uptime unavailable"
+msgstr ""
+
+#: includes/collection.php
+msgid "No UPS measurements returned by SNMP"
+msgstr ""
+
+#: includes/collection.php
+msgid "No UPS measurements returned"
+msgstr ""
+
+#: includes/collection.php
+msgid "Unable to store UPS measurements"
+msgstr ""
+
 #: includes/dashboard.php upses.php
 msgid "Line Voltage"
 msgstr "የመስመር ቮልቴጅ"
@@ -143,6 +159,10 @@ msgstr "NUT"
 #: includes/dashboard.php
 msgid "SNMP"
 msgstr "SNMP"
+
+#: includes/dashboard.php upses.php
+msgid "Unavailable"
+msgstr ""
 
 #: includes/dashboard.php upses.php
 msgid "UPS Name"
@@ -460,6 +480,14 @@ msgstr "የUPS ዳሽቦርድ ክፈት"
 #: includes/dashboard.php
 msgid "Fleet Total"
 msgstr "የስብስብ ድምር"
+
+#: includes/devices.php
+msgid "Select a Cacti Device on the same data collector as the UPS."
+msgstr ""
+
+#: includes/devices.php
+msgid "A Cacti Device can only be linked to one UPS."
+msgstr ""
 
 #: includes/field_maps.php
 msgid "Delay period before APCUPSD starts sounding alarm"
@@ -850,10 +878,6 @@ msgstr ""
 msgid "Unable to connect to the NUT server %s: %s"
 msgstr "ከNUT አገልጋይ %s: %s ጋር መገናኘት አልተቻለም"
 
-#: poller_apcupsd.php
-msgid "The NUT server did not return any variables for this UPS."
-msgstr "የNUT አገልጋዩ ለዚህ UPS ምንም ተለዋዋጮችን አልመለሰም።"
-
 #: setup.php
 msgid "Manage UPS's"
 msgstr "UPSዎችን ያስተዳድሩ"
@@ -1079,6 +1103,10 @@ msgstr "የSNMP አማራጮች"
 #: upses.php
 msgid "The hostname where the snmp agent is located."
 msgstr "የsnmp ወኪል የሚገኝበት የአስተናጋጅ ስም።"
+
+#: upses.php
+msgid "Enter an SNMP port from 1 to 65535."
+msgstr ""
 
 #: upses.php
 msgid "You do not have permission to edit that Cacti Device, so the UPS cannot be linked to it."
@@ -1354,6 +1382,9 @@ msgstr "ምንም UPSዎች አልተገኙም"
 #: upses.php
 msgid "Not Avail"
 msgstr "አይገኝም"
+
+#~ msgid "The NUT server did not return any variables for this UPS."
+#~ msgstr "የNUT አገልጋዩ ለዚህ UPS ምንም ተለዋዋጮችን አልመለሰም።"
 
 #~ msgid "Accept any certificate without checking it.  The connection is still encrypted, but the NUT server is not authenticated, so a man-in-the-middle could read the NUT credentials.  Prefer the CA / Certificate File above."
 #~ msgstr "ማንኛውንም የምስክር ወረቀት ሳይፈትሹ ይቀበሉ። ግንኙነቱ አሁንም የተመሰጠረ ነው፣ ነገር ግን የNUT አገልጋዩ አልተረጋገጠም፣ ስለዚህ መሃል-ገብ አጥቂ የNUT ማረጋገጫዎችን ሊያነብ ይችላል። ከላይ ያለውን CA / የምስክር ወረቀት ፋይል ይምረጡ።"
