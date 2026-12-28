@@ -234,4 +234,34 @@ describe('poller self-upgrade', function () {
 			->and($GLOBALS['__test_enabled_hooks_calls'])->toBeEmpty()
 			->and(implode(' ', $GLOBALS['__test_cacti_log']))->toContain('UPS polling is skipped');
 	});
+
+	it('retries a column type change that did not take even though every column exists', function () use ($columns, $calls) {
+		apcupsd_test_mock_db('db_fetch_assoc_prepared', 'information_schema.COLUMNS', $columns());
+		apcupsd_test_mock_db('db_fetch_cell_prepared', 'information_schema.COLUMNS', 4);
+
+		expect(apcupsd_poller_check_upgrade(2))->toBeFalse()
+			->and($calls('db_update_table'))->toHaveCount(2)
+			->and(implode(' ', $GLOBALS['__test_cacti_log']))->toContain('UPS polling is skipped');
+	});
+
+	it('finishes an interrupted config_revision backfill before polling', function () use ($columns, $calls) {
+		$reads = 0;
+		apcupsd_test_mock_db('db_fetch_assoc_prepared', 'information_schema.COLUMNS', $columns());
+		apcupsd_test_mock_db('db_fetch_cell_prepared', 'WHERE config_revision = ?', function () use (&$reads) {
+			return $reads++ === 0 ? 3 : 0;
+		});
+
+		expect(apcupsd_poller_check_upgrade(2))->toBeTrue()
+			->and($calls('db_execute_prepared', 'SET config_revision'))->toHaveCount(1);
+	});
+
+	it('skips polling when the main poller upgrade fails to reconcile a table', function () use ($columns, $calls) {
+		apcupsd_test_mock_db('db_fetch_assoc_prepared', 'information_schema.COLUMNS', $columns());
+		apcupsd_test_mock_db('db_fetch_cell_prepared', 'plugin_config', '2.0.2');
+		$GLOBALS['__test_db_update_table_result'] = false;
+
+		expect(apcupsd_poller_check_upgrade(1))->toBeFalse()
+			->and($calls('db_execute_prepared', 'UPDATE plugin_config'))->toBeEmpty()
+			->and(implode(' ', $GLOBALS['__test_cacti_log']))->toContain('UPS polling is skipped');
+	});
 });

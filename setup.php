@@ -199,7 +199,8 @@ function plugin_apcupsd_upgrade(): bool {
  *
  * @param bool $force Run outside plugins.php/upses.php, such as from the poller.
  *
- * @return void
+ * @return bool False when the schema reconciliation failed and the stored
+ *              version was left unchanged, otherwise true.
  *
  * @global array  $config           Cacti global configuration array; used
  *                                   to load database.php/functions.php.
@@ -209,13 +210,13 @@ function plugin_apcupsd_upgrade(): bool {
  *                                   database-touching functions in this
  *                                   file).
  */
-function apcupsd_check_upgrade(bool $force = false): void {
+function apcupsd_check_upgrade(bool $force = false): bool {
 	global $config, $database_default;
 
 	$files = ['plugins.php', 'upses.php'];
 
 	if (!$force && isset($_SERVER['PHP_SELF']) && !in_array(basename($_SERVER['PHP_SELF']), $files, true)) {
-		return;
+		return true;
 	}
 
 	require_once($config['library_path'] . '/database.php');
@@ -244,7 +245,7 @@ function apcupsd_check_upgrade(bool $force = false): void {
 		if (!apcupsd_upgrade_tables()) {
 			cacti_log('WARNING: apcupsd schema reconciliation failed; leaving plugin_config.version unchanged so the upgrade retries on the next request', false, 'APCUPSD');
 
-			return;
+			return false;
 		}
 
 		db_execute_prepared('UPDATE plugin_config SET
@@ -272,27 +273,28 @@ function apcupsd_check_upgrade(bool $force = false): void {
 		// Remove files tombstoned in manifest.json plus the dev-only tests/ tree.
 		apcupsd_prune_files();
 	}
+
+	return true;
 }
 
 /**
  * Upgrades the plugin from the poller when the code is newer than the
- * database, for example after a git pull, instead of polling against a schema
- * that lacks columns. Missing columns are added by reconciling the tables.
+ * database, for example after a git pull, instead of polling against an
+ * incomplete schema. A missing column, a column type that did not take or an
+ * unfinished backfill is retried by reconciling the tables on every cycle.
  * When the stored version differs, the main poller runs the full upgrade
  * instead. A remote collector never compares versions, because
  * plugin_config there is a replica of main.
  *
  * @param int $poller_id Local collector.
  *
- * @return bool Whether every plugin column exists and polling may proceed.
+ * @return bool Whether the upgrade is complete and polling may proceed.
  */
 function apcupsd_poller_check_upgrade(int $poller_id): bool {
 	global $config;
 
 	require_once($config['base_path'] . '/plugins/apcupsd/includes/database.php');
 
-	$missing = apcupsd_missing_columns();
-	$tables  = $missing === null || cacti_sizeof($missing) > 0;
 	$version = false;
 
 	if ($poller_id === 1) {
@@ -303,22 +305,20 @@ function apcupsd_poller_check_upgrade(int $poller_id): bool {
 			['apcupsd']) != $info['version'];
 	}
 
-	if (!$tables && !$version) {
+	if (!$version && apcupsd_schema_ready()) {
 		return true;
-	}
-
-	cacti_log('NOTE: apcupsd database is older than the plugin code' . ($missing ? ', missing ' . implode(', ', $missing) : '') . '. Upgrading from the poller.', false, 'APCUPSD');
-
-	if ($version) {
-		apcupsd_check_upgrade(true);
-	} else {
-		apcupsd_upgrade_tables();
 	}
 
 	$missing = apcupsd_missing_columns();
 
-	if ($missing === null || cacti_sizeof($missing) > 0) {
-		cacti_log('ERROR: apcupsd upgrade did not add every column' . ($missing ? ' (' . implode(', ', $missing) . ')' : '') . '. UPS polling is skipped until the upgrade succeeds.', false, 'APCUPSD');
+	cacti_log('NOTE: apcupsd database is older than the plugin code' . ($missing ? ', missing ' . implode(', ', $missing) : '') . '. Upgrading from the poller.', false, 'APCUPSD');
+
+	$upgraded = $version ? apcupsd_check_upgrade(true) : apcupsd_upgrade_tables();
+
+	if (!$upgraded || !apcupsd_schema_ready()) {
+		$missing = apcupsd_missing_columns();
+
+		cacti_log('ERROR: apcupsd database upgrade did not complete' . ($missing ? ', missing ' . implode(', ', $missing) : '') . '. UPS polling is skipped until the upgrade succeeds.', false, 'APCUPSD');
 
 		return false;
 	}

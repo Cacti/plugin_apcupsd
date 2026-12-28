@@ -218,6 +218,35 @@ function apcupsd_missing_columns(): ?array {
 }
 
 /**
+ * Checks the apcupsd_ups column types the collector relies on. Some older
+ * core versions report success even when a column change did not take.
+ *
+ * @return bool Whether the widened and added apcupsd_ups columns are in place.
+ */
+function apcupsd_column_types_ready(): bool {
+	$columns = db_fetch_cell_prepared("SELECT COUNT(*) FROM information_schema.COLUMNS
+		WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?
+		AND ((COLUMN_NAME = 'snmp_port' AND DATA_TYPE = 'smallint' AND COLUMN_TYPE LIKE '%unsigned%')
+			OR (COLUMN_NAME = 'snmp_skipped' AND CHARACTER_MAXIMUM_LENGTH >= 512)
+			OR COLUMN_NAME IN ('last_attempt', 'config_revision', 'snmp_checked'))", ['apcupsd_ups']);
+
+	return (int) $columns === 5;
+}
+
+/**
+ * Checks that a previous upgrade finished, beyond the column names: the
+ * column types took and every UPS has a configuration revision.
+ *
+ * @return bool Whether the collector may poll against this schema.
+ */
+function apcupsd_schema_ready(): bool {
+	$missing = apcupsd_missing_columns();
+
+	return $missing !== null && !cacti_sizeof($missing) && apcupsd_column_types_ready()
+		&& !db_fetch_cell_prepared('SELECT COUNT(*) FROM apcupsd_ups WHERE config_revision = ?', ['']);
+}
+
+/**
  * Returns a copy of a table definition with an array-valued 'primary'
  * flattened to the scalar column list api_plugin_db_table_create() expects.
  * Down to the plugin's minimum Cacti compat (1.2.29) that API interpolates
@@ -303,13 +332,7 @@ function apcupsd_upgrade_tables(): bool {
 
 	// Some older core versions report success even when a column change did not take.
 	if ($success && db_table_exists('apcupsd_ups')) {
-		$columns = db_fetch_cell_prepared("SELECT COUNT(*) FROM information_schema.COLUMNS
-			WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?
-			AND ((COLUMN_NAME = 'snmp_port' AND DATA_TYPE = 'smallint' AND COLUMN_TYPE LIKE '%unsigned%')
-				OR (COLUMN_NAME = 'snmp_skipped' AND CHARACTER_MAXIMUM_LENGTH >= 512)
-				OR COLUMN_NAME IN ('last_attempt', 'config_revision', 'snmp_checked'))", ['apcupsd_ups']);
-
-		if ((int) $columns !== 5 || !db_execute_prepared("UPDATE apcupsd_ups
+		if (!apcupsd_column_types_ready() || !db_execute_prepared("UPDATE apcupsd_ups
 			SET config_revision = REPLACE(UUID(), '-', '') WHERE config_revision = ?", [''])) {
 			return false;
 		}
