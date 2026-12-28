@@ -16,6 +16,22 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
+#: includes/collection.php
+msgid "SNMP uptime unavailable"
+msgstr ""
+
+#: includes/collection.php
+msgid "No UPS measurements returned by SNMP"
+msgstr ""
+
+#: includes/collection.php
+msgid "No UPS measurements returned"
+msgstr ""
+
+#: includes/collection.php
+msgid "Unable to store UPS measurements"
+msgstr ""
+
 #: includes/dashboard.php upses.php
 msgid "Line Voltage"
 msgstr "Fóltéèjì Ìlà"
@@ -143,6 +159,10 @@ msgstr "NUT"
 #: includes/dashboard.php
 msgid "SNMP"
 msgstr "SNMP"
+
+#: includes/dashboard.php upses.php
+msgid "Unavailable"
+msgstr ""
 
 #: includes/dashboard.php upses.php
 msgid "UPS Name"
@@ -460,6 +480,14 @@ msgstr "Ṣí Pátákó Ìṣàkóso UPS"
 #: includes/dashboard.php
 msgid "Fleet Total"
 msgstr "Àpapọ̀ Àkójọpọ̀"
+
+#: includes/devices.php
+msgid "Select a Cacti Device on the same data collector as the UPS."
+msgstr ""
+
+#: includes/devices.php
+msgid "A Cacti Device can only be linked to one UPS."
+msgstr ""
 
 #: includes/field_maps.php
 msgid "Delay period before APCUPSD starts sounding alarm"
@@ -850,10 +878,6 @@ msgstr ""
 msgid "Unable to connect to the NUT server %s: %s"
 msgstr "Kò ṣeé ṣe láti sopọ̀ mọ́ sáfà NUT %s: %s"
 
-#: poller_apcupsd.php
-msgid "The NUT server did not return any variables for this UPS."
-msgstr "Sáfà NUT kò dá ìyípadà kankan padà fún UPS yìí."
-
 #: setup.php
 msgid "Manage UPS's"
 msgstr "Ṣàkóso àwọn UPS"
@@ -1079,6 +1103,10 @@ msgstr "Àwọn Àṣàyàn SNMP"
 #: upses.php
 msgid "The hostname where the snmp agent is located."
 msgstr "Orúkọ olùgbàlejò ibi tí aṣojú snmp wà."
+
+#: upses.php
+msgid "Enter an SNMP port from 1 to 65535."
+msgstr ""
 
 #: upses.php
 msgid "You do not have permission to edit that Cacti Device, so the UPS cannot be linked to it."
@@ -1343,6 +1371,9 @@ msgstr "Kò sí UPS tí a rí"
 #: upses.php
 msgid "Not Avail"
 msgstr "Kò sí lọ́wọ́"
+
+#~ msgid "The NUT server did not return any variables for this UPS."
+#~ msgstr "Sáfà NUT kò dá ìyípadà kankan padà fún UPS yìí."
 
 #~ msgid "Accept any certificate without checking it.  The connection is still encrypted, but the NUT server is not authenticated, so a man-in-the-middle could read the NUT credentials.  Prefer the CA / Certificate File above."
 #~ msgstr "Gba ìwé-ẹ̀rí èyíkéyìí láì ṣàyẹ̀wò rẹ̀. Ìsopọ̀ náà ṣì wà ní ìpamọ́, ṣùgbọ́n a kò fìdí sáfà NUT múlẹ̀, nítorí náà ẹnìkejì ní àárín lè ka àwọn ìwé-ẹ̀rí ìwọlé NUT. Yàn fáìlì CA / Ìwé-ẹ̀rí lókè dípò."
