@@ -60,6 +60,9 @@ function html_nav_bar($base_url, $max_pages, $current_page, $rows_per_page, $tot
 function get_order_string($sort_columns = array()): string { return ''; }
 function html_header_sort_checkbox($header_items, $sort_column, $sort_direction, $include_form = true, $form_action = '', $return_to = '', $prefix = 'chk'): void {}
 function form_start($action, $id = '', $multipart = false): void {}
+function form_save_button($cancel_url, $force_type = '', $key_field = 'id'): void {}
+function inject_form_variables($form_array, $values = []): array { return ['fields' => $form_array, 'values' => $values]; }
+function draw_edit_form($array): void { $GLOBALS['__test_form'] = $array['fields']; }
 function form_alternate_row($row_id = '', $light = false, $disabled = false): void {}
 function form_end_row(): void {}
 function form_checkbox_cell($title, $id, $disabled = false): void {}

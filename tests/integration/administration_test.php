@@ -208,6 +208,38 @@ it('accepts only the known UPS types', function (string $type) {
 	expect(apcupsd_test_edit([], ['type_id' => $type, 'hostname' => 'nut2.example']))->toBeNull();
 })->with(['2.9', '3.0', '4', '03', ' 3', 'x']);
 
+it('draws the edit form without the saved secrets and says when to enter them again', function () {
+	global $fields_ups_edit;
+
+	apcupsd_test_admin();
+	$secrets         = ['nut_password' => 'nutpw', 'snmp_password' => 'authpw', 'snmp_priv_passphrase' => 'privpw'];
+	$previous        = $fields_ups_edit;
+	$fields_ups_edit = array_fill_keys(array_keys($secrets), ['description' => 'Help.', 'default' => 'global']) + ['location' => []];
+
+	apcupsd_test_mock_db('db_fetch_row_prepared', 'FROM apcupsd_ups', ['id' => 9, 'name' => 'rack', 'host_id' => 0] + $secrets);
+	test_set_request(['id' => '9']);
+
+	ob_start();
+
+	try {
+		ups_edit();
+	} finally {
+		$html            = ob_get_clean();
+		$form            = $GLOBALS['__test_form'] ?? [];
+		$fields_ups_edit = $previous;
+		unset($GLOBALS['__test_form']);
+	}
+
+	expect($form['values']['name'])->toBe('rack');
+
+	foreach ($secrets as $field => $value) {
+		expect($form['values'][$field])->toBe('')
+			->and($form['fields'][$field]['default'])->toBe('')
+			->and($form['fields'][$field]['description'])->toContain('Help. Leave blank to keep the saved value.')->toContain('Enter it again when you change')
+			->and($html)->not->toContain($value);
+	}
+});
+
 it('returns no linked devices when their lookup fails', function () {
 	apcupsd_test_admin();
 	apcupsd_test_mock_db('db_fetch_assoc_prepared', 'INNER JOIN apcupsd_ups', [['id' => '7'], ['id' => '8']]);
