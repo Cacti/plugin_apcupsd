@@ -526,6 +526,8 @@ function apcupsd_graph_lock_renew(): bool {
  * Keep the stored NUT and SNMP secrets of a UPS whose edit form sent them
  * back blank: the form never shows a saved secret, so blank means "unchanged".
  * A NUT password is dropped with its username, as anonymous access sends none.
+ * No secret is kept when the UPS's connection changes, so a stored secret is
+ * only ever used with the server it was entered for.
  *
  * @param array<string, mixed> $save   The values being saved.
  * @param array<string, mixed> $stored The UPS's stored row, or [] for a new UPS.
@@ -533,6 +535,10 @@ function apcupsd_graph_lock_renew(): bool {
  * @return array<string, mixed> $save with the kept secrets filled in.
  */
 function apcupsd_keep_stored_secrets(array $save, array $stored): array {
+	if (apcupsd_connection_changed($save, $stored)) {
+		$stored = [];
+	}
+
 	foreach (['nut_password', 'snmp_password', 'snmp_priv_passphrase'] as $secret) {
 		if (array_key_exists($secret, $save) && (string) $save[$secret] === '' && isset($stored[$secret])) {
 			$save[$secret] = $stored[$secret];
@@ -544,6 +550,59 @@ function apcupsd_keep_stored_secrets(array $save, array $stored): array {
 	}
 
 	return $save;
+}
+
+/**
+ * Whether the form changed where, or over which protocol, a UPS's secrets are
+ * sent.
+ *
+ * @param array<string, mixed> $save   The values being saved.
+ * @param array<string, mixed> $stored The UPS's stored row, or [] for a new UPS.
+ *
+ * @return bool True when the connection differs from the stored one.
+ */
+function apcupsd_connection_changed(array $save, array $stored): bool {
+	$type    = (int) ($save['type_id'] ?? 0);
+	$columns = ['type_id', 'hostname', $type === 2 ? 'snmp_port' : 'port'];
+
+	if ($type === 2) {
+		$columns[] = 'snmp_version';
+	} elseif ($type === 3) {
+		$columns[] = 'nut_tls';
+	}
+
+	foreach ($columns as $column) {
+		if ((string) ($save[$column] ?? '') !== (string) ($stored[$column] ?? '')) {
+			return true;
+		}
+	}
+
+	return false;
+}
+
+/**
+ * The secrets that the UPS's connection uses and that were stored, but are
+ * blank after apcupsd_keep_stored_secrets(), so they must be entered again.
+ *
+ * @param array<string, mixed> $save   The values being saved.
+ * @param array<string, mixed> $stored The UPS's stored row, or [] for a new UPS.
+ *
+ * @return array<int, string> The secret columns to ask for.
+ */
+function apcupsd_missing_secrets(array $save, array $stored): array {
+	$used = [];
+
+	if ($save['type_id'] == 3 && (string) $save['nut_username'] !== '') {
+		$used[] = 'nut_password';
+	} elseif ($save['type_id'] == 2 && $save['snmp_version'] == 3) {
+		foreach (['snmp_password' => 'snmp_auth_protocol', 'snmp_priv_passphrase' => 'snmp_priv_protocol'] as $secret => $protocol) {
+			if (!in_array((string) $save[$protocol], ['', '[None]'], true)) {
+				$used[] = $secret;
+			}
+		}
+	}
+
+	return array_values(array_filter($used, fn ($secret) => (string) $save[$secret] === '' && (string) ($stored[$secret] ?? '') !== ''));
 }
 
 /**

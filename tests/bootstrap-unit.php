@@ -430,7 +430,7 @@ if (!function_exists('get_nfilter_request_var')) {
 
 if (!function_exists('get_filter_request_var')) {
 	function get_filter_request_var($name, $filter = FILTER_VALIDATE_INT, $options = array()) {
-		return '';
+		return $GLOBALS['__test_request'][$name] ?? '';
 	}
 }
 

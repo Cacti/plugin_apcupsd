@@ -290,7 +290,9 @@ type:
   data.  The password is stored in the Cacti database the same way SNMP
   community strings and passwords are.  The edit form never shows a saved
   NUT password, SNMP v3 password or privacy passphrase: leave the field blank
-  to keep it, or type a new one to replace it.
+  to keep it, or type a new one to replace it.  Enter it again when you change
+  the UPS type, hostname, port, SNMP version or TLS option; the saved one is
+  not used for the new connection.
 
 * **Use TLS (STARTTLS)**: encrypts the connection before any credentials are
   sent (the `openssl` PHP extension is required).  The NUT server must support
