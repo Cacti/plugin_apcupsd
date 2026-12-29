@@ -2,6 +2,8 @@
 
 --- develop ---
 
+* security#116: Ask for the NUT password and SNMP v3 passphrases again when a UPS's type, hostname, port, SNMP version or TLS option changes, instead of using the saved ones for the new connection. Other edits still keep the saved values, and saved secrets the new connection does not use are cleared
+* issue#116: Enable and Disable on the UPSes page no longer stop with a TypeError when the linked devices cannot be read from the database
 * issue#114: The poller now upgrades the plugin's tables itself when the code is newer than the database, for example after a `git pull`. Before, UPS samples were rejected with `Undefined array key "config_revision"` until someone opened the Plugins or UPSes page.
 * tests: Follow a fleet link in Chrome and verify the UPS dashboard keeps its own session timeout after the fleet refresh interval.
 

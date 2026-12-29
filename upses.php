@@ -346,7 +346,7 @@ function form_save(): void {
 	if (isset_request_var('save_component_ups')) {
 		$save['id']           = get_filter_request_var('id');
 		$save['host_id']      = form_input_validate(get_nfilter_request_var('host_id'), 'host_id', '', true, 3);
-		$save['type_id']      = form_input_validate(get_nfilter_request_var('type_id'), 'type_id', '', true, 3);
+		$save['type_id']      = form_input_validate(get_nfilter_request_var('type_id'), 'type_id', '^[123]$', true, 3);
 		$save['name']         = form_input_validate(get_nfilter_request_var('name'), 'name', '', false, 3);
 		$save['description']  = form_input_validate(get_nfilter_request_var('description'), 'description', '', true, 3);
 		$save['site_id']      = form_input_validate(get_nfilter_request_var('site_id'), 'site_id', '^[0-9]+$', true, 3);
@@ -423,14 +423,25 @@ function form_save(): void {
 
 		$save['snmp_timeout']         = form_input_validate(get_nfilter_request_var('snmp_timeout'), 'snmp_timeout', '', true, 3);
 
-		// The edit form does not send saved secrets back to the browser, so a blank one keeps what is stored.
-		$stored = !empty($save['id']) ? db_fetch_row_prepared('SELECT host_id, type_id, hostname, port, timeout, nut_username, nut_password, snmp_password, snmp_priv_passphrase
+		// The edit form does not send saved secrets back to the browser, so a blank one keeps what is stored,
+		// unless the UPS now connects somewhere else.
+		$stored = !empty($save['id']) ? db_fetch_row_prepared('SELECT host_id, type_id, hostname, port, timeout, nut_username, nut_password, nut_tls, snmp_version, snmp_port, snmp_password, snmp_priv_passphrase
 			FROM apcupsd_ups
 			WHERE id = ?',
 			[$save['id']]) : [];
 		$stored = is_array($stored) ? $stored : [];
 
 		$save = apcupsd_keep_stored_secrets($save, $stored);
+
+		$missing = apcupsd_missing_secrets($save, $stored);
+
+		foreach ($missing as $secret) {
+			form_input_validate('', $secret, '^$', false, 3);
+		}
+
+		if (cacti_sizeof($missing)) {
+			raise_message('apcupsd_secret_required', __('The connection settings of this UPS changed.  Enter its NUT password or SNMP passphrases again to save it.', 'apcupsd'), MESSAGE_LEVEL_ERROR);
+		}
 
 		// Linking a UPS to a device lets this form rewrite and disable that device, so it needs the
 		// rights to edit it; a UPS already linked is saved, but its device is only updated with them.
@@ -750,11 +761,13 @@ function apcupsd_linked_host_ids(array $ups_ids): array {
 
 	$placeholders = implode(',', array_fill(0, cacti_sizeof($ups_ids), '?'));
 
-	return array_column(db_fetch_assoc_prepared("SELECT DISTINCT h.id
+	$hosts = db_fetch_assoc_prepared("SELECT DISTINCT h.id
 		FROM host AS h
 		INNER JOIN apcupsd_ups AS u ON h.id = u.host_id
 		WHERE u.id IN ($placeholders)",
-		$ups_ids), 'id');
+		$ups_ids);
+
+	return array_column(is_array($hosts) ? $hosts : [], 'id');
 }
 
 /**
@@ -1042,7 +1055,7 @@ function ups_edit(): void {
 			// Cacti fills an empty field from its default, the global SNMP credentials
 			$fields_ups_edit[$secret]['default'] = '';
 
-			$fields_ups_edit[$secret]['description'] = ($fields_ups_edit[$secret]['description'] ?? '') . ' ' . __('Leave blank to keep the saved value.', 'apcupsd');
+			$fields_ups_edit[$secret]['description'] = ($fields_ups_edit[$secret]['description'] ?? '') . ' ' . __('Leave blank to keep the saved value.  Enter it again when you change the UPS type, hostname, port, SNMP version or TLS option.', 'apcupsd');
 		}
 	}
 
