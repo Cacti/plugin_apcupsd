@@ -761,11 +761,13 @@ function apcupsd_linked_host_ids(array $ups_ids): array {
 
 	$placeholders = implode(',', array_fill(0, cacti_sizeof($ups_ids), '?'));
 
-	return array_column(db_fetch_assoc_prepared("SELECT DISTINCT h.id
+	$hosts = db_fetch_assoc_prepared("SELECT DISTINCT h.id
 		FROM host AS h
 		INNER JOIN apcupsd_ups AS u ON h.id = u.host_id
 		WHERE u.id IN ($placeholders)",
-		$ups_ids), 'id');
+		$ups_ids);
+
+	return array_column(is_array($hosts) ? $hosts : [], 'id');
 }
 
 /**

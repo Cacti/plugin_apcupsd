@@ -195,3 +195,12 @@ it('drops an unused secret instead of asking for it when the connection changes'
 	'apcupsd'       => [['type_id' => 1], ['hostname' => 'apc2.example'], ['snmp_password' => '', 'snmp_priv_passphrase' => '']],
 	'anonymous NUT' => [[], ['hostname' => 'nut2.example', 'nut_username' => ''], ['nut_password' => '']],
 ]);
+
+it('returns no linked devices when their lookup fails', function () {
+	apcupsd_test_admin();
+	apcupsd_test_mock_db('db_fetch_assoc_prepared', 'INNER JOIN apcupsd_ups', [['id' => '7'], ['id' => '8']]);
+	expect(apcupsd_linked_host_ids([1, 2]))->toBe(['7', '8']);
+
+	apcupsd_test_mock_db('db_fetch_assoc_prepared', 'INNER JOIN apcupsd_ups', false);
+	expect(apcupsd_linked_host_ids([1, 2]))->toBe([]);
+});
