@@ -537,6 +537,9 @@ function apcupsd_graph_lock_renew(): bool {
 function apcupsd_keep_stored_secrets(array $save, array $stored): array {
 	if (apcupsd_connection_changed($save, $stored)) {
 		$stored = [];
+
+		// The form sends no NUT password for the other types, so clear the stored one here.
+		$save += ['nut_password' => ''];
 	}
 
 	foreach (['nut_password', 'snmp_password', 'snmp_priv_passphrase'] as $secret) {

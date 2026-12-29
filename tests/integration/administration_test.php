@@ -91,7 +91,7 @@ it('validates SNMP ports before storing a new UPS', function (string $port, bool
 
 it('stops on a failed save before changing any device', function () {
 	apcupsd_test_admin();
-	test_set_request(['save_component_ups' => '1', 'type_id' => '2', 'host_id' => '0', 'snmp_port' => '161']);
+	test_set_request(['save_component_ups' => '1', 'name' => 'rack', 'type_id' => '2', 'host_id' => '0', 'snmp_port' => '161']);
 	$GLOBALS['__test_save_result'] = false;
 	form_save();
 	expect($GLOBALS['__test_messages'])->toBe([2]);
@@ -194,7 +194,19 @@ it('drops an unused secret instead of asking for it when the connection changes'
 	'no privacy'    => [['type_id' => 2], ['snmp_hostname' => 'ups2.example', 'snmp_password' => 'newauthpw', 'snmp_priv_protocol' => '[None]'], ['snmp_password' => 'newauthpw', 'snmp_priv_passphrase' => '']],
 	'apcupsd'       => [['type_id' => 1], ['hostname' => 'apc2.example'], ['snmp_password' => '', 'snmp_priv_passphrase' => '']],
 	'anonymous NUT' => [[], ['hostname' => 'nut2.example', 'nut_username' => ''], ['nut_password' => '']],
+	'NUT to apcupsd' => [[], ['type_id' => '1', 'hostname' => 'apc2.example'], ['nut_password' => '', 'snmp_password' => '', 'snmp_priv_passphrase' => '']],
+	'NUT to SNMP'    => [['snmp_version' => 2], ['type_id' => '2', 'snmp_hostname' => 'ups2.example'], ['nut_password' => '', 'snmp_password' => '']],
 ]);
+
+it('keeps no stored secret for a type it does not know', function () {
+	$stored = ['type_id' => 3, 'hostname' => 'nut1.example', 'port' => 3493, 'nut_password' => 'nutpw'];
+
+	expect(apcupsd_keep_stored_secrets(['type_id' => '2.9', 'hostname' => 'nut2.example', 'port' => 3493], $stored)['nut_password'] ?? null)->toBe('');
+});
+
+it('accepts only the known UPS types', function (string $type) {
+	expect(apcupsd_test_edit([], ['type_id' => $type, 'hostname' => 'nut2.example']))->toBeNull();
+})->with(['2.9', '3.0', '4', '03', ' 3', 'x']);
 
 it('returns no linked devices when their lookup fails', function () {
 	apcupsd_test_admin();

@@ -436,6 +436,11 @@ if (!function_exists('get_filter_request_var')) {
 
 if (!function_exists('form_input_validate')) {
 	function form_input_validate($value, $name, $regex, $optional, $error) {
+		// As in core: a blank value passes only when optional, any other must match.
+		if ($value == '' ? !$optional : ($regex != '' && !preg_match('/' . $regex . '/', $value))) {
+			$GLOBALS['__test_error'] = true;
+		}
+
 		return $value;
 	}
 }

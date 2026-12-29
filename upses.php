@@ -346,7 +346,7 @@ function form_save(): void {
 	if (isset_request_var('save_component_ups')) {
 		$save['id']           = get_filter_request_var('id');
 		$save['host_id']      = form_input_validate(get_nfilter_request_var('host_id'), 'host_id', '', true, 3);
-		$save['type_id']      = form_input_validate(get_nfilter_request_var('type_id'), 'type_id', '', true, 3);
+		$save['type_id']      = form_input_validate(get_nfilter_request_var('type_id'), 'type_id', '^[123]$', true, 3);
 		$save['name']         = form_input_validate(get_nfilter_request_var('name'), 'name', '', false, 3);
 		$save['description']  = form_input_validate(get_nfilter_request_var('description'), 'description', '', true, 3);
 		$save['site_id']      = form_input_validate(get_nfilter_request_var('site_id'), 'site_id', '^[0-9]+$', true, 3);
