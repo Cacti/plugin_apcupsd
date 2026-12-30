@@ -4,19 +4,7 @@
 # FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
 #
 msgid ""
-msgstr ""
-"Project-Id-Version: \n"
-"Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-29 20:35+0000\n"
-"PO-Revision-Date: 2026-12-26 12:23+0000\n"
-"Last-Translator: Daniel Nylander <daniel@danielnylander.se>\n"
-"Language-Team: Swedish <https://translate.cacti.net/projects/cacti/apcupsd/sv/>\n"
-"Language: sv-SE\n"
-"MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=UTF-8\n"
-"Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 5.11.4\n"
+msgstr "Project-Id-Version: \nReport-Msgid-Bugs-To: developers@cacti.net\nPOT-Creation-Date: 2026-12-29 20:35+0000\nPO-Revision-Date: 2026-12-30 16:23+0000\nLast-Translator: Daniel Nylander <daniel@danielnylander.se>\nLanguage-Team: Swedish <https://translate.cacti.net/projects/cacti/apcupsd/sv/>\nLanguage: sv-SE\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nPlural-Forms: nplurals=2; plural=n != 1;\nX-Generator: Weblate 5.11.4\n"
 
 #: includes/collection.php
 msgid "SNMP uptime unavailable"
@@ -745,28 +733,28 @@ msgstr "Antal UPS:er per status i hela enhetsflottan samt beräknad total effekt
 
 #: includes/intropage.php
 msgid "How the fleet's UPSes divide between online, on battery, other and disabled."
-msgstr "Hur UPS:erna i fleeten delar sig mellan online, på batteri, annat och inaktiverat"
+msgstr "Fördelning av UPS-enheter i flottan efter status: online, batteridrift, övrigt och inaktiverade."
 
 #: includes/intropage.php
 msgid "Fleet minimum, average and maximum load, battery charge and time left."
-msgstr "Fleets minsta, medelvärde och högsta belastning, batteriladdning och tid kvar"
+msgstr "Flottans lägsta, genomsnittliga och högsta belastning, batteriladdning och återstående tid."
 
 #: includes/intropage.php
 msgid "Estimated fleet power draw against the rated capacity of the counted UPSes."
-msgstr "Estimerad effektuttag från flödet jämfört med den uppskattade kapaciteten hos räknade UPS-enheter"
+msgstr "Beräknad effektförbrukning för flottan jämfört med den märkta kapaciteten hos de UPS-enheter som räknats."
 
 #: includes/intropage.php
 msgid "Gauges of the fleet's average load, battery charge and time left."
-msgstr "Visar medelbelastning, batteriladdning och tid kvar för hela flödet"
+msgstr "Mätare för flottans genomsnittliga belastning, batteriladdning och återstående tid."
 
 #: includes/intropage.php
 msgid "Every UPS with its status, load, charge, time left and estimated power."
-msgstr "Varje UPS med dess status, belastning, laddning, tid kvar och uppskattad effekt"
+msgstr "Varje UPS-enhet med status, belastning, laddning, återstående tid och uppskattad effekt."
 
 #: includes/intropage.php
 #, php-format
 msgid "There are too many UPSes (%s) to list here."
-msgstr "Det finns för många UPS-enheter (%s) att lista dem här"
+msgstr "För många UPS-enheter (%s) för att visa dem här."
 
 #: includes/intropage.php
 msgid "Open the Fleet Dashboard"
@@ -782,7 +770,7 @@ msgstr "Du har inte behörighet att se UPS-dashboarden"
 
 #: includes/nis.php
 msgid "The apcupsd server closed the connection unexpectedly."
-msgstr "APCUPS-servern avslutade anslutningen oväntat"
+msgstr "Servern apcupsd avslutade anslutningen oväntat."
 
 #: includes/nis.php
 msgid "The apcupsd server returned no status data."
@@ -1219,8 +1207,8 @@ msgstr[1] "Aktivera UPS:er"
 #: upses.php
 msgid "Click 'Continue' to Disable the following UPS."
 msgid_plural "Click 'Continue' to Disable all following UPSes."
-msgstr[0] "Inaktivera UPSer"
-msgstr[1] "Inaktivera alla följande UPS:er"
+msgstr[0] "Klicka på ”Fortsätt” för att inaktivera följande UPS."
+msgstr[1] "Klicka på ”Fortsätt” för att inaktivera alla följande UPS-enheter."
 
 #: upses.php
 msgid "Disable UPS"
