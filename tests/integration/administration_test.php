@@ -248,3 +248,10 @@ it('returns no linked devices when their lookup fails', function () {
 	apcupsd_test_mock_db('db_fetch_assoc_prepared', 'INNER JOIN apcupsd_ups', false);
 	expect(apcupsd_linked_host_ids([1, 2]))->toBe([]);
 });
+
+it('encodes the search text and location in the list link', function () {
+	$page = (string) file_get_contents(__DIR__ . '/../../upses.php');
+
+	expect($page)->toContain("'&filter='+encodeURIComponent($('#filter').val())")
+		->toContain("'&location='+encodeURIComponent($('#location').val())");
+});

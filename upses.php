@@ -1343,9 +1343,9 @@ function upses(): void {
 
 			function applyFilter() {
 				strURL  = 'upses.php?header=false';
-				strURL += '&filter='+$('#filter').val();
+				strURL += '&filter='+encodeURIComponent($('#filter').val());
 				strURL += '&site_id='+$('#site_id').val();
-				strURL += '&location='+$('#location').val();
+				strURL += '&location='+encodeURIComponent($('#location').val());
 				strURL += '&rows='+$('#rows').val();
 				loadPageNoHeader(strURL);
 			}
