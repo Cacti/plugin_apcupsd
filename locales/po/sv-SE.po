@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-11 12:24-0500\n"
+"POT-Creation-Date: 2026-12-29 20:35+0000\n"
 "PO-Revision-Date: 2026-12-26 12:23+0000\n"
 "Last-Translator: Daniel Nylander <daniel@danielnylander.se>\n"
 "Language-Team: Swedish <https://translate.cacti.net/projects/cacti/apcupsd/sv/>\n"
@@ -1095,6 +1095,10 @@ msgid "Enter an SNMP port from 1 to 65535."
 msgstr ""
 
 #: upses.php
+msgid "The connection settings of this UPS changed.  Enter its NUT password or SNMP passphrases again to save it."
+msgstr ""
+
+#: upses.php
 msgid "You do not have permission to edit that Cacti Device, so the UPS cannot be linked to it."
 msgstr "Du har inte behörighet att redigera det Cacti-enheten, så UPS:en kan inte kopplas till den."
 
@@ -1234,8 +1238,8 @@ msgid "UPS [new]"
 msgstr "UPS [ny]"
 
 #: upses.php
-msgid "Leave blank to keep the saved value."
-msgstr "Lämna tom för att behålla den sparade värdet."
+msgid "Leave blank to keep the saved value.  Enter it again when you change the UPS type, hostname, port, SNMP version or TLS option."
+msgstr ""
 
 #: upses.php
 msgid "The APCUPSD Device Template has not been imported.  Device automation will not happen until it is imported!"
@@ -1368,6 +1372,9 @@ msgstr "Inga UPS:er hittades"
 #: upses.php
 msgid "Not Avail"
 msgstr "Inte tillgänglig"
+
+#~ msgid "Leave blank to keep the saved value."
+#~ msgstr "Lämna tom för att behålla den sparade värdet."
 
 #~ msgid "The NUT server did not return any variables for this UPS."
 #~ msgstr "NUT-servern returnerade inga variabler för denna UPS."
