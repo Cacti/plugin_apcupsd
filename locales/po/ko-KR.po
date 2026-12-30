@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: developers@cacti.net\n"
-"POT-Creation-Date: 2026-12-11 12:24-0500\n"
+"POT-Creation-Date: 2026-12-29 20:35+0000\n"
 "PO-Revision-Date: 2023-02-18 22:50-0500\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -1140,6 +1140,10 @@ msgid "Enter an SNMP port from 1 to 65535."
 msgstr ""
 
 #: upses.php
+msgid "The connection settings of this UPS changed.  Enter its NUT password or SNMP passphrases again to save it."
+msgstr ""
+
+#: upses.php
 msgid "You do not have permission to edit that Cacti Device, so the UPS cannot be linked to it."
 msgstr ""
 
@@ -1284,7 +1288,7 @@ msgid "UPS [new]"
 msgstr "UPS [신규]"
 
 #: upses.php
-msgid "Leave blank to keep the saved value."
+msgid "Leave blank to keep the saved value.  Enter it again when you change the UPS type, hostname, port, SNMP version or TLS option."
 msgstr ""
 
 #: upses.php
