@@ -76,7 +76,7 @@ $fields_ups_edit = [
 		'value'         => '|arg1:name|',
 		'size'          => '50',
 		'default'       => __('New UPS', 'apcupsd'),
-		'max_length'    => '100'
+		'max_length'    => '40'
 	],
 	'description' => [
 		'method'        => 'textarea',
@@ -147,7 +147,7 @@ $fields_ups_edit = [
 		'description'   => __('The hostname of the host running apcupsd or the NUT server (upsd).', 'apcupsd'),
 		'value'         => '|arg1:hostname|',
 		'size'          => '70',
-		'max_length'    => '100'
+		'max_length'    => '64'
 	],
 	'port' => [
 		'method'        => 'textbox',
@@ -239,7 +239,7 @@ $fields_ups_edit = [
 		'description'   => __('The hostname where the snmp agent is located.', 'apcupsd'),
 		'value'         => '|arg1:hostname|',
 		'size'          => '70',
-		'max_length'    => '100'
+		'max_length'    => '64'
 	],
 	] + $fields_snmp_item + [
 	'id' => [
