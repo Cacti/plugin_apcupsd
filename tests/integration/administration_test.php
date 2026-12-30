@@ -249,20 +249,25 @@ it('returns no linked devices when their lookup fails', function () {
 	expect(apcupsd_linked_host_ids([1, 2]))->toBe([]);
 });
 
-it('limits the UPS text boxes to what their columns hold', function (string $field, string $column) {
+it('limits the UPS text boxes to what their columns hold', function (string $start, string $column) {
 	require_once __DIR__ . '/../../includes/database.php';
 
 	$types = array_column(apcupsd_ups_table_data()['columns'], 'type', 'name');
 	$page  = (string) file_get_contents(__DIR__ . '/../../upses.php');
 
 	expect(preg_match('/^varchar\((\d+)\)$/', $types[$column], $size))->toBe(1);
-	expect(preg_match("/^\t'" . $field . "' => \[.*?'max_length'\s*=> '(\d+)'/ms", $page, $limit))->toBe(1);
+	expect(preg_match('/^' . $start . ".*?'max_length'\s*=> '(\d+)'/ms", $page, $limit))->toBe(1);
 	expect($limit[1])->toBe($size[1]);
 })->with([
-	'name'          => ['name', 'name'],
-	'hostname'      => ['hostname', 'hostname'],
-	'snmp_hostname' => ['snmp_hostname', 'hostname'],
+	'name'      => ["\t'name' => \[", 'name'],
+	'hostnames' => ['\$hostname_box = \[', 'hostname'],
 ]);
+
+it('gives both hostname boxes the shared limit', function () {
+	$page = (string) file_get_contents(__DIR__ . '/../../upses.php');
+
+	expect(preg_match_all("/^\t'(?:snmp_)?hostname' => \[(?:(?!max_length)[^\]])*\] \+ \\\$hostname_box,$/m", $page))->toBe(2);
+});
 
 it('encodes the search text and location in the list link', function () {
 	$page = (string) file_get_contents(__DIR__ . '/../../upses.php');
