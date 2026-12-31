@@ -4,23 +4,23 @@
 # FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
 #
 msgid ""
-msgstr "Project-Id-Version: \nReport-Msgid-Bugs-To: developers@cacti.net\nPOT-Creation-Date: 2026-12-29 20:35+0000\nPO-Revision-Date: 2026-12-30 16:23+0000\nLast-Translator: Daniel Nylander <daniel@danielnylander.se>\nLanguage-Team: Swedish <https://translate.cacti.net/projects/cacti/apcupsd/sv/>\nLanguage: sv-SE\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nPlural-Forms: nplurals=2; plural=n != 1;\nX-Generator: Weblate 5.11.4\n"
+msgstr "Project-Id-Version: \nReport-Msgid-Bugs-To: developers@cacti.net\nPOT-Creation-Date: 2026-12-29 20:35+0000\nPO-Revision-Date: 2026-12-31 05:03+0000\nLast-Translator: Daniel Nylander <daniel@danielnylander.se>\nLanguage-Team: Swedish <https://translate.cacti.net/projects/cacti/apcupsd/sv/>\nLanguage: sv-SE\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nPlural-Forms: nplurals=2; plural=n != 1;\nX-Generator: Weblate 5.11.4\n"
 
 #: includes/collection.php
 msgid "SNMP uptime unavailable"
-msgstr ""
+msgstr "Drifttid via SNMP är inte tillgänglig"
 
 #: includes/collection.php
 msgid "No UPS measurements returned by SNMP"
-msgstr ""
+msgstr "SNMP returnerade inga UPS-mätvärden"
 
 #: includes/collection.php
 msgid "No UPS measurements returned"
-msgstr ""
+msgstr "Inga UPS-mätvärden returnerades"
 
 #: includes/collection.php
 msgid "Unable to store UPS measurements"
-msgstr ""
+msgstr "Det gick inte att lagra UPS-mätvärdena"
 
 #: includes/dashboard.php upses.php
 msgid "Line Voltage"
@@ -152,7 +152,7 @@ msgstr "SNMP"
 
 #: includes/dashboard.php upses.php
 msgid "Unavailable"
-msgstr ""
+msgstr "Inte tillgänglig"
 
 #: includes/dashboard.php upses.php
 msgid "UPS Name"
@@ -463,11 +463,11 @@ msgstr "Totalt för enhetsflottan"
 
 #: includes/devices.php
 msgid "Select a Cacti Device on the same data collector as the UPS."
-msgstr ""
+msgstr "Välj en Cacti-enhet på samma datainsamlare som UPS:en."
 
 #: includes/devices.php
 msgid "A Cacti Device can only be linked to one UPS."
-msgstr ""
+msgstr "En Cacti-enhet kan bara kopplas till en UPS."
 
 #: includes/field_maps.php
 msgid "Delay period before APCUPSD starts sounding alarm"
@@ -1080,11 +1080,11 @@ msgstr "Värdnamnet där SNMP-agenten finns."
 
 #: upses.php
 msgid "Enter an SNMP port from 1 to 65535."
-msgstr ""
+msgstr "Ange en SNMP-port från 1 till 65535."
 
 #: upses.php
 msgid "The connection settings of this UPS changed.  Enter its NUT password or SNMP passphrases again to save it."
-msgstr ""
+msgstr "UPS:ens anslutningsinställningar har ändrats. Ange dess NUT-lösenord eller SNMP-lösenfraser igen för att spara."
 
 #: upses.php
 msgid "You do not have permission to edit that Cacti Device, so the UPS cannot be linked to it."
@@ -1227,7 +1227,7 @@ msgstr "UPS [ny]"
 
 #: upses.php
 msgid "Leave blank to keep the saved value.  Enter it again when you change the UPS type, hostname, port, SNMP version or TLS option."
-msgstr ""
+msgstr "Lämna fältet tomt för att behålla det sparade värdet. Ange det igen om du ändrar UPS-typ, värdnamn, port, SNMP-version eller TLS-alternativ."
 
 #: upses.php
 msgid "The APCUPSD Device Template has not been imported.  Device automation will not happen until it is imported!"
