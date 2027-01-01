@@ -62,6 +62,14 @@ $ups_types = [
 
 global $fields_snmp_item;
 
+// Both hostname boxes edit the hostname column, which holds 64 characters.
+$hostname_box = [
+	'method'     => 'textbox',
+	'value'      => '|arg1:hostname|',
+	'size'       => '70',
+	'max_length' => '64'
+];
+
 // file: upses.php, action: edit
 $fields_ups_edit = [
 	'spacer0' => [
@@ -76,7 +84,7 @@ $fields_ups_edit = [
 		'value'         => '|arg1:name|',
 		'size'          => '50',
 		'default'       => __('New UPS', 'apcupsd'),
-		'max_length'    => '100'
+		'max_length'    => '40'
 	],
 	'description' => [
 		'method'        => 'textarea',
@@ -142,13 +150,9 @@ $fields_ups_edit = [
 		'collapsible'   => 'true'
 	],
 	'hostname' => [
-		'method'        => 'textbox',
 		'friendly_name' => __('Hostname', 'apcupsd'),
 		'description'   => __('The hostname of the host running apcupsd or the NUT server (upsd).', 'apcupsd'),
-		'value'         => '|arg1:hostname|',
-		'size'          => '70',
-		'max_length'    => '100'
-	],
+	] + $hostname_box,
 	'port' => [
 		'method'        => 'textbox',
 		'friendly_name' => __('TCP Port', 'apcupsd'),
@@ -234,13 +238,9 @@ $fields_ups_edit = [
 		'friendly_name' => __('SNMP Options'),
 	],
 	'snmp_hostname' => [
-		'method'        => 'textbox',
 		'friendly_name' => __('Hostname', 'apcupsd'),
 		'description'   => __('The hostname where the snmp agent is located.', 'apcupsd'),
-		'value'         => '|arg1:hostname|',
-		'size'          => '70',
-		'max_length'    => '100'
-	],
+	] + $hostname_box,
 	] + $fields_snmp_item + [
 	'id' => [
 		'method' => 'hidden_zero',
@@ -1343,9 +1343,9 @@ function upses(): void {
 
 			function applyFilter() {
 				strURL  = 'upses.php?header=false';
-				strURL += '&filter='+$('#filter').val();
+				strURL += '&filter='+encodeURIComponent($('#filter').val());
 				strURL += '&site_id='+$('#site_id').val();
-				strURL += '&location='+$('#location').val();
+				strURL += '&location='+encodeURIComponent($('#location').val());
 				strURL += '&rows='+$('#rows').val();
 				loadPageNoHeader(strURL);
 			}
